@@ -144,6 +144,9 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
           add(const StopAudio());
           break;
         case QuranAudioAction.timer:
+          // The notification's timer control acts as a cancel toggle
+          // (plan T-011) — previously this branch was an empty no-op.
+          add(const CancelSleepTimer());
           break;
       }
     });

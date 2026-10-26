@@ -43,7 +43,7 @@ class QuranAudioHandler extends BaseAudioHandler with SeekHandler {
     action: MediaAction.stop,
   );
 
-  AudioPlayer _player = AudioPlayer(
+  final AudioPlayer _player = AudioPlayer(
     audioLoadConfiguration: const AudioLoadConfiguration(
       androidLoadControl: AndroidLoadControl(
         minBufferDuration: Duration(seconds: 3),
@@ -95,12 +95,13 @@ class QuranAudioHandler extends BaseAudioHandler with SeekHandler {
     );
   }
 
-  /// Rebinds media transport controls and notification state to a new active AudioPlayer
-  /// during seamless Ping-Pong handoff.
-  void switchPlayer(AudioPlayer newPlayer) {
-    if (_player == newPlayer) return;
-    _player = newPlayer;
-    _bindPlayerStreams();
+  /// Releases the handler's own streams and subscriptions. The handler is a
+  /// long-lived singleton in production (created once inside AudioService.init),
+  /// so this exists for widget/unit tests that construct it directly.
+  Future<void> dispose() async {
+    await _playbackSubscription?.cancel();
+    await _durationSubscription?.cancel();
+    await _actionSubject.close();
   }
 
   PlaybackState _transformEvent(PlaybackEvent event) {

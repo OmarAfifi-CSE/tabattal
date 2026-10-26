@@ -241,11 +241,6 @@ class _MockAudioHandler extends Fake implements QuranAudioHandler {
   Future<void> stop() async {
     await _player.stop();
   }
-
-  @override
-  void switchPlayer(AudioPlayer newPlayer) {
-    _player = newPlayer;
-  }
 }
 
 class _MockTimingService extends Fake implements SurahAudioTimingService {
