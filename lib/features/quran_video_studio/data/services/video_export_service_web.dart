@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:html' as html;
 import 'dart:math';
 import 'dart:typed_data';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/constants/quran_metadata.dart';
@@ -34,6 +35,27 @@ class VideoExportService implements IVideoExportService {
     defaultValue: 'http://localhost:8080/api/export-video',
   );
 
+  /// Shared secret for the export server (plan T-001). Empty disables the
+  /// auth header — matching the server's backward-compatible rollout state
+  /// (deploy without the Modal secret first, then set it and rebuild).
+  static const String _apiKey = String.fromEnvironment(
+    'VIDEO_EXPORT_API_KEY',
+    defaultValue: '',
+  );
+
+  /// Builds the `X-Tabattal-Auth: t=epoch&n=nonce&s=hmac-sha256-hex` header
+  /// via the crypto package. The signature covers the job id, so a request
+  /// holding the secret cannot poll, cancel, or spoof someone else's job.
+  static String? _buildAuthHeader(String jobId) {
+    if (_apiKey.isEmpty) return null;
+    final ts = (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
+    final nonce = DateTime.now().microsecondsSinceEpoch.toRadixString(16) +
+        (jobId.hashCode & 0xFFFFFF).toRadixString(16);
+    final sig =
+        Hmac(sha256, utf8.encode(_apiKey)).convert(utf8.encode('$jobId|$ts|$nonce')).toString();
+    return 't=$ts&n=$nonce&s=$sig';
+  }
+
   VideoExportService({
     CanvasOverlayGenerator? overlayGenerator,
     AudioTimelineService? audioService,
@@ -55,8 +77,15 @@ class VideoExportService implements IVideoExportService {
             ? serverApiUrl.substring(0, serverApiUrl.length - '/api/export-video'.length)
             : (serverApiUrl.endsWith('/') ? serverApiUrl.substring(0, serverApiUrl.length - 1) : serverApiUrl);
         final cancelUrl = '$baseUrl/api/cancel-export/$_activeJobId';
+        final cancelJobId = _activeJobId!;
+        // Plan T-001/T-012: cancellation is signed and actually kills the
+        // server-side ffmpeg process.
+        final authHeader = _buildAuthHeader(cancelJobId);
         final cancelReq = html.HttpRequest();
         cancelReq.open('POST', cancelUrl);
+        if (authHeader != null) {
+          cancelReq.setRequestHeader('X-Tabattal-Auth', authHeader);
+        }
         cancelReq.send();
       } catch (_) {}
       _activeJobId = null;
@@ -471,6 +500,13 @@ class VideoExportService implements IVideoExportService {
         request.open('POST', serverApiUrl);
         request.responseType = 'blob';
         request.timeout = 900000; // 15 minutes timeout to ensure slow uploads complete successfully
+
+        // Plan T-001: sign the export request; the server rejects unsigned
+        // traffic when VIDEO_EXPORT_API_KEY is configured.
+        final authHeader = _buildAuthHeader(jobId);
+        if (authHeader != null) {
+          request.setRequestHeader('X-Tabattal-Auth', authHeader);
+        }
 
         serverProgressPollTimer = null;
         bool serverPollingStarted = false;

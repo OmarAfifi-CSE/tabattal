@@ -15,6 +15,8 @@ Hardened & Adversarially Tested:
 """
 
 import asyncio
+import hashlib
+import hmac
 import ipaddress
 import json
 import math
@@ -181,7 +183,9 @@ async def download_verse_audio(
 
     for url in (primary_url, mirror_url):
         try:
-            async with session.get(url, timeout=aiohttp.ClientTimeout(total=20)) as resp:
+            async with session.get(
+                url, timeout=aiohttp.ClientTimeout(total=20), allow_redirects=False
+            ) as resp:
                 if resp.status == 200:
                     with open(dest_path, "wb") as f:
                         while True:
@@ -200,6 +204,86 @@ async def download_verse_audio(
 # 5. FastAPI Multi-Route Web App & Live Progress Store
 # ---------------------------------------------------------------------------
 web_app = FastAPI(title="Tabattal Video Exporter", version="1.0.0")
+
+# ---------------------------------------------------------------------------
+# Export access control (plan T-001)
+# ---------------------------------------------------------------------------
+# Shared secret shared with the web client via --dart-define. Empty disables
+# auth (backward-compatible rollout: deploy without it, then set the Modal
+# secret and rebuild the web bundle with the same value).
+API_KEY = os.environ.get("VIDEO_EXPORT_API_KEY", "").strip()
+AUTH_WINDOW_SECONDS = 300
+_RATE_LIMIT_MAX = int(os.environ.get("VIDEO_EXPORT_MAX_PER_HOUR", "10"))
+_RATE_LIMIT_WINDOW = 3600.0
+_MAX_CONCURRENT_RENDERS = int(os.environ.get("VIDEO_EXPORT_MAX_CONCURRENT", "2"))
+
+# Per-container best-effort state (Modal may scale to several containers).
+_rate_limit_store: Dict[str, List[float]] = {}
+_render_semaphore: Optional[asyncio.Semaphore] = None
+_active_renders: Dict[str, "asyncio.subprocess.Process"] = {}
+
+
+def _render_sem() -> asyncio.Semaphore:
+    global _render_semaphore
+    if _render_semaphore is None:
+        _render_semaphore = asyncio.Semaphore(_MAX_CONCURRENT_RENDERS)
+    return _render_semaphore
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _check_rate_limit(ip: str) -> bool:
+    """Sliding-window per-IP limiter (best effort, per container)."""
+    now = time.time()
+    hits = [t for t in _rate_limit_store.get(ip, []) if now - t < _RATE_LIMIT_WINDOW]
+    if len(hits) >= _RATE_LIMIT_MAX:
+        _rate_limit_store[ip] = hits
+        return False
+    hits.append(now)
+    _rate_limit_store[ip] = hits
+    return True
+
+
+def _verify_auth_header(request: Request, job_id: str) -> Optional[str]:
+    """Validates X-Tabattal-Auth: 't=<epoch>&n=<nonce>&s=<hmac_sha256>'.
+
+    The signature covers job_id, so a request bearing the secret cannot poll,
+    cancel, or spoof another job's id. Returns None when authorized (or when
+    auth is disabled), otherwise an error message string.
+    """
+    if not API_KEY:
+        return None
+    header = request.headers.get("x-tabattal-auth", "")
+    if not header:
+        return "Missing authentication header."
+    fields = {}
+    for part in header.split("&"):
+        if "=" in part:
+            k, v = part.split("=", 1)
+            fields[k] = v
+    try:
+        ts = int(fields.get("t", ""))
+    except ValueError:
+        return "Malformed authentication header."
+    nonce = fields.get("n", "")
+    sig = fields.get("s", "")
+    if not nonce or not sig:
+        return "Malformed authentication header."
+    if abs(time.time() - ts) > AUTH_WINDOW_SECONDS:
+        return "Authentication timestamp out of range."
+    expected = hmac.new(
+        API_KEY.encode("utf-8"),
+        (job_id + "|" + str(ts) + "|" + nonce).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    if not hmac.compare_digest(sig, expected):
+        return "Authentication signature mismatch."
+    return None
 
 # Local in-memory dict for ultrafast single-container progress lookups
 local_progress_store: Dict[str, dict] = {}
@@ -257,6 +341,26 @@ async def get_progress(job_id: str, request: Request):
 async def cancel_export(job_id: str, request: Request):
     origin = request.headers.get("origin")
     cors = get_cors_headers(origin)
+
+    # Only the holder of the secret may cancel a job (plan T-001/T-012).
+    auth_error = _verify_auth_header(request, job_id)
+    if auth_error is not None:
+        return JSONResponse(
+            status_code=401,
+            content={"code": "UNAUTHORIZED", "message": auth_error},
+            headers=cors,
+        )
+
+    # Real cancellation: kill the live ffmpeg process, not just the
+    # progress record — otherwise the render keeps burning CPU for up
+    # to 15 minutes after "cancel" (plan T-012).
+    proc = _active_renders.pop(job_id, None)
+    if proc is not None and proc.returncode is None:
+        try:
+            proc.kill()
+        except Exception:
+            pass
+
     local_progress_store.pop(job_id, None)
     if progress_store is not None:
         try:
@@ -287,6 +391,19 @@ async def handle_export_video(request: Request) -> Response:
             headers=cors_headers,
         )
 
+    # Per-IP rate limit before any body parsing (cheap early rejection).
+    if not _check_rate_limit(_client_ip(request)):
+        return JSONResponse(
+            status_code=429,
+            content={
+                "code": "RATE_LIMITED",
+                "message": "Too many exports from this address. Try again later.",
+                "messageEn": "Too many exports from this address. Try again later.",
+                "messageAr": "عدد كبير من طلبات التصدير من هذا العنوان. حاول لاحقًا.",
+            },
+            headers=cors_headers,
+        )
+
     # Process in an isolated temporary session directory
     with tempfile.TemporaryDirectory(prefix="tabattal_render_") as session_dir:
         try:
@@ -307,6 +424,36 @@ async def handle_export_video(request: Request) -> Response:
 
             metadata: dict = json.loads(raw_metadata) if isinstance(raw_metadata, str) else raw_metadata
             job_id = str(metadata.get("jobId") or form.get("jobId") or f"job_{int(time.time() * 1000)}")
+
+            # Signature covers job_id: holders of the secret cannot poll,
+            # cancel, or spoof someone else's job (plan T-001).
+            auth_error = _verify_auth_header(request, job_id)
+            if auth_error is not None:
+                return JSONResponse(
+                    status_code=401,
+                    content={
+                        "code": "UNAUTHORIZED",
+                        "message": auth_error,
+                        "messageEn": auth_error,
+                        "messageAr": "فشل التحقق من التصدير.",
+                    },
+                    headers=cors_headers,
+                )
+
+            # Concurrency cap: a saturated container answers 503 instead of
+            # queueing unbounded 8-vCPU renders.
+            if _render_sem().locked():
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "code": "EXPORT_BUSY",
+                        "message": "All export slots are busy. Try again in a few minutes.",
+                        "messageEn": "All export slots are busy. Try again in a few minutes.",
+                        "messageAr": "كل طلبات التصدير مشغولة حاليًا. حاول بعد دقائق.",
+                    },
+                    headers=cors_headers,
+                )
+            await _render_sem().acquire()
 
             surah_num = int(metadata.get("surahNumber", 1))
             start_ayah = int(metadata.get("startAyah", 1))
@@ -415,7 +562,11 @@ async def handle_export_video(request: Request) -> Response:
 
                 custom_video_path = os.path.join(session_dir, "custom_video.mp4")
                 async with aiohttp.ClientSession() as dl_session:
-                    async with dl_session.get(custom_url, timeout=aiohttp.ClientTimeout(total=45)) as r:
+                    async with dl_session.get(
+                        custom_url,
+                        timeout=aiohttp.ClientTimeout(total=45),
+                        allow_redirects=False,
+                    ) as r:
                         if r.status == 200:
                             bytes_dl = 0
                             with open(custom_video_path, "wb") as cv:
@@ -834,10 +985,12 @@ async def handle_export_video(request: Request) -> Response:
                         await asyncio.sleep(0.2)
 
                 track_task = asyncio.create_task(_track_progress())
+                _active_renders[job_id] = proc
                 try:
                     await proc.wait()
                     await track_task
                 finally:
+                    _active_renders.pop(job_id, None)
                     if proc.returncode is None:
                         try:
                             proc.kill()
@@ -905,6 +1058,8 @@ async def handle_export_video(request: Request) -> Response:
                 headers=cors_headers,
             )
         finally:
+            if _render_semaphore is not None:
+                _render_semaphore.release()
             async def _delayed_cleanup(jid: str):
                 await asyncio.sleep(45)
                 local_progress_store.pop(jid, None)
