@@ -22,7 +22,8 @@ Tabattal includes creative media tools, such as the **Quran Video Studio**, **Ve
 
 - **Selecting Background Media:** The App allows you to choose images or videos from your local device gallery to use as backgrounds for video creation. This access is facilitated through the standard Android Photo Picker.
 - **Saving Rendered Media:** The App saves exported video reels, verse cards, and Mushaf page snapshots directly to your device's photo gallery / local storage.
-- **100% On-Device Processing:** All video encoding and image rendering (powered by the integrated FFmpeg engine) take place **entirely on your local device**. I **do not** upload, transmit, process, or store your photos, videos, or exported media on any external server or third-party service.
+- **On-Device Processing (Android & Windows):** On the Android and Windows apps, all video encoding and image rendering (powered by the integrated FFmpeg engine) take place **entirely on your local device**. Your media is never uploaded on these platforms.
+- **Temporary Server-Side Processing (Web version only):** On the Web version, video export requires sending the render payload (the rendered frame/overlay images, recitation timing data, and — when you supply one — your custom background video) to a processing server that performs the FFmpeg encoding and returns the finished file. **The server does not store your media**: uploads and outputs exist only in temporary storage for the duration of the request and are deleted when processing completes. This is the only case in which your media leaves your device, and it applies exclusively to the Web version's video-export feature.
 
 ---
 
