@@ -56,6 +56,15 @@ class VideoExportService implements IVideoExportService {
     return 't=$ts&n=$nonce&s=$sig';
   }
 
+  /// Releases the retained export payload (an entire MP4 lives in RAM in
+  /// these statics — plan T-005 bounds it to at most one live export and
+  /// frees it as soon as the user consumes it).
+  static void _releaseLastExport() {
+    _lastBlob = null;
+    _lastExportedBytes = null;
+    _lastExportedFileName = null;
+  }
+
   VideoExportService({
     CanvasOverlayGenerator? overlayGenerator,
     AudioTimelineService? audioService,
@@ -688,6 +697,7 @@ class VideoExportService implements IVideoExportService {
         final timestamp = DateTime.now().millisecondsSinceEpoch;
         final outputFileName = 'Tabattal_${surahName}_${config.startAyah}-${config.endAyah}_$timestamp.mp4';
 
+        _releaseLastExport(); // free the previous export before retaining the new one
         _lastBlob = mp4Blob;
         _lastExportedFileName = outputFileName;
 
@@ -761,6 +771,8 @@ class VideoExportService implements IVideoExportService {
         anchor.click();
         anchor.remove();
         html.Url.revokeObjectUrl(downloadUrl);
+        // The download has been handed to the browser — release the RAM copy.
+        _releaseLastExport();
         return true;
       }
       return false;
@@ -798,6 +810,9 @@ class VideoExportService implements IVideoExportService {
     } else if (_lastBlob != null) {
       await saveVideo(filePath: filePath, suggestedName: fileName);
     }
+    // SharePlus/XFile.fromData capture their own byte references — release
+    // the static copy once the share flow completes (plan T-005).
+    _releaseLastExport();
   }
 
   /// High-performance client-side PNG to JPEG converter using native browser canvas.

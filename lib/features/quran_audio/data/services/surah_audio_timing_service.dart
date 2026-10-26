@@ -22,6 +22,11 @@ class SurahAudioTimingService {
   static final Map<String, SurahTimings> _memoryCache = {};
   static final Map<String, Future<SurahTimings?>> _inFlightRequests = {};
 
+  /// Bounds the process-lifetime cache (plan T-005): 239 reciters x 114
+  /// surahs would otherwise grow unbounded across a long session. 20
+  /// recent reciter:surah entries cover any realistic listening pattern.
+  static const int _maxCachedTimings = 20;
+
   SurahAudioTimingService({Dio? dio})
       : _dio = dio ??
             Dio(
@@ -970,7 +975,9 @@ class SurahAudioTimingService {
     final cacheKey = '$reciterPath:$surahNumber';
 
     if (_memoryCache.containsKey(cacheKey)) {
-      return _memoryCache[cacheKey]!;
+      final timings = _memoryCache.remove(cacheKey)!;
+      _memoryCache[cacheKey] = timings; // refresh LRU recency order
+      return timings;
     }
 
     if (_inFlightRequests.containsKey(cacheKey)) {
@@ -984,6 +991,9 @@ class SurahAudioTimingService {
       final result = await future;
       if (result != null) {
         _memoryCache[cacheKey] = result;
+        while (_memoryCache.length > _maxCachedTimings) {
+          _memoryCache.remove(_memoryCache.keys.first);
+        }
       }
       return result;
     } finally {

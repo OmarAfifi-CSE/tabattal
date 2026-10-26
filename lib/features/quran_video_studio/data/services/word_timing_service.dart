@@ -28,6 +28,29 @@ class WordTimingService {
 
   static final Map<String, Future<void>> _inFlightChapterRequests = {};
 
+  /// Cache bounds (plan T-005): both caches are keyed by reciter, so
+  /// entries from earlier reciters stay correct but would otherwise
+  /// accumulate without limit across a long studio session. Bounded
+  /// puts keep the most recent entries and evict the oldest.
+  static const int _maxVerseCacheEntries = 60;
+  static const int _maxChapterCacheEntries = 12;
+
+  static void _putVerseCacheEntry(String key, List<WordTimingSegment> segments) {
+    _verseCache.remove(key); // refresh recency order
+    _verseCache[key] = segments;
+    while (_verseCache.length > _maxVerseCacheEntries) {
+      _verseCache.remove(_verseCache.keys.first);
+    }
+  }
+
+  static void _putChapterCacheEntry(String key, Map<String, List<WordTimingSegment>> segments) {
+    _chapterCache.remove(key); // refresh recency order
+    _chapterCache[key] = segments;
+    while (_chapterCache.length > _maxChapterCacheEntries) {
+      _chapterCache.remove(_chapterCache.keys.first);
+    }
+  }
+
   /// Clears the in-memory timing caches
   static void clearCache() {
     _chapterCache.clear();
@@ -195,7 +218,7 @@ class WordTimingService {
           // ALWAYS resolve the chapter key — an empty map marks a failed or
           // unusable fetch so the remaining verses of this load fail FAST
           // instead of re-downloading the whole chapter once per verse.
-          _chapterCache[chapterKey] = fetched ?? const {};
+          _putChapterCacheEntry(chapterKey, fetched ?? const {});
         }();
         _inFlightChapterRequests[chapterKey] = completerFuture;
         await completerFuture;
@@ -205,7 +228,7 @@ class WordTimingService {
     if (_chapterCache.containsKey(chapterKey) && _chapterCache[chapterKey]!.containsKey(verseKey)) {
       final segments = _chapterCache[chapterKey]![verseKey]!;
       if (segments.isNotEmpty) {
-        _verseCache[directCacheKey] = segments;
+        _putVerseCacheEntry(directCacheKey, segments);
         return segments;
       }
     }
