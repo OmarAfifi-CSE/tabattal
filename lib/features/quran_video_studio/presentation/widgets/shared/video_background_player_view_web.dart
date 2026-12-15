@@ -271,10 +271,29 @@ class _VideoBackgroundPlayerViewWebState
   void dispose() {
     try {
       _videoElement?.pause();
-      _videoElement?.src = '';
+      _videoElement?.removeAttribute('src');
+      _videoElement?.load();
     } catch (_) {}
     _videoElement = null;
     super.dispose();
+  }
+
+  String _localizedVideoError(BuildContext context) {
+    final lang = Localizations.maybeLocaleOf(context)?.languageCode ?? 'ar';
+    final isBlob = widget.videoPath.trim().startsWith('blob:');
+    if (lang == 'id') {
+      return isBlob
+          ? 'Gagal memutar file video. Pastikan formatnya didukung (MP4 atau WebM).'
+          : 'Gagal memutar video dari tautan ini. Pastikan tautan mengarah langsung ke file MP4.';
+    }
+    if (lang == 'en') {
+      return isBlob
+          ? 'Unable to play the video file. Please select a supported format (MP4 or WebM).'
+          : 'Unable to play video from this URL. Please ensure it is a direct MP4 link.';
+    }
+    return isBlob
+        ? 'تعذر تشغيل ملف الفيديو، يرجى التأكد من اختيار صيغة مدعومة (مثل MP4 أو WebM).'
+        : 'تعذر تشغيل الفيديو من هذا الرابط، يرجى التأكد من أنه رابط مباشر (MP4).';
   }
 
   @override
@@ -362,13 +381,10 @@ class _VideoBackgroundPlayerViewWebState
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        widget.videoPath.trim().startsWith('blob:')
-                            ? 'تعذر تشغيل ملف الفيديو، يرجى التأكد من اختيار صيغة مدعومة (مثل MP4 أو WebM).'
-                            : 'تعذر تشغيل الفيديو من هذا الرابط، يرجى التأكد من أنه رابط مباشر (MP4).',
+                        _localizedVideoError(context),
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.9),
                           fontSize: 12,
-                          fontFamily: 'Amiri',
                         ),
                         textAlign: TextAlign.center,
                       ),

@@ -85,6 +85,7 @@ class VideoExportService implements IVideoExportService {
     try {
       _activeRequest?.abort();
     } catch (_) {}
+    _activeRequest = null;
     if (_activeJobId != null) {
       try {
         final String baseUrl = serverApiUrl.endsWith('/api/export-video')
@@ -121,6 +122,15 @@ class VideoExportService implements IVideoExportService {
     return null;
   }
 
+  void _safeAdd(
+    StreamController<VideoRenderProgress> controller,
+    VideoRenderProgress progress,
+  ) {
+    if (!controller.isClosed) {
+      controller.add(progress);
+    }
+  }
+
   /// Coordinates video generation, frame rendering, cloud FFmpeg encoding, and MP4 download.
   @override
   Stream<VideoRenderProgress> exportVideo({
@@ -137,7 +147,8 @@ class VideoExportService implements IVideoExportService {
       Timer? serverProgressPollTimer;
       try {
         // Phase 1: Preparing timings and calculating layout (0% -> 15%)
-        controller.add(
+        _safeAdd(
+          controller,
           const VideoRenderProgress(
             phase: VideoRenderPhase.downloadingAudio,
             progress: 0.05,
@@ -146,7 +157,8 @@ class VideoExportService implements IVideoExportService {
         );
 
         if (_isCancelled) {
-          controller.add(
+          _safeAdd(
+            controller,
             const VideoRenderProgress(phase: VideoRenderPhase.cancelled),
           );
           await controller.close();
@@ -163,7 +175,14 @@ class VideoExportService implements IVideoExportService {
             config.surahNumber,
             verse.verseNumber,
           );
-          await QuranFontService.ensurePageFontLoaded(pageNum);
+          final distinctPages = <int>{
+            pageNum,
+            for (final w in verse.words)
+              if (w.pageNumber > 0) w.pageNumber,
+          };
+          await Future.wait(
+            distinctPages.map(QuranFontService.ensurePageFontLoaded),
+          );
           final isEn = config.isEnglish;
           if (i >= verseDurations.length ||
               verseDurations[i].inMilliseconds <= 500) {
@@ -263,7 +282,8 @@ class VideoExportService implements IVideoExportService {
         );
 
         // Phase 2: Generating HD Base Frame and Ultra-Lightweight Transparent Overlays (10% -> 30%)
-        controller.add(
+        _safeAdd(
+          controller,
           VideoRenderProgress(
             phase: VideoRenderPhase.generatingOverlays,
             step: VideoProgressStep.creatingBaseFrame,
@@ -367,7 +387,8 @@ class VideoExportService implements IVideoExportService {
             completedOverlayUnits++;
             final overlayProgress =
                 0.10 + (completedOverlayUnits / totalUnits) * 0.20;
-            controller.add(
+            _safeAdd(
+              controller,
               VideoRenderProgress(
                 phase: VideoRenderPhase.generatingOverlays,
                 step: isLineByLine
@@ -393,7 +414,8 @@ class VideoExportService implements IVideoExportService {
         await Future.wait(workers);
 
         if (_isCancelled) {
-          controller.add(
+          _safeAdd(
+            controller,
             const VideoRenderProgress(
               phase: VideoRenderPhase.cancelled,
               step: VideoProgressStep.cancelled,
@@ -465,7 +487,8 @@ class VideoExportService implements IVideoExportService {
         }
 
         // Phase 3: Preparing Payload & Uploading to Cloud FFmpeg Video Service (30% -> 50%)
-        controller.add(
+        _safeAdd(
+          controller,
           VideoRenderProgress(
             phase: VideoRenderPhase.generatingOverlays,
             step: isLineByLine
@@ -619,11 +642,14 @@ class VideoExportService implements IVideoExportService {
         final progressUrl = '$baseUrl/api/export-progress/$jobId';
 
         void startServerPolling() {
-          if (serverPollingStarted) return;
+          if (serverPollingStarted || _isCancelled || controller.isClosed) {
+            return;
+          }
           serverPollingStarted = true;
           serverProgressPollTimer?.cancel();
 
-          controller.add(
+          _safeAdd(
+            controller,
             VideoRenderProgress(
               phase: VideoRenderPhase.encodingVideo,
               step: VideoProgressStep.serverEncoding,
@@ -638,7 +664,7 @@ class VideoExportService implements IVideoExportService {
           serverProgressPollTimer = Timer.periodic(
             const Duration(milliseconds: 800),
             (timer) async {
-              if (_isCancelled) {
+              if (_isCancelled || controller.isClosed) {
                 timer.cancel();
                 return;
               }
@@ -650,6 +676,10 @@ class VideoExportService implements IVideoExportService {
                 await pollReq.onLoadEnd.first.timeout(
                   const Duration(seconds: 3),
                 );
+                if (_isCancelled || controller.isClosed) {
+                  timer.cancel();
+                  return;
+                }
                 if (pollReq.status == 200 &&
                     pollReq.responseText != null &&
                     pollReq.responseText!.isNotEmpty) {
@@ -666,7 +696,8 @@ class VideoExportService implements IVideoExportService {
                     final progress =
                         (data['progress'] as num?)?.toDouble() ?? 0.50;
 
-                    controller.add(
+                    _safeAdd(
+                      controller,
                       VideoRenderProgress(
                         phase: VideoRenderPhase.encodingVideo,
                         step: VideoProgressStep.serverEncoding,
@@ -678,7 +709,8 @@ class VideoExportService implements IVideoExportService {
                     );
                   } else if (data['status'] == 'completed') {
                     timer.cancel();
-                    controller.add(
+                    _safeAdd(
+                      controller,
                       VideoRenderProgress(
                         phase: VideoRenderPhase.encodingVideo,
                         step: VideoProgressStep.preparingDownload,
@@ -696,6 +728,7 @@ class VideoExportService implements IVideoExportService {
         }
 
         request.upload.onProgress.listen((html.ProgressEvent event) {
+          if (_isCancelled || controller.isClosed) return;
           if (event.lengthComputable &&
               event.total != null &&
               event.total! > 0) {
@@ -707,7 +740,8 @@ class VideoExportService implements IVideoExportService {
             final int overallPercent = (uploadProgress * 100).toInt();
 
             if (uploadFraction < 1.0) {
-              controller.add(
+              _safeAdd(
+                controller,
                 VideoRenderProgress(
                   phase: VideoRenderPhase.encodingVideo,
                   step: VideoProgressStep.uploadingPayload,
@@ -729,6 +763,7 @@ class VideoExportService implements IVideoExportService {
 
         // Track incoming MP4 download progress to seamlessly bridge 96% -> 99.5%
         request.onProgress.listen((html.ProgressEvent event) {
+          if (_isCancelled || controller.isClosed) return;
           if (event.lengthComputable &&
               event.total != null &&
               event.total! > 0) {
@@ -737,7 +772,8 @@ class VideoExportService implements IVideoExportService {
               1.0,
             );
             final double dlProgress = 0.96 + (dlFraction * 0.035);
-            controller.add(
+            _safeAdd(
+              controller,
               VideoRenderProgress(
                 phase: VideoRenderPhase.encodingVideo,
                 step: VideoProgressStep.preparingDownload,
@@ -751,18 +787,22 @@ class VideoExportService implements IVideoExportService {
 
         request.onLoad.listen((event) async {
           serverProgressPollTimer?.cancel();
+          if (requestCompleter.isCompleted) return;
           if (request.status == 200) {
             final dynamic responseBlob = request.response;
             if (responseBlob is html.Blob) {
-              controller.add(
+              _safeAdd(
+                controller,
                 const VideoRenderProgress(
                   phase: VideoRenderPhase.encodingVideo,
                   step: VideoProgressStep.preparingDownload,
                   progress: 0.99,
                 ),
               );
-              requestCompleter.complete(responseBlob);
-            } else {
+              if (!requestCompleter.isCompleted) {
+                requestCompleter.complete(responseBlob);
+              }
+            } else if (!requestCompleter.isCompleted) {
               requestCompleter.completeError(
                 'Invalid response received from video export server.',
               );
@@ -793,12 +833,15 @@ class VideoExportService implements IVideoExportService {
               errorMsg = 'حدث خطأ أثناء معالجة وترميز الفيديو في السيرفر (كود 500). يُرجى المحاولة مرة أخرى.';
             }
 
-            requestCompleter.completeError(errorMsg);
+            if (!requestCompleter.isCompleted) {
+              requestCompleter.completeError(errorMsg);
+            }
           }
         });
 
         request.onError.listen((event) {
           serverProgressPollTimer?.cancel();
+          if (requestCompleter.isCompleted) return;
           final bool isLocal =
               serverApiUrl.contains('localhost') ||
               serverApiUrl.contains('127.0.0.1');
@@ -810,12 +853,21 @@ class VideoExportService implements IVideoExportService {
 
         request.onTimeout.listen((event) {
           serverProgressPollTimer?.cancel();
+          if (requestCompleter.isCompleted) return;
           requestCompleter.completeError(
             'استغرق رفع ومعالجة الفيديو وقتًا أطول من المتوقع (15 دقيقة) بسبب بطء سرعة اتصال الإنترنت. يُرجى اختيار مقطع فيديو أقصر أو أقل حجمًا.',
           );
         });
 
-        controller.add(
+        request.onAbort.listen((event) {
+          serverProgressPollTimer?.cancel();
+          if (!requestCompleter.isCompleted) {
+            requestCompleter.completeError('cancelled');
+          }
+        });
+
+        _safeAdd(
+          controller,
           const VideoRenderProgress(
             phase: VideoRenderPhase.encodingVideo,
             step: VideoProgressStep.uploadingPayload,
@@ -852,7 +904,8 @@ class VideoExportService implements IVideoExportService {
           debugPrint('Failed to convert video blob to bytes: $e');
         }
 
-        controller.add(
+        _safeAdd(
+          controller,
           VideoRenderProgress(
             phase: VideoRenderPhase.completed,
             step: VideoProgressStep.completed,
@@ -874,7 +927,8 @@ class VideoExportService implements IVideoExportService {
             : (e is Exception
                   ? e.toString().replaceFirst('Exception: ', '')
                   : e.toString());
-        controller.add(
+        _safeAdd(
+          controller,
           VideoRenderProgress(
             phase: VideoRenderPhase.failed,
             progress: 0.0,
@@ -885,7 +939,9 @@ class VideoExportService implements IVideoExportService {
       } finally {
         serverProgressPollTimer?.cancel();
         _activeRequest = null;
-        await controller.close();
+        if (!controller.isClosed) {
+          await controller.close();
+        }
       }
     }();
 

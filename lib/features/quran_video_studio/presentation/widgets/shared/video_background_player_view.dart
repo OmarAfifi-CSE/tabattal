@@ -49,12 +49,14 @@ class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
   @override
   void initState() {
     super.initState();
+    if (kIsWeb) return;
     _initPlayer();
   }
 
   @override
   void didUpdateWidget(covariant VideoBackgroundPlayerView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (kIsWeb) return;
     if (oldWidget.videoPath != widget.videoPath) {
       _initPlayer();
     } else {
@@ -90,6 +92,7 @@ class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
   }
 
   void _initPlayer() {
+    if (kIsWeb) return;
     final path = widget.videoPath;
     if (_initializedPath == path && _controller != null && !_hasError) return;
     if (path.trim().isEmpty) {
@@ -100,6 +103,8 @@ class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
     // Bump the generation so any in-flight init from a previous path is ignored.
     final generation = ++_initGeneration;
     _hasError = false;
+    _isSeeking = false;
+    _pendingSeekTarget = null;
     _initializedPath = path;
 
     // Detach and dispose the old controller WITHOUT awaiting - fire-and-forget
@@ -242,7 +247,7 @@ class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
           // Ignore seek exceptions during disposal or out-of-bounds
         })
         .whenComplete(() {
-          if (!mounted) return;
+          if (!mounted || _controller != controller) return;
           _isSeeking = false;
           final pending = _pendingSeekTarget;
           if (pending != null) {

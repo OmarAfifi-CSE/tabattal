@@ -112,9 +112,6 @@ class CustomVideoService {
             extensions: ['mp4', 'mov', 'mkv', 'webm', 'avi', 'wmv'],
           );
           final file = await fs.openFile(acceptedTypeGroups: [typeGroup]);
-          if (Platform.isWindows) {
-            DesktopWindowService.focus();
-          }
           return file != null ? p.normalize(file.path) : null;
         } catch (e) {
           debugPrint('file_selector openFile failed: $e');
@@ -126,6 +123,8 @@ class CustomVideoService {
             return fallback != null ? p.normalize(fallback) : null;
           }
           return null;
+        } finally {
+          DesktopWindowService.focus();
         }
       }
 
@@ -135,6 +134,8 @@ class CustomVideoService {
         maxDuration: const Duration(minutes: 10),
       );
       return pickedFile != null ? p.normalize(pickedFile.path) : null;
+    } on CustomVideoSizeException {
+      rethrow;
     } catch (e) {
       debugPrint('Error picking video: $e');
       return null;

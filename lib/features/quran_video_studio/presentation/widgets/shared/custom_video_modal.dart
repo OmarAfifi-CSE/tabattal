@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -125,6 +128,7 @@ class _CustomVideoModalState extends State<CustomVideoModal> {
         });
       }
     } finally {
+      DesktopWindowService.focus();
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -170,6 +174,7 @@ class _CustomVideoModalState extends State<CustomVideoModal> {
         });
       }
     } finally {
+      DesktopWindowService.focus();
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -315,7 +320,18 @@ class _CustomVideoModalState extends State<CustomVideoModal> {
                   icon: Icons.video_library_outlined,
                   title: l10n.videoBgChooseVideoGallery,
                   subtitle: l10n.videoBgChooseVideoGallerySub,
-                  onTap: _handlePickGallery,
+                  onTap: () {
+                    if (!kIsWeb &&
+                        (Platform.isWindows ||
+                            Platform.isLinux ||
+                            Platform.isMacOS)) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) _handlePickGallery();
+                      });
+                    } else {
+                      _handlePickGallery();
+                    }
+                  },
                 ),
                 SizedBox(height: 10.h),
 

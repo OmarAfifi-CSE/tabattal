@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/constants/quran_metadata.dart';
+import '../../../../core/services/desktop_window_service.dart';
 import '../../../quran_reader/data/models/verse_model.dart';
 import '../../domain/entities/video_enums.dart';
 import '../../domain/entities/video_project_config.dart';
@@ -25,7 +26,7 @@ import 'word_timing_service.dart';
 class VideoExportService implements IVideoExportService {
   final CanvasOverlayGenerator _overlayGenerator;
   final AudioTimelineService _audioService;
-  bool _isCancelled = false;
+  bool _isExportCancelled = false;
   StreamController<VideoRenderProgress>? _activeExportController;
 
   VideoExportService({
@@ -34,9 +35,21 @@ class VideoExportService implements IVideoExportService {
   }) : _overlayGenerator = overlayGenerator ?? const CanvasOverlayGenerator(),
        _audioService = audioService ?? AudioTimelineService();
 
+  void _safeAdd(
+    StreamController<VideoRenderProgress> controller,
+    VideoRenderProgress progress,
+  ) {
+    if (!controller.isClosed) {
+      controller.add(progress);
+    }
+  }
+
+  static String _escapeConcatPath(String path) =>
+      path.replaceAll(r'\', '/').replaceAll("'", r"'\''");
+
   @override
   void cancel() {
-    _isCancelled = true;
+    _isExportCancelled = true;
     _audioService.cancel();
     try {
       FFmpegKit.cancel();
@@ -53,15 +66,25 @@ class VideoExportService implements IVideoExportService {
     final validAudioFiles = audioFilePaths.where((p) => p.isNotEmpty).toList();
     if (validAudioFiles.isEmpty) return null;
     if (validAudioFiles.length == 1) return validAudioFiles.first;
-    if (_isCancelled) return null;
 
     try {
-      if (_isCancelled) return null;
-
       final tempDir = await getTemporaryDirectory();
       final previewDir = Directory('${tempDir.path}/video_studio_preview');
       if (!await previewDir.exists()) {
         await previewDir.create(recursive: true);
+      } else {
+        // Reclaim older temporary preview timelines before creating a new one.
+        try {
+          for (final entity in previewDir.listSync()) {
+            if (entity is File &&
+                (entity.path.contains('preview_timeline_') ||
+                    entity.path.contains('concat_list_'))) {
+              try {
+                entity.deleteSync();
+              } catch (_) {}
+            }
+          }
+        } catch (_) {}
       }
 
       final ext = validAudioFiles.first.toLowerCase().endsWith('.m4a')
@@ -77,8 +100,8 @@ class VideoExportService implements IVideoExportService {
 
       final buffer = StringBuffer();
       for (final p in validAudioFiles) {
-        final normalized = p.replaceAll(r'\', '/');
-        buffer.writeln("file '$normalized'");
+        final escaped = _escapeConcatPath(p);
+        buffer.writeln("file '$escaped'");
       }
       await concatListFile.writeAsString(buffer.toString());
 
@@ -134,12 +157,14 @@ class VideoExportService implements IVideoExportService {
   }) {
     final controller = StreamController<VideoRenderProgress>();
     _activeExportController = controller;
-    _isCancelled = false;
+    _isExportCancelled = false;
 
     () async {
+      Directory? cleanupSessionDir;
       try {
         // Phase 1: Downloading & preparing audio (0% -> 10%)
-        controller.add(
+        _safeAdd(
+          controller,
           const VideoRenderProgress(
             phase: VideoRenderPhase.downloadingAudio,
             progress: 0.05,
@@ -147,8 +172,9 @@ class VideoExportService implements IVideoExportService {
           ),
         );
 
-        if (_isCancelled) {
-          controller.add(
+        if (_isExportCancelled) {
+          _safeAdd(
+            controller,
             const VideoRenderProgress(phase: VideoRenderPhase.cancelled),
           );
           await controller.close();
@@ -160,6 +186,7 @@ class VideoExportService implements IVideoExportService {
         final sessionDir = Directory(
           '${tempDir.path}/video_session_$timestamp',
         );
+        cleanupSessionDir = sessionDir;
         if (!await sessionDir.exists()) {
           await sessionDir.create(recursive: true);
         }
@@ -208,8 +235,9 @@ class VideoExportService implements IVideoExportService {
           resolvedAudioPaths.add(p);
         }
 
-        if (_isCancelled) {
-          controller.add(
+        if (_isExportCancelled) {
+          _safeAdd(
+            controller,
             const VideoRenderProgress(phase: VideoRenderPhase.cancelled),
           );
           await controller.close();
@@ -343,10 +371,24 @@ class VideoExportService implements IVideoExportService {
               wordTimings: timings,
               totalAyahDurationMs: totalDur.inMilliseconds,
             );
+            // Normalize line durations so their sum matches the exact measured
+            // verse audio duration, preventing cumulative A/V drift across verses.
+            final totalDurSec = totalDur.inMilliseconds / 1000.0;
+            final rawLineDurs = <double>[
+              for (final line in lineSegments)
+                max((line.endMs - line.startMs) / 1000.0, 0.1),
+            ];
+            final rawSum = rawLineDurs.fold<double>(0.0, (a, b) => a + b);
+            final scaleFactor = (rawSum > 0 && totalDurSec > 0)
+                ? totalDurSec / rawSum
+                : 1.0;
+            double accStartSec = 0.0;
+
             for (int k = 0; k < lineSegments.length; k++) {
-              final line = lineSegments[k];
-              final startSec = line.startMs / 1000.0;
-              final durSec = max((line.endMs - line.startMs) / 1000.0, 0.4);
+              final isLastLine = k == lineSegments.length - 1;
+              final durSec = isLastLine && totalDurSec > accStartSec
+                  ? max(totalDurSec - accStartSec, 0.05)
+                  : max(rawLineDurs[k] * scaleFactor, 0.05);
 
               unitConfigs.add({
                 'verse': verse,
@@ -355,12 +397,13 @@ class VideoExportService implements IVideoExportService {
                 'audioPath': audioPath,
                 'timings': timings,
                 'lineIndex': k,
-                'startSec': startSec,
+                'startSec': accStartSec,
                 'durSec': durSec,
                 'verseNumber': verse.verseNumber,
                 'lineCount': lineSegments.length,
                 'currentLine': k + 1,
               });
+              accStartSec += durSec;
             }
           } else {
             final durSec = totalDur.inMilliseconds / 1000.0;
@@ -419,7 +462,8 @@ class VideoExportService implements IVideoExportService {
         final effectiveBadgeCount = badgeOverlayPaths.length;
 
         // Phase 2: Generating HD Base Frame and Parallel Full-Frame Transparent Overlays (15% -> 30%)
-        controller.add(
+        _safeAdd(
+          controller,
           VideoRenderProgress(
             phase: VideoRenderPhase.generatingOverlays,
             step: VideoProgressStep.creatingBaseFrame,
@@ -437,7 +481,7 @@ class VideoExportService implements IVideoExportService {
 
         Future<void> overlayWorker() async {
           while (true) {
-            if (_isCancelled) return;
+            if (_isExportCancelled) return;
             final u = nextUnitIndex++;
             if (u >= totalUnits) break;
 
@@ -483,7 +527,8 @@ class VideoExportService implements IVideoExportService {
             completedOverlayUnits++;
             final overlayProgress =
                 0.05 + (completedOverlayUnits / totalUnits) * 0.15;
-            controller.add(
+            _safeAdd(
+              controller,
               VideoRenderProgress(
                 phase: VideoRenderPhase.generatingOverlays,
                 step: isLineByLine
@@ -506,8 +551,9 @@ class VideoExportService implements IVideoExportService {
         );
         await Future.wait(workers);
 
-        if (_isCancelled) {
-          controller.add(
+        if (_isExportCancelled) {
+          _safeAdd(
+            controller,
             const VideoRenderProgress(
               phase: VideoRenderPhase.cancelled,
               step: VideoProgressStep.cancelled,
@@ -525,7 +571,7 @@ class VideoExportService implements IVideoExportService {
         final tafsirOverlayConfigs = <Map<String, dynamic>>[];
         if (separateTafsir) {
           for (int v = 0; v < verses.length; v++) {
-            if (_isCancelled) break;
+            if (_isExportCancelled) break;
             final vModel = verses[v];
             final hasTafsir =
                 config.showTafsir &&
@@ -865,7 +911,7 @@ class VideoExportService implements IVideoExportService {
             );
             final audioBuffer = StringBuffer();
             for (final p in validAudioFiles) {
-              audioBuffer.writeln("file '$p'");
+              audioBuffer.writeln("file '${_escapeConcatPath(p)}'");
             }
             await audioConcatFile.writeAsString(audioBuffer.toString());
             final audioConcatInput = audioConcatFile.path.replaceAll(r'\', '/');
@@ -949,7 +995,8 @@ class VideoExportService implements IVideoExportService {
         double maxMonotonicRenderedSec = 0.0;
         double maxMonotonicProgress = 0.20;
 
-        controller.add(
+        _safeAdd(
+          controller,
           VideoRenderProgress(
             phase: VideoRenderPhase.encodingVideo,
             step: VideoProgressStep.serverEncoding,
@@ -972,7 +1019,7 @@ class VideoExportService implements IVideoExportService {
           },
           null,
           (statistics) {
-            if (_isCancelled) return;
+            if (_isExportCancelled || controller.isClosed) return;
             final currentRenderedMs = max(0, statistics.getTime());
             final currentRenderedSec = min(
               currentRenderedMs / 1000.0,
@@ -983,8 +1030,9 @@ class VideoExportService implements IVideoExportService {
               currentRenderedSec,
             );
 
-            final ffmpegPercent = (maxMonotonicRenderedSec / totalDurationSec)
-                .clamp(0.0, 1.0);
+            final ffmpegPercent = totalDurationSec > 0
+                ? (maxMonotonicRenderedSec / totalDurationSec).clamp(0.0, 1.0)
+                : 0.0;
             final calculatedProgress = 0.20 + (ffmpegPercent * 0.79);
             maxMonotonicProgress = max(
               maxMonotonicProgress,
@@ -1000,7 +1048,8 @@ class VideoExportService implements IVideoExportService {
               realMeasuredSpeed = null;
             }
 
-            controller.add(
+            _safeAdd(
+              controller,
               VideoRenderProgress(
                 phase: VideoRenderPhase.encodingVideo,
                 step: VideoProgressStep.serverEncoding,
@@ -1017,13 +1066,13 @@ class VideoExportService implements IVideoExportService {
         );
 
         final session = await sessionCompleter.future;
-        if (_isCancelled) return;
+        if (_isExportCancelled) return;
         final returnCode = await session.getReturnCode();
         if (returnCode != null && ReturnCode.isCancel(returnCode)) {
           return;
         }
         if (returnCode == null || !ReturnCode.isSuccess(returnCode)) {
-          if (_isCancelled) return;
+          if (_isExportCancelled) return;
           final logs = await session.getAllLogsAsString();
           throw Exception('تعذر رندر مقطع الفيديو: $logs');
         }
@@ -1043,7 +1092,8 @@ class VideoExportService implements IVideoExportService {
         );
         await renderOutputFile.copy(finalOutputMp4File.path);
 
-        controller.add(
+        _safeAdd(
+          controller,
           VideoRenderProgress(
             phase: VideoRenderPhase.completed,
             progress: 1.0,
@@ -1054,10 +1104,11 @@ class VideoExportService implements IVideoExportService {
           ),
         );
       } catch (e) {
-        if (_isCancelled) {
+        if (_isExportCancelled) {
           return;
         }
-        controller.add(
+        _safeAdd(
+          controller,
           VideoRenderProgress(
             phase: VideoRenderPhase.failed,
             progress: 0.0,
@@ -1070,7 +1121,16 @@ class VideoExportService implements IVideoExportService {
           ),
         );
       } finally {
-        await controller.close();
+        if (cleanupSessionDir != null) {
+          try {
+            if (await cleanupSessionDir.exists()) {
+              await cleanupSessionDir.delete(recursive: true);
+            }
+          } catch (_) {}
+        }
+        if (!controller.isClosed) {
+          await controller.close();
+        }
       }
     }();
 
@@ -1125,6 +1185,8 @@ class VideoExportService implements IVideoExportService {
       } catch (e) {
         debugPrint('Desktop saveVideo error: $e');
         return false;
+      } finally {
+        DesktopWindowService.focus();
       }
     } else {
       // Mobile platform (Android / iOS): Save directly to device gallery via Gal (MediaStore)

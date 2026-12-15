@@ -297,31 +297,89 @@ class WordTimingService {
       }
     }
 
+    // Map spoken words (excluding ayah-end symbols) to their 1-based position
+    // so timing lookups use wordPosition instead of raw index into verse.words.
+    final spokenPositionByWordIdx = <int, int>{};
+    int spokenPos = 0;
+    for (int i = 0; i < words.length; i++) {
+      if (words[i].charTypeName != 'end') {
+        spokenPos++;
+        spokenPositionByWordIdx[i] = spokenPos;
+      }
+    }
+
+    final timingByPosition = <int, WordTimingSegment>{};
+    for (final seg in wordTimings) {
+      final existing = timingByPosition[seg.wordPosition];
+      if (existing == null) {
+        timingByPosition[seg.wordPosition] = seg;
+      } else {
+        timingByPosition[seg.wordPosition] = WordTimingSegment(
+          wordPosition: seg.wordPosition,
+          startMs: min(existing.startMs, seg.startMs),
+          endMs: max(existing.endMs, seg.endMs),
+        );
+      }
+    }
+
+    WordTimingSegment? timingForWordIndex(int wordIdx) {
+      final pos = spokenPositionByWordIdx[wordIdx];
+      if (pos != null) {
+        final byPos = timingByPosition[pos];
+        if (byPos != null) return byPos;
+        final fallbackIdx = pos - 1;
+        if (fallbackIdx >= 0 && fallbackIdx < wordTimings.length) {
+          return wordTimings[fallbackIdx];
+        }
+      }
+      return null;
+    }
+
+    WordTimingSegment? firstTimingInChunk(List<int> chunk) {
+      for (final idx in chunk) {
+        final seg = timingForWordIndex(idx);
+        if (seg != null) return seg;
+      }
+      return null;
+    }
+
+    WordTimingSegment? lastTimingInChunk(List<int> chunk) {
+      for (int i = chunk.length - 1; i >= 0; i--) {
+        final seg = timingForWordIndex(chunk[i]);
+        if (seg != null) return seg;
+      }
+      return null;
+    }
+
     final lineSegments = <LineTimingSegment>[];
     for (int lineIdx = 0; lineIdx < wordIndexChunks.length; lineIdx++) {
       final indices = wordIndexChunks[lineIdx];
       final firstWordIdx = indices.first;
       final lastWordIdx = indices.last;
 
-      // First line starts at 0ms to cover intro audio; subsequent lines start at their first word onset
+      // First line starts at 0ms to cover intro audio; subsequent lines start
+      // at their first spoken word onset and never rewind before the prior line.
+      final int prevEndMs = lineSegments.isNotEmpty
+          ? lineSegments.last.endMs
+          : 0;
       final int startMs;
       if (lineIdx == 0) {
         startMs = 0;
       } else {
-        startMs = firstWordIdx < wordTimings.length
-            ? wordTimings[firstWordIdx].startMs
-            : 0;
+        final firstSeg = firstTimingInChunk(indices);
+        startMs = firstSeg != null
+            ? max(prevEndMs, firstSeg.startMs)
+            : prevEndMs;
       }
 
-      // End of line: perfectly chained to the exact millisecond the first word of the NEXT line begins
+      // End of line: chained cleanly to the next line's first spoken word onset.
       final int endMs;
       if (lineIdx + 1 < wordIndexChunks.length) {
-        final nextFirstWordIdx = wordIndexChunks[lineIdx + 1].first;
-        endMs = nextFirstWordIdx < wordTimings.length
-            ? wordTimings[nextFirstWordIdx].startMs
-            : (lastWordIdx < wordTimings.length
-                  ? wordTimings[lastWordIdx].endMs
-                  : startMs + 2000);
+        final nextFirstSeg = firstTimingInChunk(wordIndexChunks[lineIdx + 1]);
+        final lastSeg = lastTimingInChunk(indices);
+        endMs = nextFirstSeg != null
+            ? nextFirstSeg.startMs
+            : (lastSeg != null ? lastSeg.endMs : startMs + 2000);
       } else {
         // Final line in verse stays active until the very end of the ayah audio file
         final lastSegEnd = wordTimings.isNotEmpty

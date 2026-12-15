@@ -112,9 +112,15 @@ class CanvasOverlayGenerator {
     );
 
     final picture = recorder.endRecording();
-    final image = await picture.toImage(width, height);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    return byteData?.buffer.asUint8List();
+    ui.Image? image;
+    try {
+      image = await picture.toImage(width, height);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      return byteData?.buffer.asUint8List();
+    } finally {
+      image?.dispose();
+      picture.dispose();
+    }
   }
 
   /// Generates the static background frame (background, luxury card, header badges, watermark).
@@ -148,9 +154,15 @@ class CanvasOverlayGenerator {
     );
 
     final picture = recorder.endRecording();
-    final image = await picture.toImage(width, height);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    return byteData?.buffer.asUint8List();
+    ui.Image? image;
+    try {
+      image = await picture.toImage(width, height);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      return byteData?.buffer.asUint8List();
+    } finally {
+      image?.dispose();
+      picture.dispose();
+    }
   }
 
   /// Generates a transparent overlay PNG containing ONLY the Surah & Ayah badge.
@@ -181,9 +193,15 @@ class CanvasOverlayGenerator {
     );
 
     final picture = recorder.endRecording();
-    final image = await picture.toImage(width, height);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    return byteData?.buffer.asUint8List();
+    ui.Image? image;
+    try {
+      image = await picture.toImage(width, height);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      return byteData?.buffer.asUint8List();
+    } finally {
+      image?.dispose();
+      picture.dispose();
+    }
   }
 
   /// Generates the transparent overlay PNG containing only the dynamic center content (Verse, Tafsir, Translation).
@@ -226,9 +244,15 @@ class CanvasOverlayGenerator {
     );
 
     final picture = recorder.endRecording();
-    final image = await picture.toImage(width, height);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    return byteData?.buffer.asUint8List();
+    ui.Image? image;
+    try {
+      image = await picture.toImage(width, height);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      return byteData?.buffer.asUint8List();
+    } finally {
+      image?.dispose();
+      picture.dispose();
+    }
   }
 
   /// Builds a deterministic, shared cache key for dynamic layout measurements
@@ -242,7 +266,8 @@ class CanvasOverlayGenerator {
     required double width,
     required double height,
   }) {
-    return '${verse.verseKey}_${config.surahNumber}:${config.startAyah}-${config.endAyah}_'
+    return '${verse.verseKey}_${verse.words.length}_${verse.textUthmani.length}_${verse.textUthmani.hashCode}_'
+        '${config.surahNumber}:${config.startAyah}-${config.endAyah}_'
         '${config.themePreset.id}_${config.aspectRatio.name}_'
         '${config.backgroundType.name}_${config.textDisplayMode.name}_${config.languageCode}_'
         '${hasTafsir}_${hasTranslation}_${config.showCardFrame}_${config.showSurahBadge}_'
@@ -310,17 +335,23 @@ class CanvasOverlayGenerator {
     );
 
     final picture = cropRecorder.endRecording();
-    final image = await picture.toImage(width, cropHeight);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    final bytes = byteData?.buffer.asUint8List();
+    ui.Image? image;
+    try {
+      image = await picture.toImage(width, cropHeight);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      final bytes = byteData?.buffer.asUint8List();
 
-    if (bytes == null) return null;
+      if (bytes == null) return null;
 
-    return VerseOverlayCropResult(
-      bytes: bytes,
-      cropY: cropY,
-      cropHeight: cropHeight,
-    );
+      return VerseOverlayCropResult(
+        bytes: bytes,
+        cropY: cropY,
+        cropHeight: cropHeight,
+      );
+    } finally {
+      image?.dispose();
+      picture.dispose();
+    }
   }
 
   /// Computes the exact vertical bounds of the dynamic center content.
@@ -418,7 +449,7 @@ class CanvasOverlayGenerator {
         overrideLineIndex: overrideLineIndex,
         projectVerses: projectVerses,
       );
-      dryRecorder.endRecording();
+      dryRecorder.endRecording().dispose();
       cached = _dynamicLayoutCache[cacheKey];
     }
 
@@ -1437,9 +1468,15 @@ class CanvasOverlayGenerator {
       if (_lineFitScaleCache.length > 200) {
         _lineFitScaleCache.clear();
       }
+      final contentFingerprint = hasProjectScope
+          ? projectVerses.fold<int>(
+              0,
+              (acc, v) => acc ^ (v.words.length * 31 + v.textUthmani.hashCode),
+            )
+          : (verse.words.length * 31 + verse.textUthmani.hashCode);
       final fitKey = hasProjectScope
-          ? '${config.surahNumber}:${config.startAyah}-${config.endAyah}_${config.aspectRatio.name}_${config.textDisplayMode.name}_${config.themePreset.id}_${hasTafsir ? 1 : 0}_${hasTranslation ? 1 : 0}_${width.round()}x${height.round()}'
-          : '${verse.verseKey}_${config.aspectRatio.name}_${config.textDisplayMode.name}_${config.themePreset.id}_${pageNumber}_${hasTafsir ? 1 : 0}_${hasTranslation ? 1 : 0}_${width.round()}x${height.round()}';
+          ? '${config.surahNumber}:${config.startAyah}-${config.endAyah}_${contentFingerprint}_${config.aspectRatio.name}_${config.textDisplayMode.name}_${config.themePreset.id}_${hasTafsir ? 1 : 0}_${hasTranslation ? 1 : 0}_${width.round()}x${height.round()}'
+          : '${verse.verseKey}_${contentFingerprint}_${config.aspectRatio.name}_${config.textDisplayMode.name}_${config.themePreset.id}_${pageNumber}_${hasTafsir ? 1 : 0}_${hasTranslation ? 1 : 0}_${width.round()}x${height.round()}';
       uniformLineScale = _lineFitScaleCache.putIfAbsent(
         fitKey,
         () => _uniformLineFitScale(
