@@ -1284,4 +1284,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verseCardNoSurahResults => 'No matching surahs found';
+
+  @override
+  String get indexSearchJuzHint => 'Search by juz name or number...';
+
+  @override
+  String get indexNoJuzResults => 'No matching juz found';
 }

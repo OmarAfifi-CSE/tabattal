@@ -693,5 +693,7 @@
   "verseCardSurahLabel": "السورة",
   "verseCardSelectSurah": "اختر السورة",
   "verseCardSearchSurahHint": "ابحث باسم السورة أو رقمها...",
-  "verseCardNoSurahResults": "لم يتم العثور على سور مطابقة"
+  "verseCardNoSurahResults": "لم يتم العثور على سور مطابقة",
+  "indexSearchJuzHint": "ابحث باسم الجزء أو رقمه...",
+  "indexNoJuzResults": "لم يتم العثور على أجزاء مطابقة"
 }

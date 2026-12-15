@@ -1286,4 +1286,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get verseCardNoSurahResults => 'لم يتم العثور على سور مطابقة';
+
+  @override
+  String get indexSearchJuzHint => 'ابحث باسم الجزء أو رقمه...';
+
+  @override
+  String get indexNoJuzResults => 'لم يتم العثور على أجزاء مطابقة';
 }

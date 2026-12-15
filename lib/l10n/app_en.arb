@@ -693,5 +693,7 @@
   "verseCardSurahLabel": "Surah",
   "verseCardSelectSurah": "Select Surah",
   "verseCardSearchSurahHint": "Search by surah name or number...",
-  "verseCardNoSurahResults": "No matching surahs found"
+  "verseCardNoSurahResults": "No matching surahs found",
+  "indexSearchJuzHint": "Search by juz name or number...",
+  "indexNoJuzResults": "No matching juz found"
 }

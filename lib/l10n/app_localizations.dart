@@ -2342,6 +2342,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لم يتم العثور على سور مطابقة'**
   String get verseCardNoSurahResults;
+
+  /// No description provided for @indexSearchJuzHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث باسم الجزء أو رقمه...'**
+  String get indexSearchJuzHint;
+
+  /// No description provided for @indexNoJuzResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يتم العثور على أجزاء مطابقة'**
+  String get indexNoJuzResults;
 }
 
 class _AppLocalizationsDelegate

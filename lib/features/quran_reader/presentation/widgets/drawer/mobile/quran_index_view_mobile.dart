@@ -5,6 +5,7 @@ import '../../../../../../core/constants/quran_metadata.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../../../../core/utils/arabic_text_utils.dart';
 import '../../../../../../l10n/app_localizations.dart';
+import '../shared/quran_index_logic_mixin.dart';
 
 class QuranIndexViewMobile extends StatefulWidget {
   final int initialIndex;
@@ -16,63 +17,16 @@ class QuranIndexViewMobile extends StatefulWidget {
 }
 
 class _QuranIndexViewMobileState extends State<QuranIndexViewMobile>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
-
-  static const List<int> _juzStartPages = [
-    1,
-    22,
-    42,
-    62,
-    82,
-    102,
-    122,
-    142,
-    162,
-    182,
-    202,
-    222,
-    242,
-    262,
-    282,
-    302,
-    322,
-    342,
-    362,
-    382,
-    402,
-    422,
-    442,
-    462,
-    482,
-    502,
-    522,
-    542,
-    562,
-    582,
-  ];
-
+    with
+        SingleTickerProviderStateMixin,
+        QuranIndexLogicMixin<QuranIndexViewMobile> {
   @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(
-      length: 2,
-      vsync: this,
-      initialIndex: widget.initialIndex,
-    );
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  void _navigateToPage(int pageNumber) => Navigator.pop(context, pageNumber);
+  int get initialTabIndex => widget.initialIndex;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return Scaffold(
       backgroundColor: AppColors.surfaceCream,
       appBar: AppBar(
@@ -96,7 +50,7 @@ class _QuranIndexViewMobileState extends State<QuranIndexViewMobile>
           onPressed: () => Navigator.pop(context),
         ),
         bottom: TabBar(
-          controller: _tabController,
+          controller: tabController,
           labelColor: AppColors.accentGold,
           unselectedLabelColor: AppColors.textPrimary.withValues(alpha: 0.54),
           indicatorColor: AppColors.accentGold,
@@ -107,24 +61,172 @@ class _QuranIndexViewMobileState extends State<QuranIndexViewMobile>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _SurahListTab(onSelectPage: _navigateToPage),
-          _JuzListTab(
-            juzStartPages: _juzStartPages,
-            onSelectPage: _navigateToPage,
+      body: Directionality(
+        textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
+        child: Column(
+          children: [
+            _IndexSearchBarMobile(
+              controller: searchController,
+              hasQuery: activeSearchQuery.isNotEmpty,
+              hintText: isOnSurahsTab
+                  ? l10n.verseCardSearchSurahHint
+                  : l10n.indexSearchJuzHint,
+              onChanged: onSearchQueryChanged,
+              onClear: clearSearch,
+            ),
+            Expanded(
+              child: TabBarView(
+                controller: tabController,
+                children: [
+                  _SurahListTab(
+                    surahNumbers: filteredSurahs,
+                    scrollController: surahScrollController,
+                    getStartPage: getStartPageForSurah,
+                    onSelectPage: navigateToPage,
+                  ),
+                  _JuzListTab(
+                    juzNumbers: filteredJuzs,
+                    scrollController: juzScrollController,
+                    getStartPage: getStartPageForJuz,
+                    onSelectPage: navigateToPage,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IndexSearchBarMobile extends StatelessWidget {
+  final TextEditingController controller;
+  final bool hasQuery;
+  final String hintText;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+
+  const _IndexSearchBarMobile({
+    required this.controller,
+    required this.hasQuery,
+    required this.hintText,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 6.h),
+      child: Container(
+        height: 44.h,
+        decoration: BoxDecoration(
+          color: AppColors.cardCream,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(
+            color: hasQuery
+                ? AppColors.accentGold
+                : AppColors.accentGold.withValues(alpha: 0.28),
+            width: 1.2,
           ),
-        ],
+        ),
+        padding: EdgeInsets.symmetric(horizontal: 12.w),
+        child: Row(
+          children: [
+            Icon(
+              Icons.search_rounded,
+              color: AppColors.accentGold,
+              size: 20.sp,
+            ),
+            SizedBox(width: 8.w),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                onChanged: onChanged,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w500,
+                ),
+                decoration: InputDecoration(
+                  hintText: hintText,
+                  hintStyle: TextStyle(
+                    fontSize: 13.sp,
+                    color: AppColors.textSecondary.withValues(alpha: 0.65),
+                  ),
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ),
+            if (hasQuery)
+              GestureDetector(
+                onTap: onClear,
+                child: Padding(
+                  padding: EdgeInsets.all(4.r),
+                  child: Icon(
+                    Icons.cancel_rounded,
+                    color: AppColors.accentGold,
+                    size: 18.sp,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IndexEmptyStateMobile extends StatelessWidget {
+  final String message;
+
+  const _IndexEmptyStateMobile({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(24.r),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.search_off_rounded,
+              size: 42.sp,
+              color: AppColors.accentGold.withValues(alpha: 0.55),
+            ),
+            SizedBox(height: 10.h),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _SurahListTab extends StatefulWidget {
+  final List<int> surahNumbers;
+  final ScrollController scrollController;
+  final int Function(int surahNumber) getStartPage;
   final ValueChanged<int> onSelectPage;
 
-  const _SurahListTab({required this.onSelectPage});
+  const _SurahListTab({
+    required this.surahNumbers,
+    required this.scrollController,
+    required this.getStartPage,
+    required this.onSelectPage,
+  });
 
   @override
   State<_SurahListTab> createState() => _SurahListTabState();
@@ -141,20 +243,26 @@ class _SurahListTabState extends State<_SurahListTab>
     final l10n = AppLocalizations.of(context)!;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
 
+    if (widget.surahNumbers.isEmpty) {
+      return _IndexEmptyStateMobile(message: l10n.verseCardNoSurahResults);
+    }
+
     return Directionality(
       textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
       child: ListView.builder(
+        controller: widget.scrollController,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(
           16.w,
-          8.h,
+          4.h,
           16.w,
           MediaQuery.paddingOf(context).bottom,
         ),
-        itemCount: 114,
+        itemCount: widget.surahNumbers.length,
         itemExtent: 66.h,
         itemBuilder: (context, index) {
-          final surahNum = index + 1;
-          final startPage = QuranMetadata.getStartPageForSurah(surahNum);
+          final surahNum = widget.surahNumbers[index];
+          final startPage = widget.getStartPage(surahNum);
           final surahName = isAr
               ? QuranMetadata.getSurahName(surahNum)
               : QuranMetadata.getSurahNameEnglish(surahNum);
@@ -166,7 +274,7 @@ class _SurahListTabState extends State<_SurahListTab>
             surahName: surahName,
             isAr: isAr,
             l10n: l10n,
-            showDivider: surahNum < 114,
+            showDivider: index < widget.surahNumbers.length - 1,
             onTap: () => widget.onSelectPage(startPage),
           );
         },
@@ -239,10 +347,17 @@ class _IndexSurahTile extends StatelessWidget {
 }
 
 class _JuzListTab extends StatefulWidget {
-  final List<int> juzStartPages;
+  final List<int> juzNumbers;
+  final ScrollController scrollController;
+  final int Function(int juzNumber) getStartPage;
   final ValueChanged<int> onSelectPage;
 
-  const _JuzListTab({required this.juzStartPages, required this.onSelectPage});
+  const _JuzListTab({
+    required this.juzNumbers,
+    required this.scrollController,
+    required this.getStartPage,
+    required this.onSelectPage,
+  });
 
   @override
   State<_JuzListTab> createState() => _JuzListTabState();
@@ -259,20 +374,26 @@ class _JuzListTabState extends State<_JuzListTab>
     final l10n = AppLocalizations.of(context)!;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
 
+    if (widget.juzNumbers.isEmpty) {
+      return _IndexEmptyStateMobile(message: l10n.indexNoJuzResults);
+    }
+
     return Directionality(
       textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
       child: ListView.builder(
+        controller: widget.scrollController,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(
           16.w,
-          8.h,
+          4.h,
           16.w,
           MediaQuery.paddingOf(context).bottom,
         ),
-        itemCount: 30,
+        itemCount: widget.juzNumbers.length,
         itemExtent: 66.h,
         itemBuilder: (context, index) {
-          final juzNum = index + 1;
-          final startPage = widget.juzStartPages[index];
+          final juzNum = widget.juzNumbers[index];
+          final startPage = widget.getStartPage(juzNum);
 
           return _IndexJuzTile(
             key: ValueKey('juz_$juzNum'),
@@ -280,7 +401,7 @@ class _JuzListTabState extends State<_JuzListTab>
             startPage: startPage,
             isAr: isAr,
             l10n: l10n,
-            showDivider: juzNum < 30,
+            showDivider: index < widget.juzNumbers.length - 1,
             onTap: () => widget.onSelectPage(startPage),
           );
         },

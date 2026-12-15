@@ -793,5 +793,7 @@
   "verseCardSurahLabel": "Surah",
   "verseCardSelectSurah": "Pilih Surah",
   "verseCardSearchSurahHint": "Cari nama atau nomor surah...",
-  "verseCardNoSurahResults": "Tidak ada surah yang cocok"
+  "verseCardNoSurahResults": "Tidak ada surah yang cocok",
+  "indexSearchJuzHint": "Cari nama atau nomor juz...",
+  "indexNoJuzResults": "Tidak ada juz yang cocok"
 }

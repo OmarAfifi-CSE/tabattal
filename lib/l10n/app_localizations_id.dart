@@ -1291,4 +1291,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get verseCardNoSurahResults => 'Tidak ada surah yang cocok';
+
+  @override
+  String get indexSearchJuzHint => 'Cari nama atau nomor juz...';
+
+  @override
+  String get indexNoJuzResults => 'Tidak ada juz yang cocok';
 }
