@@ -8,10 +8,10 @@ import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/arabic_text_utils.dart';
 import '../../../../../core/utils/verse_ref.dart';
 import '../../../../../l10n/app_localizations.dart';
-import '../../../../quran_reader/domain/repositories/quran_repository.dart';
 import '../../bloc/bookmark_bloc.dart';
 import '../../bloc/bookmark_event.dart';
 import '../../bloc/bookmark_state.dart';
+import '../shared/bookmark_card_logic_mixin.dart';
 
 class QuranBookmarksViewTablet extends StatelessWidget {
   const QuranBookmarksViewTablet({super.key});
@@ -181,70 +181,18 @@ class _BookmarkCard extends StatefulWidget {
 }
 
 class _BookmarkCardState extends State<_BookmarkCard>
-    with AutomaticKeepAliveClientMixin {
-  static final Map<String, int> _versePageCache = {};
-
-  bool _isLoadingPage = true;
-  bool _hasError = false;
-  int _surahStartPage = 1;
-
+    with
+        AutomaticKeepAliveClientMixin<_BookmarkCard>,
+        BookmarkCardLogicMixin<_BookmarkCard> {
   @override
-  bool get wantKeepAlive => true;
-
-  @override
-  void initState() {
-    super.initState();
-    if (_versePageCache.containsKey(widget.verseKey)) {
-      _surahStartPage = _versePageCache[widget.verseKey]!;
-      _isLoadingPage = false;
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _loadVersePage();
-        }
-      });
-    }
-  }
+  String get bookmarkVerseKey => widget.verseKey;
 
   @override
   void didUpdateWidget(covariant _BookmarkCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.verseKey != widget.verseKey) {
-      if (_versePageCache.containsKey(widget.verseKey)) {
-        _surahStartPage = _versePageCache[widget.verseKey]!;
-        _isLoadingPage = false;
-        _hasError = false;
-      } else {
-        _isLoadingPage = true;
-        _hasError = false;
-        _loadVersePage();
-      }
+      handleBookmarkVerseKeyChanged();
     }
-  }
-
-  Future<void> _loadVersePage() async {
-    final result = await context.read<QuranRepository>().getPageForVerse(
-      widget.verseKey,
-    );
-    result.fold(
-      (failure) {
-        if (mounted) {
-          setState(() {
-            _isLoadingPage = false;
-            _hasError = true;
-          });
-        }
-      },
-      (page) {
-        _versePageCache[widget.verseKey] = page;
-        if (mounted) {
-          setState(() {
-            _isLoadingPage = false;
-            _surahStartPage = page;
-          });
-        }
-      },
-    );
   }
 
   @override
@@ -273,9 +221,9 @@ class _BookmarkCardState extends State<_BookmarkCard>
             horizontal: 16.w,
             vertical: 10.h,
           ),
-          onTap: (_isLoadingPage || _hasError)
+          onTap: (isLoadingPage || hasError)
               ? null
-              : () => widget.onNavigate(_surahStartPage),
+              : () => widget.onNavigate(surahStartPage),
           leading: Container(
             width: 52.r,
             height: 52.r,
@@ -304,11 +252,11 @@ class _BookmarkCardState extends State<_BookmarkCard>
                 isAr
                     ? widget.ayahNum.toArabicDigits
                     : widget.ayahNum.toString(),
-                _hasError
+                hasError
                     ? '—'
                     : (isAr
-                          ? _surahStartPage.toArabicDigits
-                          : _surahStartPage.toString()),
+                          ? surahStartPage.toArabicDigits
+                          : surahStartPage.toString()),
               ),
               style: TextStyle(
                 fontSize: 16.sp,
@@ -319,18 +267,16 @@ class _BookmarkCardState extends State<_BookmarkCard>
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (_isLoadingPage)
+              if (isLoadingPage)
                 CupertinoActivityIndicator(
                   radius: 10.r,
                   color: AppColors.accentGold,
                 )
               else
                 Icon(
-                  _hasError
-                      ? Icons.error_outline
-                      : Icons.arrow_back_ios_rounded,
+                  hasError ? Icons.error_outline : Icons.arrow_back_ios_rounded,
                   size: 20.sp,
-                  color: _hasError
+                  color: hasError
                       ? Colors.red.withValues(alpha: 0.6)
                       : AppColors.textPrimary.withValues(alpha: 0.3),
                 ),

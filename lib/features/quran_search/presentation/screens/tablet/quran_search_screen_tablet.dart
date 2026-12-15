@@ -1,18 +1,14 @@
-import 'dart:async';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../../core/constants/quran_topics.dart';
 import '../../../../../core/constants/quran_metadata.dart';
+import '../../../../../core/constants/quran_topics.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/utils/arabic_text_utils.dart';
 import '../../../../../l10n/app_localizations.dart';
-import '../../../../quran_reader/domain/repositories/quran_repository.dart';
-import '../../../data/models/search_verse_model.dart';
+import '../shared/quran_search_logic_mixin.dart';
 
 class QuranSearchScreenTablet extends StatefulWidget {
   const QuranSearchScreenTablet({super.key});
@@ -22,334 +18,8 @@ class QuranSearchScreenTablet extends StatefulWidget {
       _QuranSearchScreenTabletState();
 }
 
-class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
-  final TextEditingController _searchController = TextEditingController();
-  late final QuranRepository _repository;
-
-  Timer? _debounce;
-  bool _isLoading = false;
-  List<SearchVerseModel> _results = [];
-  bool _isNumericSearch = false;
-  int _searchGeneration = 0;
-
-  QuranTopic? _selectedTopic;
-  QuranSubTopic? _selectedSubTopic;
-
-  Map<int, int> _surahPageMap = {};
-  bool _surahMapLoaded = false;
-
-  static const List<int> _juzStartPages = [
-    1,
-    22,
-    42,
-    62,
-    82,
-    102,
-    122,
-    142,
-    162,
-    182,
-    202,
-    222,
-    242,
-    262,
-    282,
-    302,
-    322,
-    342,
-    362,
-    382,
-    402,
-    422,
-    442,
-    462,
-    482,
-    502,
-    522,
-    542,
-    562,
-    582,
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _repository = context.read<QuranRepository>();
-    _surahPageMap = {
-      for (int i = 1; i <= 114; i++) i: QuranMetadata.getStartPageForSurah(i),
-    };
-    _surahMapLoaded = true;
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    _debounce?.cancel();
-    super.dispose();
-  }
-
-  void _onSearchChanged(String query) {
-    if (_selectedTopic != null) {
-      setState(() {
-        _selectedTopic = null;
-        _selectedSubTopic = null;
-      });
-    }
-    if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () {
-      _performSearch(query.trim());
-    });
-  }
-
-  void _selectTopic(QuranTopic topic) async {
-    final generation = ++_searchGeneration;
-    setState(() {
-      _selectedTopic = topic;
-      _selectedSubTopic = null;
-      _isLoading = true;
-    });
-
-    List<VerseRange> ranges = [];
-    if (topic.subTopics != null && topic.subTopics!.isNotEmpty) {
-      for (final sub in topic.subTopics!) {
-        ranges.addAll(sub.verseRanges);
-      }
-    } else {
-      ranges = topic.verseRanges;
-    }
-
-    final res = await _repository.getVersesByRanges(ranges);
-    if (!mounted || generation != _searchGeneration) return;
-    res.fold(
-      (f) {
-        setState(() {
-          _isLoading = false;
-          _results = [];
-        });
-      },
-      (results) {
-        setState(() {
-          _isLoading = false;
-          _isNumericSearch = false;
-          _results = results;
-        });
-      },
-    );
-  }
-
-  void _selectSubTopic(QuranSubTopic? subTopic) async {
-    if (_selectedTopic == null) return;
-    final generation = ++_searchGeneration;
-    setState(() {
-      _selectedSubTopic = subTopic;
-      _isLoading = true;
-    });
-
-    List<VerseRange> ranges = [];
-    if (subTopic != null) {
-      ranges = subTopic.verseRanges;
-    } else if (_selectedTopic!.subTopics != null) {
-      for (final sub in _selectedTopic!.subTopics!) {
-        ranges.addAll(sub.verseRanges);
-      }
-    } else {
-      ranges = _selectedTopic!.verseRanges;
-    }
-
-    final res = await _repository.getVersesByRanges(ranges);
-    if (!mounted || generation != _searchGeneration) return;
-    res.fold(
-      (f) {
-        setState(() {
-          _isLoading = false;
-          _results = [];
-        });
-      },
-      (results) {
-        setState(() {
-          _isLoading = false;
-          _isNumericSearch = false;
-          _results = results;
-        });
-      },
-    );
-  }
-
-  void _clearSelectedTopic() {
-    _searchGeneration++;
-    setState(() {
-      _selectedTopic = null;
-      _selectedSubTopic = null;
-      _results = [];
-    });
-    if (_searchController.text.isNotEmpty) {
-      _onSearchChanged(_searchController.text);
-    }
-  }
-
-  Future<void> _performSearch(String query) async {
-    final generation = ++_searchGeneration;
-    if (query.isEmpty) {
-      setState(() {
-        _results = [];
-        _isNumericSearch = false;
-        _isLoading = false;
-      });
-      return;
-    }
-
-    setState(() => _isLoading = true);
-
-    final normalizedQuery = _normalizeArabicNumbers(query.trim());
-
-    if (int.tryParse(normalizedQuery) != null) {
-      setState(() {
-        _isNumericSearch = true;
-        _results = [];
-        _isLoading = false;
-      });
-      return;
-    }
-
-    final searchResult = await _repository.searchQuran(normalizedQuery);
-    if (!mounted || generation != _searchGeneration) return;
-    searchResult.fold(
-      (f) {
-        setState(() {
-          _isLoading = false;
-          _results = [];
-        });
-      },
-      (results) {
-        setState(() {
-          _isNumericSearch = false;
-          _results = results;
-          _isLoading = false;
-        });
-      },
-    );
-  }
-
-  void _navigateToPage(int pageNumber, {String? verseKey}) {
-    Navigator.pop(context, {'page': pageNumber, 'verseKey': verseKey});
-  }
-
-  String _normalizeArabicNumbers(String input) {
-    const arabicNumbers = '٠١٢٣٤٥٦٧٨٩';
-    const englishNumbers = '0123456789';
-    String result = input;
-    for (int i = 0; i < arabicNumbers.length; i++) {
-      result = result.replaceAll(arabicNumbers[i], englishNumbers[i]);
-    }
-    return result;
-  }
-
-  String _smartNormalize(String text) {
-    return ArabicTextUtils.normalizeForQuranSearch(
-      _normalizeArabicNumbers(text),
-    );
-  }
-
-  List<int> _getMatchingSurahs(String rawQuery) {
-    final queryText = rawQuery.trim();
-    if (queryText.isEmpty) return [];
-
-    String cleaned = queryText.replaceAll(
-      RegExp(r'^(سورة|سوره|surah)\s*', caseSensitive: false),
-      '',
-    );
-    if (cleaned.isEmpty) return [];
-
-    final normQuery = _smartNormalize(cleaned);
-    if (normQuery.isEmpty) return [];
-
-    final exactMatches = <int>[];
-    final partialMatches = <int>[];
-
-    for (int i = 1; i <= 114; i++) {
-      final arabicName = QuranMetadata.getSurahName(i);
-      final englishName = QuranMetadata.getSurahNameEnglish(i);
-
-      final normArabic = _smartNormalize(arabicName);
-      final normEnglish = englishName.toLowerCase().replaceAll(
-        RegExp(r'[^a-z0-9]'),
-        '',
-      );
-
-      if (normArabic == normQuery || normEnglish == normQuery.toLowerCase()) {
-        exactMatches.add(i);
-      } else if (normArabic.contains(normQuery) ||
-          normEnglish.contains(normQuery.toLowerCase())) {
-        partialMatches.add(i);
-      }
-    }
-
-    return [...exactMatches, ...partialMatches];
-  }
-
-  List<TextSpan> _getHighlightedUthmani(
-    String textClean,
-    String textUthmani,
-    String query,
-  ) {
-    if (query.isEmpty) return [TextSpan(text: textUthmani)];
-
-    String cleanedQuery = query.trim().replaceAll(
-      RegExp(r'^(سورة|سوره|surah)\s*', caseSensitive: false),
-      '',
-    );
-    if (cleanedQuery.isEmpty) cleanedQuery = query.trim();
-
-    final rawTerms = cleanedQuery.split(RegExp(r'[,،|]+'));
-    final queryWords = <String>[];
-    for (final term in rawTerms) {
-      final normPhrase = _smartNormalize(term);
-      for (final w in normPhrase.split(RegExp(r'\s+'))) {
-        if (w.isNotEmpty) queryWords.add(w);
-      }
-    }
-    if (queryWords.isEmpty) return [TextSpan(text: textUthmani)];
-
-    final cleanWords = textClean.split(' ');
-    final uthmaniWords = textUthmani.split(' ');
-
-    final spans = <TextSpan>[];
-
-    for (int i = 0; i < uthmaniWords.length; i++) {
-      final cleanW = i < cleanWords.length
-          ? ArabicTextUtils.normalizeWordForQuranSearch(cleanWords[i])
-          : '';
-      bool isMatch = false;
-
-      for (final qw in queryWords) {
-        if (ArabicTextUtils.isWordMatchForHighlight(cleanW, qw)) {
-          isMatch = true;
-          break;
-        }
-      }
-
-      final wordText = i < uthmaniWords.length - 1
-          ? '${uthmaniWords[i]} '
-          : uthmaniWords[i];
-
-      if (isMatch) {
-        spans.add(
-          TextSpan(
-            text: wordText,
-            style: TextStyle(
-              backgroundColor: AppColors.accentGold,
-              color: Colors.white,
-            ),
-          ),
-        );
-      } else {
-        spans.add(TextSpan(text: wordText));
-      }
-    }
-
-    return spans.isEmpty ? [TextSpan(text: textUthmani)] : spans;
-  }
-
+class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet>
+    with QuranSearchLogicMixin<QuranSearchScreenTablet> {
   @override
   Widget build(BuildContext context) {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
@@ -420,10 +90,10 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
             SizedBox(width: 10.w),
             Expanded(
               child: TextField(
-                controller: _searchController,
+                controller: searchController,
                 textAlignVertical: TextAlignVertical.center,
                 style: TextStyle(fontSize: 18.sp, color: AppColors.textPrimary),
-                onChanged: _onSearchChanged,
+                onChanged: onSearchChanged,
                 textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
                 textAlign: isAr ? TextAlign.right : TextAlign.left,
                 autofocus: false,
@@ -519,7 +189,7 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
               final topic = QuranTopics.topics[index];
               final title = topic.getTitle(l10n);
               return GestureDetector(
-                onTap: () => _selectTopic(topic),
+                onTap: () => selectTopic(topic),
                 child: Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: 14.w,
@@ -568,7 +238,7 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
   }
 
   Widget _buildTopicHeader(AppLocalizations l10n) {
-    final topicTitle = _selectedTopic!.getTitle(l10n);
+    final topicTitle = selectedTopic!.getTitle(l10n);
     final langCode = Localizations.localeOf(context).languageCode;
 
     return Container(
@@ -584,7 +254,7 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    _selectedTopic!.icon,
+                    selectedTopic!.icon,
                     size: 24.sp,
                     color: AppColors.accentGold,
                   ),
@@ -605,19 +275,19 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
                   size: 26.sp,
                   color: AppColors.textPrimary,
                 ),
-                onPressed: _clearSelectedTopic,
+                onPressed: clearSelectedTopic,
               ),
             ],
           ),
-          if (_selectedTopic!.subTopics != null &&
-              _selectedTopic!.subTopics!.isNotEmpty) ...[
+          if (selectedTopic!.subTopics != null &&
+              selectedTopic!.subTopics!.isNotEmpty) ...[
             SizedBox(height: 10.h),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
                   GestureDetector(
-                    onTap: () => _selectSubTopic(null),
+                    onTap: () => selectSubTopic(null),
                     child: Container(
                       padding: EdgeInsets.symmetric(
                         horizontal: 16.w,
@@ -625,7 +295,7 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
                       ),
                       margin: EdgeInsets.only(left: 6.w, right: 6.w),
                       decoration: BoxDecoration(
-                        color: _selectedSubTopic == null
+                        color: selectedSubTopic == null
                             ? AppColors.accentGold
                             : AppColors.cardCream,
                         borderRadius: BorderRadius.circular(20.r),
@@ -638,20 +308,20 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
                         l10n.searchFilterAll,
                         style: TextStyle(
                           fontSize: 15.sp,
-                          fontWeight: _selectedSubTopic == null
+                          fontWeight: selectedSubTopic == null
                               ? FontWeight.w600
                               : FontWeight.w500,
-                          color: _selectedSubTopic == null
+                          color: selectedSubTopic == null
                               ? Colors.white
                               : AppColors.textPrimary,
                         ),
                       ),
                     ),
                   ),
-                  ..._selectedTopic!.subTopics!.map((sub) {
-                    final isSelected = _selectedSubTopic?.id == sub.id;
+                  ...selectedTopic!.subTopics!.map((sub) {
+                    final isSelected = selectedSubTopic?.id == sub.id;
                     return GestureDetector(
-                      onTap: () => _selectSubTopic(sub),
+                      onTap: () => selectSubTopic(sub),
                       child: Container(
                         padding: EdgeInsets.symmetric(
                           horizontal: 16.w,
@@ -697,12 +367,12 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
     final langCode = Localizations.localeOf(context).languageCode;
     final isAr = langCode == 'ar';
 
-    if (_selectedTopic != null) {
+    if (selectedTopic != null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildTopicHeader(l10n),
-          if (_isLoading)
+          if (isLoading)
             Expanded(
               child: Center(
                 child: CupertinoActivityIndicator(
@@ -711,7 +381,7 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
                 ),
               ),
             )
-          else if (_results.isEmpty)
+          else if (results.isEmpty)
             Expanded(
               child: Center(
                 child: Column(
@@ -738,14 +408,14 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
             Expanded(
               child: ListView.separated(
                 padding: EdgeInsets.all(16.r),
-                itemCount: _results.length,
+                itemCount: results.length,
                 separatorBuilder: (_, _) =>
                     Divider(color: AppColors.divider, height: 1.h),
                 itemBuilder: (context, index) {
-                  final verse = _results[index];
+                  final verse = results[index];
                   return GestureDetector(
                     onTap: () =>
-                        _navigateToPage(verse.page, verseKey: verse.verseKey),
+                        navigateToPage(verse.page, verseKey: verse.verseKey),
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 14.0.h),
                       child: Column(
@@ -818,11 +488,11 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
       );
     }
 
-    if (_searchController.text.trim().isEmpty) {
+    if (searchController.text.trim().isEmpty) {
       return _buildTopicsSection(l10n);
     }
 
-    if (_isLoading) {
+    if (isLoading) {
       return Center(
         child: CupertinoActivityIndicator(
           color: AppColors.accentGold,
@@ -831,13 +501,13 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
       );
     }
 
-    if (_isNumericSearch) {
+    if (isNumericSearch) {
       return _buildNumericResults();
     }
 
-    final matchingSurahs = _getMatchingSurahs(_searchController.text);
+    final matchingSurahs = getMatchingSurahs(searchController.text);
 
-    if (_results.isEmpty && matchingSurahs.isEmpty) {
+    if (results.isEmpty && matchingSurahs.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -862,15 +532,15 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
 
     final surahCards = matchingSurahs.map((surahNum) {
       final surahName = QuranMetadata.getSurahNameForLocale(langCode, surahNum);
-      final surahPage = _surahPageMap[surahNum] ?? 1;
+      final surahPage = surahPageMap[surahNum] ?? 1;
       return _buildActionCard(
         title: l10n.goToSurahTitle(surahName, surahNum, surahPage),
         icon: Icons.menu_book_rounded,
-        onTap: () => _navigateToPage(surahPage),
+        onTap: () => navigateToPage(surahPage),
       );
     }).toList();
 
-    final totalCount = surahCards.length + _results.length;
+    final totalCount = surahCards.length + results.length;
 
     return ListView.separated(
       padding: EdgeInsets.all(16.r),
@@ -882,9 +552,9 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
           return surahCards[index];
         }
 
-        final verse = _results[index - surahCards.length];
+        final verse = results[index - surahCards.length];
         return GestureDetector(
-          onTap: () => _navigateToPage(verse.page, verseKey: verse.verseKey),
+          onTap: () => navigateToPage(verse.page, verseKey: verse.verseKey),
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: 14.0.h),
             child: Column(
@@ -934,12 +604,12 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
                       height: 1.6,
                       color: AppColors.textPrimary,
                     ),
-                    children: _getHighlightedUthmani(
+                    children: getHighlightedUthmani(
                       verse.textClean,
                       ArabicTextUtils.removeExtendedUthmaniChars(
                         verse.textUthmani,
                       ),
-                      _searchController.text,
+                      searchController.text,
                     ),
                   ),
                 ),
@@ -956,8 +626,7 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
     final langCode = Localizations.localeOf(context).languageCode;
     final isAr = langCode == 'ar';
     final number =
-        int.tryParse(_normalizeArabicNumbers(_searchController.text.trim())) ??
-        1;
+        int.tryParse(normalizeArabicNumbers(searchController.text.trim())) ?? 1;
     final cards = <Widget>[];
 
     if (number >= 1 && number <= 604) {
@@ -965,35 +634,35 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
         _buildActionCard(
           title: l10n.goToPageTitle(number),
           icon: Icons.menu_book_rounded,
-          onTap: () => _navigateToPage(number),
+          onTap: () => navigateToPage(number),
         ),
       );
     }
 
     if (number >= 1 && number <= 30) {
-      final juzPage = _juzStartPages[number - 1];
+      final juzPage = QuranSearchLogicMixin.juzStartPages[number - 1];
       final juzName = QuranMetadata.getJuzNameForLocale(langCode, number);
       cards.add(
         _buildActionCard(
           title: l10n.goToJuzTitle(juzName, number, juzPage),
           icon: Icons.pie_chart_rounded,
-          onTap: () => _navigateToPage(juzPage),
+          onTap: () => navigateToPage(juzPage),
         ),
       );
     }
 
     if (number >= 1 && number <= 114) {
       final surahName = QuranMetadata.getSurahNameForLocale(langCode, number);
-      final surahPage = _surahPageMap[number];
+      final surahPage = surahPageMap[number];
       if (surahPage != null) {
         cards.add(
           _buildActionCard(
             title: l10n.goToSurahTitle(surahName, number, surahPage),
             icon: Icons.my_library_books_rounded,
-            onTap: () => _navigateToPage(surahPage),
+            onTap: () => navigateToPage(surahPage),
           ),
         );
-      } else if (!_surahMapLoaded) {
+      } else if (!surahMapLoaded) {
         cards.add(
           Center(
             child: Padding(
