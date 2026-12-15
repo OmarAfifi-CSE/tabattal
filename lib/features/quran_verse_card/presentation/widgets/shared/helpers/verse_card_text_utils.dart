@@ -27,6 +27,44 @@ class VerseCardTextUtils {
         .trim();
   }
 
+  /// Groups consecutive word glyphs by their Mushaf page number so verses
+  /// spanning a page boundary render each word with its exact `QCF_Pxxx` font.
+  static List<TextSpan> buildQcfSpans({
+    required Iterable<({String glyph, int page})> entries,
+  }) {
+    final spans = <TextSpan>[];
+    int? currentPage;
+    final buffer = StringBuffer();
+
+    void flush() {
+      if (currentPage == null || buffer.isEmpty) return;
+      if (spans.isNotEmpty) {
+        spans.add(const TextSpan(text: ' '));
+      }
+      final pageStr = currentPage.toString().padLeft(3, '0');
+      spans.add(
+        TextSpan(
+          text: buffer.toString(),
+          style: TextStyle(fontFamily: 'QCF_P$pageStr'),
+        ),
+      );
+      buffer.clear();
+    }
+
+    for (final entry in entries) {
+      if (entry.glyph.isEmpty) continue;
+      final page = entry.page > 0 ? entry.page : 1;
+      if (currentPage != null && currentPage != page) {
+        flush();
+      }
+      if (buffer.isNotEmpty) buffer.write(' ');
+      buffer.write(entry.glyph);
+      currentPage = page;
+    }
+    flush();
+    return spans;
+  }
+
   static TextStyle getDynamicVerseTextStyle({
     required bool hasQcfFont,
     required String verseText,

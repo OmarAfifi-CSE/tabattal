@@ -1,15 +1,18 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:gal/gal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../../../core/constants/quran_metadata.dart';
+import '../../../../../../core/services/desktop_window_service.dart';
 import '../../../../../../l10n/app_localizations.dart';
 import '../helpers/verse_card_text_utils.dart';
 import 'web_file_saver.dart';
@@ -34,8 +37,12 @@ class VerseCardImageExporter {
 
       final double width = boundary.size.width;
       final double height = boundary.size.height;
+      if (width <= 0 || height <= 0) return null;
 
-      const double scale = 4.0;
+      // Cap output pixel dimensions at 4096px per side to stay safely within
+      // mobile/web GPU max texture limits while keeping Ultra-HD clarity.
+      final double maxSide = math.max(width, height);
+      final double scale = math.min(4.0, 4096.0 / maxSide).clamp(1.0, 4.0);
       rawImage = await boundary.toImage(pixelRatio: scale);
 
       final recorder = ui.PictureRecorder();
@@ -43,6 +50,7 @@ class VerseCardImageExporter {
 
       final double targetWidth = (width * scale).floorToDouble();
       final double targetHeight = (height * scale).floorToDouble();
+      if (targetWidth < 1 || targetHeight < 1) return null;
 
       final paint = Paint()
         ..color = backgroundColor
@@ -70,6 +78,11 @@ class VerseCardImageExporter {
         targetWidth.toInt(),
         targetHeight.toInt(),
       );
+      // Release intermediate raster and picture before PNG encoding to lower peak GPU memory.
+      rawImage.dispose();
+      rawImage = null;
+      picture.dispose();
+      picture = null;
       final byteData = await finalImage.toByteData(
         format: ui.ImageByteFormat.png,
       );
@@ -104,13 +117,22 @@ class VerseCardImageExporter {
         : 'Verse_${surahNumber}_${startAyah}_to_${endAyah}_$timestamp.png';
 
     if (kIsWeb) {
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(imageBytes, mimeType: 'image/png', name: fileName),
-          ],
-        ),
-      );
+      try {
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(imageBytes, mimeType: 'image/png', name: fileName),
+            ],
+          ),
+        );
+      } catch (e) {
+        debugPrint('Web share card fallback to download: $e');
+        await saveBytesInBrowser(
+          bytes: imageBytes,
+          fileName: fileName,
+          mimeType: 'image/png',
+        );
+      }
     } else {
       final tempDir = await getTemporaryDirectory();
 
@@ -215,27 +237,30 @@ class VerseCardImageExporter {
       } catch (e) {
         debugPrint('Desktop saveCardImage error: $e');
         return false;
-      }
-    } else if (!kIsWeb && Platform.isAndroid) {
-      try {
-        final picturesDir = Directory('/storage/emulated/0/Pictures/Tabattal');
-        if (!picturesDir.existsSync()) {
-          picturesDir.createSync(recursive: true);
-        }
-        final picFile = File('${picturesDir.path}/$fileName.png');
-        await picFile.writeAsBytes(imageBytes);
-
-        const channel = MethodChannel('com.omarafifi.tabattal/media_scanner');
-        await channel.invokeMethod('scanFile', {'path': picFile.path});
-        return true;
-      } catch (_) {
-        return false;
+      } finally {
+        DesktopWindowService.focus();
       }
     } else {
-      final docsDir = await getApplicationDocumentsDirectory();
-      final file = File('${docsDir.path}/$fileName.png');
-      await file.writeAsBytes(imageBytes);
-      return true;
+      // Mobile platform (Android / iOS): Save directly to device gallery via Gal (MediaStore / Photos)
+      try {
+        try {
+          await Gal.putImageBytes(
+            imageBytes,
+            album: 'Tabattal',
+            name: fileName,
+          );
+          return true;
+        } catch (albumError) {
+          debugPrint(
+            'Gal image with album error: $albumError, retrying without album',
+          );
+          await Gal.putImageBytes(imageBytes, name: fileName);
+          return true;
+        }
+      } catch (e) {
+        debugPrint('Gal saveCardImage error: $e');
+        return false;
+      }
     }
   }
 

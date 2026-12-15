@@ -242,22 +242,24 @@ class _VerseCardGeneratorSheetTabletContentState
 
     final pageNum = widget.pageNumber;
     if (pageNum != null && widget.verse.words.isNotEmpty) {
-      final pageStr = pageNum.toString().padLeft(3, '0');
-      final fontFamily = 'QCF_P$pageStr';
-      final codeText = widget.verse.words
-          .map((w) => w.code.isNotEmpty ? w.code : w.textUthmani)
-          .join(' ');
-      _qcfSpans = [
-        TextSpan(
-          text: codeText,
-          style: TextStyle(fontFamily: fontFamily),
-        ),
-      ];
-      if (kIsWeb && !QuranFontService.isPageFontLoaded(pageNum)) {
+      final entries = widget.verse.words.map((w) {
+        final effectivePage = w.pageNumber > 0 ? w.pageNumber : pageNum;
+        final glyph = w.code.isNotEmpty ? w.code : w.textUthmani;
+        return (glyph: glyph, page: effectivePage);
+      }).toList();
+      _qcfSpans = VerseCardTextUtils.buildQcfSpans(entries: entries);
+      final distinctPages = <int>{pageNum, for (final e in entries) e.page};
+      final missingWebPages = kIsWeb
+          ? distinctPages
+                .where((p) => !QuranFontService.isPageFontLoaded(p))
+                .toList()
+          : const <int>[];
+      if (missingWebPages.isNotEmpty) {
         _isLoadingText = true;
-        QuranFontService.ensurePageFontLoaded(pageNum).then((_) {
-          if (mounted) setState(() => _isLoadingText = false);
-        });
+        Future.wait(missingWebPages.map(QuranFontService.ensurePageFontLoaded))
+            .then((_) {
+              if (mounted) setState(() => _isLoadingText = false);
+            });
       } else {
         _isLoadingText = false;
       }
@@ -415,7 +417,8 @@ class _VerseCardGeneratorSheetTabletContentState
           wordsByVerse.putIfAbsent(vk, () => []).add(row);
         }
 
-        final newSpans = <TextSpan>[];
+        final spanEntries = <({String glyph, int page})>[];
+        final distinctPages = <int>{};
         final verseUthmaniList = <String>[];
 
         for (int i = 0; i < verseKeys.length; i++) {
@@ -424,29 +427,17 @@ class _VerseCardGeneratorSheetTabletContentState
           final wordsForVerse = wordsByVerse[vk];
 
           if (wordsForVerse != null && wordsForVerse.isNotEmpty) {
-            final pageNum = wordsForVerse.first['page'] as int? ?? 1;
-            await QuranFontService.ensurePageFontLoaded(pageNum);
-            final pageStr = pageNum.toString().padLeft(3, '0');
-            final fontFamily = 'QCF_P$pageStr';
-
-            final codeText = wordsForVerse
-                .map(
-                  (m) =>
-                      (m['code_v2'] as String?) ??
-                      (m['text_uthmani'] as String?) ??
-                      '',
-                )
-                .join(' ');
-
-            if (newSpans.isNotEmpty) {
-              newSpans.add(const TextSpan(text: ' '));
+            for (final m in wordsForVerse) {
+              final p = m['page'] as int? ?? 1;
+              final glyph =
+                  (m['code_v2'] as String?) ??
+                  (m['text_uthmani'] as String?) ??
+                  '';
+              if (glyph.isNotEmpty) {
+                distinctPages.add(p);
+                spanEntries.add((glyph: glyph, page: p));
+              }
             }
-            newSpans.add(
-              TextSpan(
-                text: codeText,
-                style: TextStyle(fontFamily: fontFamily),
-              ),
-            );
 
             final rawTextWords =
                 searchMap[vk] ??
@@ -464,6 +455,11 @@ class _VerseCardGeneratorSheetTabletContentState
             verseUthmaniList.add('$cleanVerseText ﴿$arabicAyahNum﴾');
           }
         }
+
+        await Future.wait(
+          distinctPages.map(QuranFontService.ensurePageFontLoaded),
+        );
+        final newSpans = VerseCardTextUtils.buildQcfSpans(entries: spanEntries);
 
         final combinedUthmani = verseUthmaniList.join(' ');
 
@@ -592,12 +588,17 @@ class _VerseCardGeneratorSheetTabletContentState
         orderBy: 'rowid ASC',
       );
 
+      final isOriginalSingleVerse =
+          safeStart == widget.verse.verseNumber &&
+          safeEnd == widget.verse.verseNumber;
+      final fallbackTranslation = isOriginalSingleVerse
+          ? ArabicTextUtils.cleanTafsirOrHtml(widget.translationText ?? '')
+          : '';
+
       if (maps.isEmpty) {
         if (mounted) {
           setState(() {
-            _translationText = ArabicTextUtils.cleanTafsirOrHtml(
-              widget.translationText ?? '',
-            );
+            _translationText = fallbackTranslation;
             _isLoadingTranslation = false;
           });
         }
@@ -640,7 +641,7 @@ class _VerseCardGeneratorSheetTabletContentState
 
       final combinedTranslation = resultSegments.isNotEmpty
           ? resultSegments.join('\n\n')
-          : ArabicTextUtils.cleanTafsirOrHtml(widget.translationText ?? '');
+          : fallbackTranslation;
 
       if (mounted) {
         setState(() {
@@ -650,10 +651,13 @@ class _VerseCardGeneratorSheetTabletContentState
       }
     } catch (_) {
       if (mounted) {
+        final isOriginalSingleVerse =
+            _startAyah == widget.verse.verseNumber &&
+            _endAyah == widget.verse.verseNumber;
         setState(() {
-          _translationText = ArabicTextUtils.cleanTafsirOrHtml(
-            widget.translationText ?? '',
-          );
+          _translationText = isOriginalSingleVerse
+              ? ArabicTextUtils.cleanTafsirOrHtml(widget.translationText ?? '')
+              : '';
           _isLoadingTranslation = false;
         });
       }
@@ -708,10 +712,24 @@ class _VerseCardGeneratorSheetTabletContentState
         repaintKey: _repaintKey,
         backgroundColor: _activeTheme.backgroundColor,
       );
-      if (imageBytes == null || !mounted) {
-        if (mounted) setState(() => _isSharing = false);
+      if (imageBytes == null) {
+        if (mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          final isDesktopOrWeb =
+              kIsWeb ||
+              (!kIsWeb &&
+                  (Platform.isWindows || Platform.isLinux || Platform.isMacOS));
+          setState(() {
+            _statusMessage = isDesktopOrWeb
+                ? l10n.verseCardImageDownloadedError
+                : l10n.verseCardImageSavedGalleryError;
+            _isSuccessStatus = false;
+            _isSharing = false;
+          });
+        }
         return;
       }
+      if (!mounted) return;
 
       await VerseCardImageExporter.shareCard(
         context: context,
@@ -721,11 +739,17 @@ class _VerseCardGeneratorSheetTabletContentState
         endAyah: _endAyah,
         fallbackText: _verseTextUthmani,
       );
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        final isDesktopOrWeb =
+            kIsWeb ||
+            (!kIsWeb &&
+                (Platform.isWindows || Platform.isLinux || Platform.isMacOS));
         setState(() {
-          _statusMessage = AppLocalizations.of(context)!
-              .verseCardShareError(e.toString());
+          _statusMessage = isDesktopOrWeb
+              ? l10n.verseCardImageDownloadedError
+              : l10n.verseCardImageSavedGalleryError;
           _isSuccessStatus = false;
         });
       }
@@ -746,10 +770,24 @@ class _VerseCardGeneratorSheetTabletContentState
         repaintKey: _repaintKey,
         backgroundColor: _activeTheme.backgroundColor,
       );
-      if (imageBytes == null || !mounted) {
-        if (mounted) setState(() => _isSaving = false);
+      if (imageBytes == null) {
+        if (mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          final isDesktopOrWeb =
+              kIsWeb ||
+              (!kIsWeb &&
+                  (Platform.isWindows || Platform.isLinux || Platform.isMacOS));
+          setState(() {
+            _statusMessage = isDesktopOrWeb
+                ? l10n.verseCardImageDownloadedError
+                : l10n.verseCardImageSavedGalleryError;
+            _isSuccessStatus = false;
+            _isSaving = false;
+          });
+        }
         return;
       }
+      if (!mounted) return;
 
       final success = await VerseCardImageExporter.saveCardImage(
         imageBytes: imageBytes,
@@ -775,16 +813,70 @@ class _VerseCardGeneratorSheetTabletContentState
           _isSuccessStatus = success;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        final isDesktopOrWeb =
+            kIsWeb ||
+            (!kIsWeb &&
+                (Platform.isWindows || Platform.isLinux || Platform.isMacOS));
         setState(() {
-          _statusMessage = AppLocalizations.of(context)!
-              .verseCardSaveError(e.toString());
+          _statusMessage = isDesktopOrWeb
+              ? l10n.verseCardImageDownloadedError
+              : l10n.verseCardImageSavedGalleryError;
           _isSuccessStatus = false;
         });
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  void _handleFormatChanged(
+    ShareFormat newFormat,
+    VideoStudioState videoState,
+  ) {
+    if (_selectedFormat == newFormat) return;
+    final previousFormat = _selectedFormat;
+    if (previousFormat == ShareFormat.video) {
+      context.read<VideoStudioBloc>().add(const VideoStudioPlaybackReset());
+    }
+
+    int nextStart = _startAyah;
+    int nextEnd = _endAyah;
+    bool shouldReloadCardData = false;
+
+    if (previousFormat == ShareFormat.video &&
+        (newFormat == ShareFormat.image || newFormat == ShareFormat.text)) {
+      nextStart = videoState.config.startAyah;
+      nextEnd = videoState.config.endAyah;
+      shouldReloadCardData = true;
+    } else if (newFormat == ShareFormat.video) {
+      final maxVideoEnd = (_startAyah + 9).clamp(1, _totalAyahsInSurah);
+      final targetVideoEnd = _endAyah.clamp(_startAyah, maxVideoEnd);
+      if (videoState.config.startAyah != _startAyah ||
+          videoState.config.endAyah != targetVideoEnd) {
+        context.read<VideoStudioBloc>().add(
+          VideoStudioVerseRangeChanged(
+            startAyah: _startAyah,
+            endAyah: targetVideoEnd,
+          ),
+        );
+      }
+      nextEnd = targetVideoEnd;
+    }
+
+    setState(() {
+      _selectedFormat = newFormat;
+      _startAyah = nextStart;
+      _endAyah = nextEnd;
+      _statusMessage = null;
+    });
+
+    if (shouldReloadCardData) {
+      _loadAllVerseData();
+    } else if (newFormat == ShareFormat.fullPage) {
+      _loadFullPageData();
     }
   }
 
@@ -1017,27 +1109,11 @@ class _VerseCardGeneratorSheetTabletContentState
                                         children: [
                                           _VerseCardFormatSelectorTablet(
                                             selectedFormat: _selectedFormat,
-                                            onFormatChanged: (newFormat) {
-                                              if (_selectedFormat !=
-                                                  newFormat) {
-                                                if (_selectedFormat ==
-                                                    ShareFormat.video) {
-                                                  context
-                                                      .read<VideoStudioBloc>()
-                                                      .add(
-                                                        const VideoStudioPlaybackReset(),
-                                                      );
-                                                }
-                                                setState(() {
-                                                  _selectedFormat = newFormat;
-                                                  _statusMessage = null;
-                                                });
-                                                if (newFormat ==
-                                                    ShareFormat.fullPage) {
-                                                  _loadFullPageData();
-                                                }
-                                              }
-                                            },
+                                            onFormatChanged: (newFormat) =>
+                                                _handleFormatChanged(
+                                                  newFormat,
+                                                  videoState,
+                                                ),
                                           ),
                                           AnimatedSize(
                                             duration: const Duration(
@@ -1167,22 +1243,8 @@ class _VerseCardGeneratorSheetTabletContentState
                               // ---------------- FORMAT SELECTOR TABLET ----------------
                               _VerseCardFormatSelectorTablet(
                                 selectedFormat: _selectedFormat,
-                                onFormatChanged: (newFormat) {
-                                  if (_selectedFormat != newFormat) {
-                                    if (_selectedFormat == ShareFormat.video) {
-                                      context.read<VideoStudioBloc>().add(
-                                        const VideoStudioPlaybackReset(),
-                                      );
-                                    }
-                                    setState(() {
-                                      _selectedFormat = newFormat;
-                                      _statusMessage = null;
-                                    });
-                                    if (newFormat == ShareFormat.fullPage) {
-                                      _loadFullPageData();
-                                    }
-                                  }
-                                },
+                                onFormatChanged: (newFormat) =>
+                                    _handleFormatChanged(newFormat, videoState),
                               ),
 
                               // ---------------- DYNAMIC OPTIONS PER FORMAT ----------------
@@ -1557,7 +1619,7 @@ class _VerseCardGeneratorSheetTabletContentState
               totalAyahsInSurah: _totalAyahsInSurah,
               onStartAyahChanged: (start) {
                 if (start == _startAyah) return;
-                final maxEnd = (start + 9).clamp(1, _totalAyahsInSurah);
+                final maxEnd = (start + 24).clamp(1, _totalAyahsInSurah);
                 int newEnd = _endAyah;
                 if (newEnd < start) {
                   newEnd = start;
@@ -1624,7 +1686,7 @@ class _VerseCardGeneratorSheetTabletContentState
               totalAyahsInSurah: _totalAyahsInSurah,
               onStartAyahChanged: (start) {
                 if (start == _startAyah) return;
-                final maxEnd = (start + 9).clamp(1, _totalAyahsInSurah);
+                final maxEnd = (start + 24).clamp(1, _totalAyahsInSurah);
                 int newEnd = _endAyah;
                 if (newEnd < start) {
                   newEnd = start;

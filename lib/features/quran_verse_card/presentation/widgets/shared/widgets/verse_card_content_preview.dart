@@ -199,7 +199,8 @@ class VerseCardContentPreview extends StatelessWidget {
             ),
 
             // Optional Tafsir Box
-            if (includeTafsir) ...[
+            if (includeTafsir &&
+                (isLoadingTafsir || tafsirText.trim().isNotEmpty)) ...[
               SizedBox(height: 12.h),
               AnimatedSize(
                 duration: const Duration(milliseconds: 260),
@@ -283,7 +284,9 @@ class VerseCardContentPreview extends StatelessWidget {
             ],
 
             // Optional Translation Box
-            if (includeTranslation) ...[
+            if (includeTranslation &&
+                (isLoadingTranslation ||
+                    translationText.trim().isNotEmpty)) ...[
               SizedBox(height: 12.h),
               AnimatedSize(
                 duration: const Duration(milliseconds: 260),
