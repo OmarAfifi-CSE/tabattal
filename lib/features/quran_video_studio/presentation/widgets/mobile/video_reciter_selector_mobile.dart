@@ -2,11 +2,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/constants/reciter_catalog.dart';
-import '../../../../../core/network/audio_download_manager.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../domain/entities/video_enums.dart';
-import '../shared/video_all_reciters_modal.dart';
+import '../shared/video_reciter_selector_logic_mixin.dart';
 
 class VideoReciterSelectorMobile extends StatefulWidget {
   final String selectedReciter;
@@ -30,101 +29,31 @@ class VideoReciterSelectorMobile extends StatefulWidget {
       _VideoReciterSelectorMobileState();
 }
 
-class _VideoReciterSelectorMobileState
-    extends State<VideoReciterSelectorMobile> {
-  late String _activeCategory;
-  Set<String> _downloadedMp3QuranPaths = const {};
-  bool _isLoadingDownloaded = false;
-
-  Map<String, List<Map<String, String>>> get _recitersByCategory =>
-      ReciterCatalog.getVideoRecitersByCategory(
-        widget.displayMode,
-        surahNumber: widget.surahNumber,
-        downloadedMp3QuranPaths: _downloadedMp3QuranPaths,
-      );
+class _VideoReciterSelectorMobileState extends State<VideoReciterSelectorMobile>
+    with VideoReciterSelectorLogicMixin<VideoReciterSelectorMobile> {
+  @override
+  String get selectorSelectedReciter => widget.selectedReciter;
 
   @override
-  void initState() {
-    super.initState();
-    _activeCategory = widget.selectedCategory ?? ReciterCatalog.defaultCategory;
-    _isLoadingDownloaded = widget.surahNumber != null;
-    _loadDownloadedReciters();
-  }
+  String? get selectorSelectedCategory => widget.selectedCategory;
 
   @override
-  void didUpdateWidget(VideoReciterSelectorMobile oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.selectedCategory != null) {
-      _activeCategory = widget.selectedCategory!;
-    }
-    if (widget.surahNumber != oldWidget.surahNumber) {
-      _downloadedMp3QuranPaths = const {};
-      _isLoadingDownloaded = widget.surahNumber != null;
-      _loadDownloadedReciters();
-    }
-  }
+  VideoTextDisplayMode get selectorDisplayMode => widget.displayMode;
 
-  Future<void> _loadDownloadedReciters() async {
-    final requestedSurah = widget.surahNumber;
-    if (requestedSurah == null) return;
-    Set<String> downloaded = const {};
-    try {
-      downloaded = await AudioDownloadManager().getDownloadedSurahReciterPaths(
-        requestedSurah,
-      );
-    } catch (_) {
-      downloaded = const {};
-    }
-    if (mounted && widget.surahNumber == requestedSurah) {
-      setState(() {
-        _downloadedMp3QuranPaths = downloaded;
-        _isLoadingDownloaded = false;
-      });
-    }
-  }
+  @override
+  int? get selectorSurahNumber => widget.surahNumber;
 
-  void _showAllRecitersSheet(BuildContext context) {
-    final isEn = Localizations.localeOf(context).languageCode != 'ar';
+  @override
+  void Function(String name, String category, String path)
+  get selectorOnReciterSelected => widget.onReciterSelected;
 
-    VideoAllRecitersModal.show(
-      context: context,
-      recitersByCategory: _recitersByCategory,
-      initialCategory: _activeCategory,
-      selectedReciter: widget.selectedReciter,
-      isEn: isEn,
-      onReciterSelected: (name, category, path) {
-        setState(() {
-          _activeCategory = category;
-        });
-        widget.onReciterSelected(name, category, path);
-      },
-    );
-  }
+  @override
+  bool get useDialogForAllReciters => false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final currentReciters = _recitersByCategory[_activeCategory] ?? [];
-
-    // Fallback if current selected reciter is untimed / filtered out for this surah
-    final isSelectedAvailable = currentReciters.any(
-      (r) => r['name'] == widget.selectedReciter,
-    );
-    if (!_isLoadingDownloaded &&
-        !isSelectedAvailable &&
-        currentReciters.isNotEmpty &&
-        _activeCategory == (widget.selectedCategory ?? _activeCategory)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          final fallback = currentReciters.first;
-          widget.onReciterSelected(
-            fallback['name']!,
-            _activeCategory,
-            fallback['path']!,
-          );
-        }
-      });
-    }
+    final currentReciters = resolveCurrentRecitersAndScheduleFallback();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,7 +75,7 @@ class _VideoReciterSelectorMobileState
               ],
             ),
             InkWell(
-              onTap: () => _showAllRecitersSheet(context),
+              onTap: () => showAllRecitersModal(context),
               borderRadius: BorderRadius.circular(8.r),
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
@@ -170,30 +99,13 @@ class _VideoReciterSelectorMobileState
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            itemCount: _recitersByCategory.keys.length,
+            itemCount: recitersByCategory.keys.length,
             separatorBuilder: (_, _) => SizedBox(width: 8.w),
             itemBuilder: (context, index) {
-              final cat = _recitersByCategory.keys.elementAt(index);
-              final isCatSelected = cat == _activeCategory;
+              final cat = recitersByCategory.keys.elementAt(index);
+              final isCatSelected = cat == activeCategory;
               return InkWell(
-                onTap: () {
-                  if (_activeCategory == cat) return;
-                  setState(() {
-                    _activeCategory = cat;
-                  });
-                  final reciters = _recitersByCategory[cat] ?? [];
-                  if (reciters.isEmpty) return;
-
-                  final matchingInCat = reciters
-                      .where((r) => r['name'] == widget.selectedReciter)
-                      .firstOrNull;
-                  final selected = matchingInCat ?? reciters.first;
-                  widget.onReciterSelected(
-                    selected['name']!,
-                    cat,
-                    selected['path']!,
-                  );
-                },
+                onTap: () => selectReciterCategory(cat),
                 borderRadius: BorderRadius.circular(16.r),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
@@ -254,7 +166,7 @@ class _VideoReciterSelectorMobileState
                 onTap: () {
                   widget.onReciterSelected(
                     reciter['name']!,
-                    _activeCategory,
+                    activeCategory,
                     reciter['path']!,
                   );
                 },

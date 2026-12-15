@@ -5,27 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../../core/constants/quran_metadata.dart';
 import '../../../../../../core/theme/app_colors.dart';
-import '../../../../../../core/utils/arabic_text_utils.dart';
+import '../../../../../../core/utils/quran_index_filter.dart';
 import '../../../../../../l10n/app_localizations.dart';
 import '../helpers/verse_card_text_utils.dart';
-
-class _SurahEntry {
-  final int number;
-  final String arabicName;
-  final String englishName;
-  final String normArabic;
-  final String normQuran;
-  final String normEnglish;
-
-  const _SurahEntry({
-    required this.number,
-    required this.arabicName,
-    required this.englishName,
-    required this.normArabic,
-    required this.normQuran,
-    required this.normEnglish,
-  });
-}
 
 /// Shared searchable 114-Surah picker modal used by Video Studio and Verse Card
 /// Generator across Mobile (BottomSheet) and Tablet/Desktop/Web (Dialog).
@@ -41,121 +23,9 @@ class SurahPickerModal extends StatefulWidget {
     this.isDialog = false,
   });
 
-  static final RegExp _arabicDiacriticsRegex = RegExp(
-    r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06DE]',
-  );
-  static final RegExp _surahPrefixRegex = RegExp(
-    r'^(?:سورة|سوره|surah)\s+',
-    caseSensitive: false,
-  );
-  static final RegExp _englishStripRegex = RegExp(r"[-'\s]+");
-  static final RegExp _digitsOnlyRegex = RegExp(r'^\d+$');
-  static final RegExp _firstDigitsRegex = RegExp(r'\d+');
-  static final RegExp _multiSpaceRegex = RegExp(r'\s+');
-
-  static final List<_SurahEntry> _allEntries = List<_SurahEntry>.unmodifiable(
-    List.generate(114, (index) {
-      final number = index + 1;
-      final ar = QuranMetadata.getSurahName(number);
-      final en = QuranMetadata.getSurahNameEnglish(number);
-      return _SurahEntry(
-        number: number,
-        arabicName: ar,
-        englishName: en,
-        normArabic: _normalizeArabicBasic(ar),
-        normQuran: ArabicTextUtils.normalizeForQuranSearch(ar),
-        normEnglish: _normalizeEnglish(en),
-      );
-    }),
-  );
-
-  static String _normalizeArabicBasic(String text) {
-    if (text.isEmpty) return '';
-    return text
-        .trim()
-        .replaceAll(_arabicDiacriticsRegex, '')
-        .replaceAll('آ', 'ا')
-        .replaceAll('أ', 'ا')
-        .replaceAll('إ', 'ا')
-        .replaceAll('ٱ', 'ا')
-        .replaceAll('ؤ', 'و')
-        .replaceAll('ئ', 'ي')
-        .replaceAll('ء', '')
-        .replaceAll('ة', 'ه')
-        .replaceAll('ى', 'ي')
-        .replaceAll(_multiSpaceRegex, ' ');
-  }
-
-  static String _normalizeEnglish(String text) {
-    if (text.isEmpty) return '';
-    return text.toLowerCase().replaceAll(_englishStripRegex, '');
-  }
-
-  /// Filters all 114 Surah numbers by Arabic name (diacritic & hamza insensitive),
-  /// English transliteration (hyphen/apostrophe insensitive), or Surah number
-  /// in either Arabic-Indic (`١٨`) or Western (`18`) digits.
-  static List<int> filterSurahs(String query) {
-    final trimmed = query.trim();
-    if (trimmed.isEmpty) {
-      return List<int>.generate(114, (i) => i + 1, growable: false);
-    }
-
-    final normalizedDigitsRaw = ArabicTextUtils.normalizeArabicDigits(
-      trimmed.replaceAll(_arabicDiacriticsRegex, ''),
-    );
-    final withoutPrefix = normalizedDigitsRaw.replaceFirst(
-      _surahPrefixRegex,
-      '',
-    );
-    final effectiveQuery = withoutPrefix.trim().isNotEmpty
-        ? withoutPrefix.trim()
-        : normalizedDigitsRaw;
-
-    if (_digitsOnlyRegex.hasMatch(effectiveQuery)) {
-      final parsedNumber = int.tryParse(effectiveQuery);
-      final canonicalDigits = parsedNumber != null
-          ? parsedNumber.toString()
-          : effectiveQuery;
-      final isZeroPadded =
-          effectiveQuery.length > 1 && effectiveQuery.startsWith('0');
-      final exact = <int>[];
-      final startsWith = <int>[];
-      for (final entry in _allEntries) {
-        final numStr = entry.number.toString();
-        if (numStr == canonicalDigits) {
-          exact.add(entry.number);
-        } else if (!isZeroPadded && numStr.startsWith(canonicalDigits)) {
-          startsWith.add(entry.number);
-        }
-      }
-      return [...exact, ...startsWith];
-    }
-
-    final qAr = _normalizeArabicBasic(effectiveQuery);
-    final qQuran = ArabicTextUtils.normalizeForQuranSearch(effectiveQuery);
-    final qEn = _normalizeEnglish(effectiveQuery);
-    final rawEmbeddedDigits = _firstDigitsRegex
-        .firstMatch(effectiveQuery)
-        ?.group(0);
-    final embeddedDigits = rawEmbeddedDigits != null
-        ? (int.tryParse(rawEmbeddedDigits)?.toString() ?? rawEmbeddedDigits)
-        : null;
-
-    final matches = <int>[];
-    for (final entry in _allEntries) {
-      final matchesNumber =
-          embeddedDigits != null && entry.number.toString() == embeddedDigits;
-      final matchesArabic = qAr.isNotEmpty && entry.normArabic.contains(qAr);
-      final matchesQuran =
-          qQuran.length >= 2 && entry.normQuran.contains(qQuran);
-      final matchesEnglish = qEn.isNotEmpty && entry.normEnglish.contains(qEn);
-
-      if (matchesNumber || matchesArabic || matchesQuran || matchesEnglish) {
-        matches.add(entry.number);
-      }
-    }
-    return matches;
-  }
+  /// Delegates to the shared [QuranIndexFilter.filterSurahs] engine.
+  static List<int> filterSurahs(String query) =>
+      QuranIndexFilter.filterSurahs(query);
 
   /// Opens the searchable Surah picker as a BottomSheet (Mobile) or Dialog
   /// (Tablet/Desktop/Web) and invokes [onSurahSelected] when a Surah is tapped.
