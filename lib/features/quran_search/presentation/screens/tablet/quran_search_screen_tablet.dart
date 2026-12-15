@@ -245,19 +245,9 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
   }
 
   String _smartNormalize(String text) {
-    String c = _normalizeArabicNumbers(text);
-    c = c.replaceAll(
-      RegExp(
-        r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED\u0640]',
-      ),
-      '',
+    return ArabicTextUtils.normalizeForQuranSearch(
+      _normalizeArabicNumbers(text),
     );
-    c = c.replaceAll('ـ', '');
-    c = c.replaceAll(RegExp(r'[اأإآٱى]'), '');
-    c = c.replaceAll(RegExp(r'ة'), 'ه');
-    c = c.replaceAll(RegExp(r'[ئ]'), 'ي');
-    c = c.replaceAll(RegExp(r'ؤ'), 'و');
-    return c;
   }
 
   List<int> _getMatchingSurahs(String rawQuery) {
@@ -313,9 +303,9 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
     final rawTerms = cleanedQuery.split(RegExp(r'[,،|]+'));
     final queryWords = <String>[];
     for (final term in rawTerms) {
-      for (final w in term.trim().split(RegExp(r'\s+'))) {
-        final norm = _smartNormalize(w);
-        if (norm.isNotEmpty) queryWords.add(norm);
+      final normPhrase = _smartNormalize(term);
+      for (final w in normPhrase.split(RegExp(r'\s+'))) {
+        if (w.isNotEmpty) queryWords.add(w);
       }
     }
     if (queryWords.isEmpty) return [TextSpan(text: textUthmani)];
@@ -327,12 +317,12 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
 
     for (int i = 0; i < uthmaniWords.length; i++) {
       final cleanW = i < cleanWords.length
-          ? _smartNormalize(cleanWords[i])
+          ? ArabicTextUtils.normalizeWordForQuranSearch(cleanWords[i])
           : '';
       bool isMatch = false;
 
       for (final qw in queryWords) {
-        if (cleanW.contains(qw)) {
+        if (ArabicTextUtils.isWordMatchForHighlight(cleanW, qw)) {
           isMatch = true;
           break;
         }
@@ -486,7 +476,7 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
               style: TextStyle(
                 fontSize: 20.sp,
                 fontWeight: FontWeight.w500,
-                height: 1.6.h,
+                height: 1.6,
                 color: AppColors.textPrimary.withValues(alpha: 0.6),
               ),
             ),
@@ -804,7 +794,7 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
                             text: TextSpan(
                               style: AppTextStyles.quranText.copyWith(
                                 fontSize: 26.sp,
-                                height: 1.6.h,
+                                height: 1.6,
                                 color: AppColors.textPrimary,
                               ),
                               children: [
@@ -941,7 +931,7 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet> {
                   text: TextSpan(
                     style: AppTextStyles.quranText.copyWith(
                       fontSize: 26.sp,
-                      height: 1.6.h,
+                      height: 1.6,
                       color: AppColors.textPrimary,
                     ),
                     children: _getHighlightedUthmani(

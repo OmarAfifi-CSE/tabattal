@@ -363,11 +363,16 @@ class QuranLocalDataSourceImpl implements QuranLocalDataSource {
   }
 
   List<SearchVerseModel>? _allVersesCache;
+  List<String>? _normalizedVersesCache;
 
   Future<List<SearchVerseModel>> _getAllVerses(Database db) async {
     if (_allVersesCache != null) return _allVersesCache!;
     final List<Map<String, dynamic>> maps = await db.query('quran_search');
-    _allVersesCache = maps.map((map) => SearchVerseModel.fromMap(map)).toList();
+    final verses = maps.map((map) => SearchVerseModel.fromMap(map)).toList();
+    _allVersesCache = verses;
+    _normalizedVersesCache = verses
+        .map((v) => ArabicTextUtils.normalizeForQuranSearch(v.textClean))
+        .toList(growable: false);
     return _allVersesCache!;
   }
 
@@ -376,6 +381,7 @@ class QuranLocalDataSourceImpl implements QuranLocalDataSource {
     try {
       final db = await databaseHelper.database;
       final allVerses = await _getAllVerses(db);
+      final normalizedVerses = _normalizedVersesCache!;
 
       String cleaned = query.trim();
       cleaned = cleaned.replaceAll(
@@ -386,21 +392,15 @@ class QuranLocalDataSourceImpl implements QuranLocalDataSource {
 
       final rawKeywords = cleaned.split(RegExp(r'[,،|]+'));
       final keywords = rawKeywords
-          .map(
-            (k) =>
-                ArabicTextUtils.normalizeArabicDiacritics(k.trim())
-                    .replaceAll(' ', ''),
-          )
+          .map((k) => ArabicTextUtils.normalizeForQuranSearch(k))
           .where((k) => k.isNotEmpty)
           .toList();
 
       if (keywords.isEmpty) return [];
 
       final results = <SearchVerseModel>[];
-      for (final verse in allVerses) {
-        final smartVerse = ArabicTextUtils.normalizeArabicDiacritics(
-          verse.textClean,
-        ).replaceAll(' ', '');
+      for (int i = 0; i < allVerses.length; i++) {
+        final smartVerse = normalizedVerses[i];
 
         bool matches = false;
         for (final kw in keywords) {
@@ -411,7 +411,7 @@ class QuranLocalDataSourceImpl implements QuranLocalDataSource {
         }
 
         if (matches) {
-          results.add(verse);
+          results.add(allVerses[i]);
           if (results.length >= 100) break;
         }
       }

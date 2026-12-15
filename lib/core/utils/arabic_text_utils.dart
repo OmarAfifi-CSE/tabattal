@@ -1,6 +1,103 @@
 class ArabicTextUtils {
   const ArabicTextUtils._();
 
+  static final RegExp _searchDiacriticsRegex = RegExp(
+    r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06DE]',
+  );
+  static final RegExp _vocativeYaRegex = RegExp(r'(^|\s)يا\s+');
+  static final RegExp _multiSpaceRegex = RegExp(r'\s+');
+
+  static const List<(String, String)> _uthmaniPreAlefStems = [
+    ('الاقصا', 'الاقصي'),
+    ('الربوا', 'الربا'),
+  ];
+
+  static const List<(String, String)> _uthmaniPostAlefStems = [
+    ('صلوه', 'صله'),
+    ('صلوت', 'صلت'),
+    ('زكوه', 'زكه'),
+    ('زكوت', 'زكت'),
+    ('حيوه', 'حيه'),
+    ('حيوت', 'حيت'),
+    ('غدوه', 'غده'),
+    ('نجوه', 'نجه'),
+    ('مشكوه', 'مشكه'),
+    ('منوه', 'منه'),
+    ('ابرهيم', 'ابرهم'),
+    ('اسرييل', 'اسريل'),
+  ];
+
+  /// Normalizes a single Arabic word so standard Imlaei search queries match
+  /// Uthmani script in `quran_search.text_clean` (handling dagger/omitted alefs,
+  /// hamza seats, and Uthmani waw/alef spellings) while keeping short particles
+  /// (like `إن`, `لا`, `ما`, `من`) intact without collapsing them to 1 letter.
+  static String normalizeWordForQuranSearch(String word) {
+    if (word.isEmpty) return '';
+    String w = word
+        .replaceAll(_searchDiacriticsRegex, '')
+        .replaceAll('آ', 'ا')
+        .replaceAll('أ', 'ا')
+        .replaceAll('إ', 'ا')
+        .replaceAll('ٱ', 'ا')
+        .replaceAll('ؤ', 'و')
+        .replaceAll('ئ', 'ي')
+        .replaceAll('ء', '')
+        .replaceAll('ة', 'ه')
+        .replaceAll('ى', 'ي');
+    for (final (src, dst) in _uthmaniPreAlefStems) {
+      if (w.contains(src)) {
+        w = w.replaceAll(src, dst);
+      }
+    }
+    if (w.length > 2) {
+      w = w[0] + w.substring(1).replaceAll('ا', '');
+    }
+    for (final (src, dst) in _uthmaniPostAlefStems) {
+      if (w.contains(src)) {
+        w = w.replaceAll(src, dst);
+      }
+    }
+    return w;
+  }
+
+  /// Normalizes a full Arabic Quran phrase or query consistently for both
+  /// `QuranLocalDataSource.searchQuran` and UI hit highlighting.
+  static String normalizeForQuranSearch(String text) {
+    if (text.isEmpty) return '';
+    final pre = text
+        .trim()
+        .replaceAll(_searchDiacriticsRegex, '')
+        .replaceAll('آ', 'ا')
+        .replaceAll('أ', 'ا')
+        .replaceAll('إ', 'ا')
+        .replaceAll('ٱ', 'ا')
+        .replaceAllMapped(_vocativeYaRegex, (m) => '${m.group(1)}ي');
+    if (pre.isEmpty) return '';
+    final buffer = StringBuffer();
+    for (final token in pre.split(_multiSpaceRegex)) {
+      final norm = normalizeWordForQuranSearch(token);
+      if (norm.isNotEmpty) {
+        if (buffer.isNotEmpty) buffer.write(' ');
+        buffer.write(norm);
+      }
+    }
+    return buffer.toString();
+  }
+
+  /// Matches a normalized verse word against a normalized query word for UI
+  /// highlighting without causing 1-2 character particles (`ان`, `لا`, `ما`)
+  /// to falsely highlight unrelated words that merely contain those letters.
+  static bool isWordMatchForHighlight(
+    String normalizedWord,
+    String normalizedQueryWord,
+  ) {
+    if (normalizedWord.isEmpty || normalizedQueryWord.isEmpty) return false;
+    if (normalizedQueryWord.length <= 2) {
+      return normalizedWord == normalizedQueryWord;
+    }
+    return normalizedWord.contains(normalizedQueryWord);
+  }
+
   static String normalizeArabicDiacritics(String text) {
     if (text.isEmpty) return text;
     final Map<String, String> diacritics = {

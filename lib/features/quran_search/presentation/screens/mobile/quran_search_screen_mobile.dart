@@ -234,10 +234,6 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
     Navigator.pop(context, {'page': pageNumber, 'verseKey': verseKey});
   }
 
-  static final _tashkeelRegex = RegExp(
-    r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED\u0640]',
-  );
-  static final _alefRegex = RegExp(r'[اأإآٱى]');
   static final _surahPrefixRegex = RegExp(
     r'^(سورة|سوره|surah)\s*',
     caseSensitive: false,
@@ -257,14 +253,9 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
   }
 
   static String _smartNormalize(String text) {
-    String c = _normalizeArabicNumbers(text);
-    c = c.replaceAll(_tashkeelRegex, '');
-    c = c.replaceAll('ـ', '');
-    c = c.replaceAll(_alefRegex, '');
-    c = c.replaceAll('ة', 'ه');
-    c = c.replaceAll('ئ', 'ي');
-    c = c.replaceAll('ؤ', 'و');
-    return c;
+    return ArabicTextUtils.normalizeForQuranSearch(
+      _normalizeArabicNumbers(text),
+    );
   }
 
   static final List<({int surahNum, String normArabic, String normEnglish})>
@@ -318,9 +309,9 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
     final rawTerms = cleanedQuery.split(_delimiterRegex);
     final queryWords = <String>[];
     for (final term in rawTerms) {
-      for (final w in term.trim().split(_whitespaceRegex)) {
-        final norm = _smartNormalize(w);
-        if (norm.isNotEmpty) queryWords.add(norm);
+      final normPhrase = _smartNormalize(term);
+      for (final w in normPhrase.split(_whitespaceRegex)) {
+        if (w.isNotEmpty) queryWords.add(w);
       }
     }
     if (queryWords.isEmpty) return [TextSpan(text: textUthmani)];
@@ -332,12 +323,12 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
 
     for (int i = 0; i < uthmaniWords.length; i++) {
       final cleanW = i < cleanWords.length
-          ? _smartNormalize(cleanWords[i])
+          ? ArabicTextUtils.normalizeWordForQuranSearch(cleanWords[i])
           : '';
       bool isMatch = false;
 
       for (final qw in queryWords) {
-        if (cleanW.contains(qw)) {
+        if (ArabicTextUtils.isWordMatchForHighlight(cleanW, qw)) {
           isMatch = true;
           break;
         }
@@ -485,7 +476,7 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 18.sp,
-                height: 1.6.h,
+                height: 1.6,
                 color: AppColors.textPrimary.withValues(alpha: 0.6),
               ),
             ),
@@ -795,7 +786,7 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
                             text: TextSpan(
                               style: AppTextStyles.quranText.copyWith(
                                 fontSize: 22.sp,
-                                height: 1.5.h,
+                                height: 1.5,
                                 color: AppColors.textPrimary,
                               ),
                               children: [
@@ -932,7 +923,7 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
                   text: TextSpan(
                     style: AppTextStyles.quranText.copyWith(
                       fontSize: 22.sp,
-                      height: 1.5.h,
+                      height: 1.5,
                       color: AppColors.textPrimary,
                     ),
                     children: _getHighlightedUthmani(
