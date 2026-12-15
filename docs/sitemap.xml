@@ -4,7 +4,7 @@
   <!-- Main Website Landing Page -->
   <url>
     <loc>https://tabattal.omar-afifi.com/</loc>
-    <lastmod>2026-08-29</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="ar" href="https://tabattal.omar-afifi.com/"/>
@@ -15,7 +15,7 @@
   <!-- English Website Landing Page -->
   <url>
     <loc>https://tabattal.omar-afifi.com/en/</loc>
-    <lastmod>2026-08-29</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="ar" href="https://tabattal.omar-afifi.com/"/>
@@ -26,7 +26,7 @@
   <!-- Web App Application Shell -->
   <url>
     <loc>https://tabattal.omar-afifi.com/app/</loc>
-    <lastmod>2026-08-29</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="ar" href="https://tabattal.omar-afifi.com/app/"/>

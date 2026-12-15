@@ -18,6 +18,7 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Version-1.6.0-D4AF37?style=flat-square" alt="Version 1.6.0"/>
   <img src="https://img.shields.io/badge/Font_Engine-QCF_V2_Vector-D4AF37?style=flat-square" alt="QCF V2"/>
   <img src="https://img.shields.io/badge/Video_Studio-9:16_|_1:1_|_16:9-red?style=flat-square" alt="Video Studio"/>
   <img src="https://img.shields.io/badge/Ads-None-success?style=flat-square" alt="Ad Free"/>
@@ -211,6 +212,9 @@ Exactly 15 lines per page, matching the physical printed Mushaf — genuine glyp
 
 Physics-driven bidirectional page navigation with adjacent-page prewarming for a responsive reading experience.
 
+</td>
+<td width="33%" valign="top">
+
 **🚀 Instant Typography**
 
 All 604 page fonts pre-warmed in RAM — no zip extraction, no runtime layout overhead.
@@ -250,7 +254,7 @@ All 604 page fonts pre-warmed in RAM — no zip extraction, no runtime layout ov
 
 ### 🎨 Verse Card Generator & Page Export
 
-- **Custom Sharing Cards** — High-resolution cards for single verses or verse ranges
+- **Custom Sharing Cards** — High-resolution cards for single verses or multi-page verse ranges with automatic QCF V2 page-font stitching
 - **Granular Controls** — Include/exclude Tafsir and translations (English & Indonesian) independently
 - **Full-Page Snapshot** — Export the entire Mushaf page with Islamic border framing
 - **11 Curated Themes** — Instant gallery sync with Android media store indexing
@@ -260,7 +264,7 @@ All 604 page fonts pre-warmed in RAM — no zip extraction, no runtime layout ov
 ### 🔍 Thematic & Deep Text Search
 
 - **Topics Catalog** — Aqeedah, Acts of Worship, Ethics, Stories of the Prophets, Social Conduct
-- **Intelligent Engine** — Prefix/suffix normalization, surah matching, in-page highlighting with breathing animations
+- **Intelligent Engine** — Full Uthmani & Imlaei Arabic normalization, surah matching, and in-page highlighting with breathing animations
 
 <br/>
 
@@ -270,15 +274,15 @@ All 604 page fonts pre-warmed in RAM — no zip extraction, no runtime layout ov
 <tr>
 <td width="50%">
 
-- 🎙️ **Extensive Reciters** — Murattal, Mujawwad, Teacher mode, English translations
+- 🎙️ **150+ Recitations** — Murattal, Mujawwad, Teacher mode, and English translations
 - ▶️ **Play-Once Mode** — Auto-pause after one verse for focused memorization
 - ⏰ **Smart Sleep Timer** — Custom durations for bedtime listening
 
 </td>
 <td width="50%">
 
-- 📥 **Offline Downloads** — Full Surahs with real-time progress & instant cancellation
-- 🔔 **Background Service** — Lockscreen controls, notification actions, network recovery
+- 📥 **Offline Downloads** — Individual surahs or full-Mushaf batch downloads with live progress, completion tracking, resume, and instant cancellation
+- 🔔 **Background Service** — Lockscreen controls, synchronized media notifications, and automatic network recovery
 
 </td>
 </tr>
@@ -297,7 +301,7 @@ All 604 page fonts pre-warmed in RAM — no zip extraction, no runtime layout ov
 
 ### 🧠 Interactive Memorization Test (Hifz Tool)
 
-- **Word & Ayah Masking** — Conceal text directly on the page with zero shifting
+- **3 Masking Modes** — Full-verse, verse-tail, and word-by-word concealment directly on the page with zero layout shifting
 - **Tap-to-Reveal** — Instant reveal with full access to verse options
 
 <br/>
@@ -331,14 +335,14 @@ All 604 page fonts pre-warmed in RAM — no zip extraction, no runtime layout ov
 
 | Layer | Technology |
 |-------|-----------|
-| **Framework** | Flutter (Android, Windows, Web) |
+| **Framework** | Flutter 3.50 / Dart 3.14 (Android, Windows, Web) |
 | **State Management** | BLoC / Cubit |
-| **Architecture** | Clean Architecture (Domain / Data / Presentation) |
+| **Architecture** | Clean Architecture (Domain / Data / Presentation) + Shared Cross-Platform Logic Mixins |
 | **Video & Motion Engine** | Custom Canvas Rasterizer + `ffmpeg_kit` (Native) / [Modal.com](server) 8-Core Serverless FFmpeg (Web) |
 | **Audio Pipeline** | `just_audio` + `audio_service` with MediaSession background sync |
 | **Database & Cache** | SQLite (`sqflite`) with indexed word-level spatial lookup |
 | **Typography** | 604 QCF V2 vector font families, natively managed |
-| **Code Quality** | Strict zero-lint policy, optimized frame rendering |
+| **Code Quality** | Strict zero-lint policy, 240+ automated tests, optimized frame rendering |
 
 </div>
 
