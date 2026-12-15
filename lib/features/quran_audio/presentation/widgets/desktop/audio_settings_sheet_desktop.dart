@@ -159,12 +159,10 @@ class _AudioSettingsSheetContentState
           .toList();
       _selectedReciter = reciters.first;
     });
-    widget.audioPrefs.saveCategory(newCat);
   }
 
   void _onReciterChanged(String newReciter) {
     setState(() => _selectedReciter = newReciter);
-    widget.audioPrefs.saveReciter(newReciter);
   }
 
   void _onRepeatChanged(int repeatCount) {
@@ -395,24 +393,29 @@ class _AudioSettingsSheetContentState
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.play_circle_outline_rounded,
-                            color: AppColors.accentGold,
-                            size: (isLandscape ? 22.0 : 28.0).sp,
-                          ),
-                          SizedBox(width: (isLandscape ? 10.0 : 12.0).w),
-                          Text(
-                            AppLocalizations.of(context)!.menuListenOnce,
-                            style: TextStyle(
-                              fontSize: (isLandscape ? 15.0 : 19.0).sp,
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w600,
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.play_circle_outline_rounded,
+                              color: AppColors.accentGold,
+                              size: (isLandscape ? 22.0 : 28.0).sp,
                             ),
-                          ),
-                        ],
+                            SizedBox(width: (isLandscape ? 10.0 : 12.0).w),
+                            Flexible(
+                              child: Text(
+                                AppLocalizations.of(context)!.menuListenOnce,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: (isLandscape ? 15.0 : 19.0).sp,
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       Switch(
                         value: _playOnce,

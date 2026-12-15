@@ -14,6 +14,7 @@ import 'database_platform_helper.dart';
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   static Database? _database;
+  static Future<Database>? _initFuture;
 
   factory DatabaseHelper() => _instance;
 
@@ -21,13 +22,20 @@ class DatabaseHelper {
 
   Future<Database> get database async {
     if (_database != null) return _database!;
-    _database = await _initDatabase();
-    return _database!;
+    _initFuture ??= _initDatabase();
+    try {
+      _database = await _initFuture!;
+      return _database!;
+    } catch (_) {
+      _initFuture = null;
+      rethrow;
+    }
   }
 
   @visibleForTesting
   static void setTestDatabase(Database? db) {
     _database = db;
+    _initFuture = null;
   }
 
   @visibleForTesting
@@ -155,6 +163,12 @@ class DatabaseHelper {
       if (!seeded) {
         await SurahAudioTimingService.seedAllSurahs(db);
         await prefs.setBool('audio_timings_all_seeded_v1', true);
+      }
+      final migratedV2 =
+          prefs.getBool('audio_timings_url_migrated_v2') ?? false;
+      if (!migratedV2) {
+        await SurahAudioTimingService.migrateStaleAudioUrls(db);
+        await prefs.setBool('audio_timings_url_migrated_v2', true);
       }
     } catch (_) {}
   }

@@ -1,5 +1,6 @@
 // ignore_for_file: depend_on_referenced_packages
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,10 +18,13 @@ import 'package:tabattal/features/quran_audio/presentation/bloc/audio_state.dart
 
 class _MockPlatform extends JustAudioPlatform {
   late _MockPlayer player;
+  Object? loadException;
 
   @override
-  Future<AudioPlayerPlatform> init(InitRequest request) async =>
-      player = _MockPlayer(request.id);
+  Future<AudioPlayerPlatform> init(InitRequest request) async {
+    player = _MockPlayer(request.id, this);
+    return player;
+  }
 
   @override
   Future<DisposePlayerResponse> disposePlayer(
@@ -34,7 +38,8 @@ class _MockPlatform extends JustAudioPlatform {
 }
 
 class _MockPlayer extends AudioPlayerPlatform {
-  _MockPlayer(super.id);
+  _MockPlayer(super.id, this._platform);
+  final _MockPlatform _platform;
   final events = StreamController<PlaybackEventMessage>.broadcast();
   final seeks = <Duration>[];
 
@@ -72,10 +77,17 @@ class _MockPlayer extends AudioPlayerPlatform {
   }
 
   LoadRequest? lastLoadRequest;
+  int loadCount = 0;
+  LoopModeMessage? lastLoopMode;
 
   @override
   Future<LoadResponse> load(LoadRequest request) async {
     lastLoadRequest = request;
+    loadCount++;
+    final exception = _platform.loadException;
+    if (exception != null) {
+      throw exception;
+    }
     _currentPos = request.initialPosition ?? Duration.zero;
     _currentIndex = request.initialIndex ?? 0;
     broadcast(ProcessingStateMessage.ready, _currentPos, _currentIndex);
@@ -114,8 +126,10 @@ class _MockPlayer extends AudioPlayerPlatform {
       SetSpeedResponse();
 
   @override
-  Future<SetLoopModeResponse> setLoopMode(SetLoopModeRequest request) async =>
-      SetLoopModeResponse();
+  Future<SetLoopModeResponse> setLoopMode(SetLoopModeRequest request) async {
+    lastLoopMode = request.loopMode;
+    return SetLoopModeResponse();
+  }
 
   @override
   Future<SetShuffleModeResponse> setShuffleMode(
@@ -244,8 +258,19 @@ class _MockAudioHandler extends Fake implements QuranAudioHandler {
     lastStoppedSubtitle = subtitle;
   }
 
+  int stopCalls = 0;
+  int stopQuietlyCalls = 0;
+
   @override
   Future<void> stop() async {
+    stopCalls++;
+    _actionSubject.add(QuranAudioAction.stop);
+    await _player.stop();
+  }
+
+  @override
+  Future<void> stopQuietly() async {
+    stopQuietlyCalls++;
     await _player.stop();
   }
 }
@@ -1098,6 +1123,167 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 700));
 
       expect(bloc.state, isA<AudioIdle>());
+    });
+
+    test('HTTP 404 PlayerException (without verbose text) emits audioErrorFileNotFound instead of audioErrorNoInternet', () async {
+      mockPlatform.loadException = PlayerException(404, 'Source error', null);
+      addTearDown(() => mockPlatform.loadException = null);
+
+      bloc.add(const PlayVerse('', 3001));
+      await Future.delayed(const Duration(milliseconds: 100));
+
+      expect(bloc.state, const AudioError('audioErrorFileNotFound'));
+      expect(bloc.activeOrLoadingSurah, isNull);
+    });
+
+    test('Network connectivity PlayerException still emits audioErrorNoInternet and clears activeOrLoadingSurah', () async {
+      mockPlatform.loadException = PlayerException(
+        -1,
+        'Source error: Failed host lookup',
+        null,
+      );
+      addTearDown(() => mockPlatform.loadException = null);
+
+      bloc.add(const PlayVerse('', 3001));
+      await Future.delayed(const Duration(milliseconds: 100));
+
+      expect(bloc.state, const AudioError('audioErrorNoInternet'));
+      expect(bloc.activeOrLoadingSurah, isNull);
+    });
+
+    test('ChangeReciter clears activeOrLoadingSurah and invalidates stale in-flight SurahDownloadedEvent swaps', () async {
+      bloc.add(const PlayVerse('', 1001));
+      await Future.delayed(const Duration(milliseconds: 100));
+      expect(bloc.currentPlayingSurah, 1);
+
+      final localFile = File(
+        '${Directory.systemTemp.path}/tabattal_race_001.mp3',
+      );
+      localFile.writeAsBytesSync([1, 2, 3]);
+      addTearDown(() {
+        if (localFile.existsSync()) localFile.deleteSync();
+      });
+
+      final loadsBefore = mockPlatform.player.loadCount;
+      final subsequentStates = <AudioState>[];
+      final sub = bloc.stream.listen(subsequentStates.add);
+      addTearDown(sub.cancel);
+
+      mockDownload.mockLocalSurah = localFile.path;
+      bloc.add(
+        const SurahDownloadedEvent(
+          surahNumber: 1,
+          category: 'مرتل',
+          reciterKey: 'محمد صديق المنشاوي',
+        ),
+      );
+      bloc.add(
+        const ChangeReciter('مرتل', 'أحمد النفيس', restartPlayback: false),
+      );
+      await Future.delayed(const Duration(milliseconds: 120));
+
+      expect(bloc.currentReciter, 'أحمد النفيس');
+      expect(bloc.activeOrLoadingSurah, isNull);
+      expect(bloc.currentPlayingSurah, isNull);
+      expect(mockPlatform.player.loadCount, loadsBefore);
+      expect(subsequentStates, isEmpty);
+    });
+
+    test(
+      'SurahDownloadedEvent keeps AudioPaused when player is paused',
+      () async {
+        bloc.add(const PlayVerse('', 1001));
+        await Future.delayed(const Duration(milliseconds: 100));
+        bloc.add(const PauseAudio());
+        await Future.delayed(const Duration(milliseconds: 60));
+        expect(bloc.state, isA<AudioPaused>());
+
+        final localFile = File(
+          '${Directory.systemTemp.path}/tabattal_pause_001.mp3',
+        );
+        localFile.writeAsBytesSync([1, 2, 3]);
+        addTearDown(() {
+          if (localFile.existsSync()) localFile.deleteSync();
+        });
+        mockDownload.mockLocalSurah = localFile.path;
+
+        bloc.add(
+          const SurahDownloadedEvent(
+            surahNumber: 1,
+            category: 'مرتل',
+            reciterKey: 'محمد صديق المنشاوي',
+          ),
+        );
+        await Future.delayed(const Duration(milliseconds: 120));
+
+        expect(bloc.state, isA<AudioPaused>());
+      },
+    );
+
+    test('HTTP audio source disables constantBitrateSeekingAlwaysEnabled so VBR seek headers are respected', () async {
+      bloc.add(const PlayVerse('', 1001));
+      await Future.delayed(const Duration(milliseconds: 100));
+
+      final rawMsg = mockPlatform.player.lastLoadRequest?.audioSourceMessage;
+      final msg = rawMsg is ConcatenatingAudioSourceMessage
+          ? rawMsg.children.first as ProgressiveAudioSourceMessage
+          : rawMsg as ProgressiveAudioSourceMessage;
+      expect(
+        msg.options?.androidExtractorOptions?.constantBitrateSeekingEnabled,
+        isTrue,
+      );
+      expect(
+        msg
+            .options
+            ?.androidExtractorOptions
+            ?.constantBitrateSeekingAlwaysEnabled,
+        isFalse,
+      );
+    });
+
+    test('Continuous repeat (-1) does not set LoopMode.one when timed reciter is active', () async {
+      bloc.add(const ChangeRepeatCount(-1));
+      bloc.add(const PlayVerse('', 1001));
+      await Future.delayed(const Duration(milliseconds: 100));
+
+      expect(mockPlatform.player.lastLoopMode, LoopModeMessage.off);
+    });
+
+    test('StopAudio clears sleepTimerEndTime cleanly', () async {
+      bloc.add(const SetSleepTimer(Duration(minutes: 5)));
+      await Future.delayed(const Duration(milliseconds: 50));
+      expect(bloc.sleepTimerEndTime, isNotNull);
+
+      bloc.add(const StopAudio());
+      await Future.delayed(const Duration(milliseconds: 50));
+      expect(bloc.sleepTimerEndTime, isNull);
+    });
+
+    test('StopAudio calls stopQuietly once and does not trigger an infinite stop loop', () async {
+      bloc.add(const PlayVerse('', 1001));
+      await Future.delayed(const Duration(milliseconds: 100));
+      expect(bloc.state, isA<AudioPlaying>());
+
+      bloc.add(const StopAudio());
+      await Future.delayed(const Duration(milliseconds: 120));
+
+      expect(bloc.state, isA<AudioIdle>());
+      expect(mockHandler.stopCalls, 0);
+      expect(mockHandler.stopQuietlyCalls, 1);
+    });
+
+    test('Error during playback emits AudioError and is not clobbered back to AudioIdle by stopQuietly', () async {
+      mockTiming.returnNull = true;
+      final emitted = <AudioState>[];
+      final sub = bloc.stream.listen(emitted.add);
+      addTearDown(sub.cancel);
+
+      bloc.add(const PlayVerse('', 1001));
+      await Future.delayed(const Duration(milliseconds: 120));
+
+      expect(bloc.state, isA<AudioError>());
+      expect(mockHandler.stopCalls, 0);
+      expect(emitted.whereType<AudioIdle>(), isEmpty);
     });
   });
 }

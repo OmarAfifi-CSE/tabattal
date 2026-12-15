@@ -90,7 +90,7 @@ class SurahAudioTimingService {
     ),
     'Ahmad_AlNufais_128kbps': Mp3QuranReadInfo(
       readId: 259,
-      folderUrl: 'https://server16.mp3quran.net/nufais/Rewayat-Hafs-A-n-Assem/',
+      folderUrl: 'https://cdn.mp3quran.net/audio/ahmad-nufais/r1/',
     ),
     'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net': Mp3QuranReadInfo(
       readId: 5,
@@ -483,7 +483,7 @@ class SurahAudioTimingService {
     ),
     'mp3quran_259_128kbps': Mp3QuranReadInfo(
       readId: 259,
-      folderUrl: 'https://server14.mp3quran.net/nafis/',
+      folderUrl: 'https://cdn.mp3quran.net/audio/ahmad-nufais/r1/',
     ),
     'mp3quran_25_128kbps': Mp3QuranReadInfo(
       readId: 25,
@@ -994,6 +994,26 @@ class SurahAudioTimingService {
     await batch.commit(noResult: true);
   }
 
+  /// Replaces stale/dead cached folder URLs in SQLite across app upgrades
+  /// without discarding cached verse timings for healthy reciters.
+  static Future<void> migrateStaleAudioUrls(Database db) async {
+    const stalePaths = ['mp3quran_259_128kbps', 'Ahmad_AlNufais_128kbps'];
+    final batch = db.batch();
+    for (final reciterPath in stalePaths) {
+      for (int surah = 1; surah <= 114; surah++) {
+        final expectedUrl = resolveDefaultAudioUrl(reciterPath, surah);
+        if (expectedUrl == null || expectedUrl.isEmpty) continue;
+        batch.update(
+          'surah_audio_timings',
+          {'audio_url': expectedUrl},
+          where: 'reciter_path = ? AND surah_number = ? AND audio_url != ?',
+          whereArgs: [reciterPath, surah, expectedUrl],
+        );
+      }
+    }
+    await batch.commit(noResult: true);
+  }
+
   /// Clears in-memory timing caches
   static void clearMemoryCache() {
     _memoryCache.clear();
@@ -1040,8 +1060,8 @@ class SurahAudioTimingService {
     int surahNumber,
     String cacheKey,
   ) async {
-    // 0. Immediate guard: Globally untimed reciters (e.g. Maher Al-Muaiqly and listening-only reciters)
-    if (ReciterCatalog.globallyUntimedReciterPaths.contains(reciterPath)) {
+    // 0. Immediate guard: Globally or surah-specifically untimed reciters
+    if (!ReciterCatalog.hasTimingForSurah(reciterPath, surahNumber)) {
       final fallbackUrl = resolveDefaultAudioUrl(reciterPath, surahNumber);
       return SurahTimings(
         surah: surahNumber,
@@ -1086,10 +1106,16 @@ class SurahAudioTimingService {
         }
 
         // Return cached DB timings if valid and non-empty.
-        // For MP3Quran-supported reciters, ensure cached audio URL is from MP3Quran (not legacy quranicaudio)
+        // For MP3Quran-supported reciters, verify the cached audio URL still
+        // matches the authoritative folderUrl so dead mirrors are never reused.
+        final expectedFolder = mp3QuranInfo == null
+            ? null
+            : (mp3QuranInfo.folderUrl.endsWith('/')
+                  ? mp3QuranInfo.folderUrl
+                  : '${mp3QuranInfo.folderUrl}/');
         final isMatchingSource =
-            mp3QuranInfo == null ||
-            (dbAudioUrl != null && dbAudioUrl.contains('mp3quran.net'));
+            expectedFolder == null ||
+            (dbAudioUrl != null && dbAudioUrl.startsWith(expectedFolder));
 
         if (isMatchingSource &&
             dbAudioUrl != null &&
@@ -1201,9 +1227,18 @@ class SurahAudioTimingService {
       }
     }
 
-    // 4. Fallback: if offline or API failed, return what we have from DB or default deterministic URL
-    final fallbackUrl =
-        dbAudioUrl ?? resolveDefaultAudioUrl(reciterPath, surahNumber);
+    // 4. Fallback: if offline or API failed, prefer authoritative folder URL over stale DB URLs
+    final defaultUrl = resolveDefaultAudioUrl(reciterPath, surahNumber);
+    final expectedFolder = mp3QuranInfo == null
+        ? null
+        : (mp3QuranInfo.folderUrl.endsWith('/')
+              ? mp3QuranInfo.folderUrl
+              : '${mp3QuranInfo.folderUrl}/');
+    final hasValidDbUrl =
+        dbAudioUrl != null &&
+        dbAudioUrl.isNotEmpty &&
+        (expectedFolder == null || dbAudioUrl.startsWith(expectedFolder));
+    final fallbackUrl = hasValidDbUrl ? dbAudioUrl : defaultUrl;
     if (fallbackUrl != null && fallbackUrl.isNotEmpty) {
       return SurahTimings(
         surah: surahNumber,

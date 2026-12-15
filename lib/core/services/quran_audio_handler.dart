@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
 enum QuranAudioAction { nextAyah, prevAyah, nextSurah, prevSurah, timer, stop }
@@ -101,6 +102,10 @@ class QuranAudioHandler extends BaseAudioHandler with SeekHandler {
     await _actionSubject.close();
   }
 
+  @visibleForTesting
+  PlaybackState transformEventForTesting(PlaybackEvent event) =>
+      _transformEvent(event);
+
   PlaybackState _transformEvent(PlaybackEvent event) {
     return PlaybackState(
       controls: [
@@ -131,7 +136,10 @@ class QuranAudioHandler extends BaseAudioHandler with SeekHandler {
       bufferedPosition: _player.bufferedPosition,
       speed: _player.speed,
       queueIndex: event.currentIndex,
-      updateTime: event.updateTime,
+      // _player.position is extrapolated from event.updateTime up to now;
+      // pairing it with stale event.updateTime causes Android MediaSession to
+      // extrapolate a second time from t0 (doubling elapsed speed -> stuck at end).
+      updateTime: DateTime.now(),
     );
   }
 
@@ -147,11 +155,20 @@ class QuranAudioHandler extends BaseAudioHandler with SeekHandler {
   bool _isStopping = false;
 
   @override
-  Future<void> stop() async {
+  Future<void> stop() => _stopInternal(emitAction: true);
+
+  /// Stops underlying playback and resets notification state without emitting
+  /// [QuranAudioAction.stop], preventing recursive stop loops when invoked by
+  /// AudioBloc programmatically or after playback errors.
+  Future<void> stopQuietly() => _stopInternal(emitAction: false);
+
+  Future<void> _stopInternal({required bool emitAction}) async {
     if (_isStopping) return;
     _isStopping = true;
     try {
-      _actionSubject.add(QuranAudioAction.stop);
+      if (emitAction) {
+        _actionSubject.add(QuranAudioAction.stop);
+      }
       mediaItem.add(null);
       playbackState.add(
         PlaybackState(
@@ -197,6 +214,9 @@ class QuranAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> seek(Duration position) => _player.seek(position);
+
+  @override
+  Future<void> setSpeed(double speed) => _player.setSpeed(speed);
 
   @override
   Future<void> skipToNext() async {

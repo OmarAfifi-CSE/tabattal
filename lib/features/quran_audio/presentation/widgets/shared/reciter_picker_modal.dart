@@ -813,12 +813,18 @@ class _SectionHeader extends StatelessWidget {
             size: 18.sp,
           ),
           SizedBox(width: 8.w),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.bold,
-              color: isFavorite ? AppColors.accentGold : AppColors.textPrimary,
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.bold,
+                color: isFavorite
+                    ? AppColors.accentGold
+                    : AppColors.textPrimary,
+              ),
             ),
           ),
           SizedBox(width: 8.w),

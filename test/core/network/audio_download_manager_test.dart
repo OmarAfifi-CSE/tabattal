@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -312,6 +313,126 @@ void main() {
 
       final resultSurah2 = await manager.getDownloadedSurahReciterPaths(2);
       expect(resultSurah2, isEmpty);
+    });
+
+    test('Concurrent downloadSurah callers with null onProgress await full completion and reject truncated streams', () async {
+      final manager = AudioDownloadManager(
+        dio: dio,
+        timingService: timingService,
+        directoryProvider: () async => tempDir,
+      );
+
+      // Simulate slow stream returning valid content-length
+      dio.httpClientAdapter = _TestHttpAdapter((options) async {
+        final stream = Stream.fromIterable([Uint8List(50), Uint8List(50)])
+            .asyncMap((chunk) async {
+              await Future.delayed(const Duration(milliseconds: 25));
+              return chunk;
+            });
+        return ResponseBody(
+          stream,
+          200,
+          headers: {
+            Headers.contentLengthHeader: ['100'],
+          },
+        );
+      });
+
+      final f1 = manager.downloadSurah(
+        'مرتل',
+        'Minshawy',
+        4,
+        10,
+        onProgress: (_) {},
+      );
+      final f2 = manager.downloadSurah('مرتل', 'Minshawy', 4, 10);
+
+      await Future.wait([f1, f2]);
+      expect(await manager.getLocalSurahPath('مرتل', 'Minshawy', 4), isNotNull);
+
+      // Now test truncated stream: headers advertise 500 bytes, stream ends at 100 bytes
+      dio.httpClientAdapter = _TestHttpAdapter((options) async {
+        return ResponseBody.fromBytes(
+          Uint8List(100),
+          200,
+          headers: {
+            Headers.contentLengthHeader: ['500'],
+          },
+        );
+      });
+
+      await expectLater(
+        manager.downloadSurah('مرتل', 'Minshawy', 5, 10),
+        throwsException,
+      );
+      expect(await manager.getLocalSurahPath('مرتل', 'Minshawy', 5), isNull);
+    });
+
+    test('getDownloadedSurahReciterPaths scans nested MP3Quran directories recursively', () async {
+      final manager = AudioDownloadManager(
+        dio: dio,
+        timingService: timingService,
+        directoryProvider: () async => tempDir,
+      );
+
+      final nestedDir = Directory(
+        '${tempDir.path}/audio/mp3quran_nested/sub_reciter',
+      );
+      await nestedDir.create(recursive: true);
+      await File('${nestedDir.path}/003.mp3').writeAsBytes([1, 2, 3]);
+
+      final paths = await manager.getDownloadedSurahReciterPaths(3);
+      expect(paths, contains('mp3quran_nested/sub_reciter'));
+    });
+
+    test('Cancelling an active download allows immediate re-download without inheriting cancellation', () async {
+      final manager = AudioDownloadManager(
+        dio: dio,
+        timingService: timingService,
+        directoryProvider: () async => tempDir,
+      );
+
+      final firstChunkSent = Completer<void>();
+      var attempt = 0;
+      dio.httpClientAdapter = _TestHttpAdapter((options) async {
+        attempt++;
+        if (attempt == 1) {
+          final controller = StreamController<Uint8List>();
+          controller.add(Uint8List(32));
+          if (!firstChunkSent.isCompleted) firstChunkSent.complete();
+          // Hold stream open until cancelled or later
+          Timer(const Duration(seconds: 2), () {
+            if (!controller.isClosed) controller.close();
+          });
+          return ResponseBody(
+            controller.stream,
+            200,
+            headers: {
+              Headers.contentLengthHeader: ['100'],
+            },
+          );
+        }
+        return ResponseBody.fromBytes(
+          Uint8List(100),
+          200,
+          headers: {
+            Headers.contentLengthHeader: ['100'],
+          },
+        );
+      });
+
+      final firstFuture = expectLater(
+        manager.downloadSurah('مرتل', 'Minshawy', 6, 10),
+        throwsA(isA<DioException>()),
+      );
+      await firstChunkSent.future;
+      manager.cancelSurahDownload('مرتل', 'Minshawy', 6);
+
+      // Immediately start second download before first finishes tearing down
+      await manager.downloadSurah('مرتل', 'Minshawy', 6, 10);
+      await firstFuture;
+
+      expect(await manager.getLocalSurahPath('مرتل', 'Minshawy', 6), isNotNull);
     });
   });
 }

@@ -186,10 +186,19 @@ class FakeAudioBloc extends Bloc<AudioEvent, AudioState> implements AudioBloc {
   int? get currentPlayingSurah => 1;
 
   @override
+  int? get activeOrLoadingSurah => 1;
+
+  @override
   int? get currentPlayingAyah => 1;
 
   @override
   bool get hasActiveVerseTimings => true;
+
+  @override
+  DateTime? get sleepTimerEndTime => null;
+
+  @override
+  Stream<DateTime?> get sleepTimerEndTimeStream => const Stream.empty();
 }
 
 void main() {

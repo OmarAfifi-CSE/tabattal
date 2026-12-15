@@ -44,7 +44,7 @@ class AudioSelectorButton<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final itemH = itemHeight ?? 42.0;
-    final maxH = maxHeight ?? math.min(210.0, items.length * itemH);
+    final maxH = math.min(maxHeight ?? 210.0, items.length * itemH);
 
     final buttonContent = Container(
       constraints: BoxConstraints(minHeight: height),

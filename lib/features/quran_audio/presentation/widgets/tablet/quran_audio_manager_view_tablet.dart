@@ -17,6 +17,7 @@ import '../../bloc/audio_bloc.dart';
 import '../../bloc/audio_event.dart';
 import '../shared/audio_selector_button.dart';
 import '../shared/reciter_picker_modal.dart';
+import '../shared/surah_download_status_card.dart';
 
 class QuranAudioManagerViewTablet extends StatefulWidget {
   const QuranAudioManagerViewTablet({super.key});
@@ -36,9 +37,155 @@ class _QuranAudioManagerViewTabletState
   // Track download status: 1.0=done, 0.0-0.99=partial/downloading, -1.0=not downloaded
   final Map<int, ValueNotifier<double>> _surahProgress = {};
   final Set<int> _activeDownloads = {};
+  final Map<int, int> _activeDownloadTokens = {};
   final Map<int, StreamSubscription<double>> _streamSubscriptions = {};
+  int _nextDownloadToken = 0;
+  int _trackerGeneration = 0;
   bool _isLoadingStatus = true;
   bool _isDownloadingAll = false;
+  final ValueNotifier<bool> _isAllDownloaded = ValueNotifier<bool>(false);
+
+  void _recomputeAllDownloaded() {
+    final allDone =
+        _surahProgress.length == 114 &&
+        _surahProgress.values.every((n) => n.value >= 1.0);
+    if (_isAllDownloaded.value != allDone) {
+      _isAllDownloaded.value = allDone;
+    }
+  }
+
+  void _attachActiveSurahStream(
+    String category,
+    String reciter,
+    int surah,
+    int trackerGen,
+  ) {
+    if (_streamSubscriptions.containsKey(surah)) return;
+    final stream = _downloadManager.getSurahDownloadProgressStream(
+      category,
+      reciter,
+      surah,
+    );
+    if (stream == null) return;
+    final numAyahs = QuranMetadata.surahLengths[surah - 1];
+    final prog = _downloadManager.getActiveSurahDownloadProgress(
+      category,
+      reciter,
+      surah,
+    );
+    _surahProgress[surah]?.value = prog;
+    if (!_activeDownloads.contains(surah) && mounted) {
+      setState(() => _activeDownloads.add(surah));
+    }
+    late final StreamSubscription<double> sub;
+    sub = stream.listen(
+      (p) {
+        if (mounted && _trackerGeneration == trackerGen) {
+          _surahProgress[surah]?.value = p;
+          if (p >= 1.0) {
+            setState(() => _activeDownloads.remove(surah));
+            _recomputeAllDownloaded();
+          }
+        }
+      },
+      onDone: () async {
+        if (identical(_streamSubscriptions[surah], sub)) {
+          _streamSubscriptions.remove(surah);
+        }
+        final progress = await _downloadManager.getSurahDownloadProgress(
+          category,
+          reciter,
+          surah,
+          numAyahs,
+        );
+        if (mounted &&
+            _trackerGeneration == trackerGen &&
+            _selectedCategory == category &&
+            _selectedReciter == reciter &&
+            !_activeDownloadTokens.containsKey(surah)) {
+          _surahProgress[surah]?.value = progress > 0 ? progress : -1.0;
+          setState(() => _activeDownloads.remove(surah));
+          _recomputeAllDownloaded();
+        }
+      },
+    );
+    _streamSubscriptions[surah] = sub;
+  }
+
+  Future<void> _refreshSurahStatusesSilently() async {
+    if (!mounted || _surahProgress.length != 114) return;
+    final trackerGen = _trackerGeneration;
+    final category = _selectedCategory;
+    final reciter = _selectedReciter;
+
+    await Future.wait([
+      for (int surah = 1; surah <= 114; surah++)
+        if (!_activeDownloads.contains(surah) &&
+            !_downloadManager.isSurahDownloading(category, reciter, surah))
+          _downloadManager
+              .getSurahDownloadProgress(
+                category,
+                reciter,
+                surah,
+                QuranMetadata.surahLengths[surah - 1],
+              )
+              .then((progress) {
+                if (mounted && _trackerGeneration == trackerGen) {
+                  _surahProgress[surah]?.value = progress > 0 ? progress : -1.0;
+                }
+              }),
+    ]);
+
+    if (mounted && _trackerGeneration == trackerGen) {
+      _recomputeAllDownloaded();
+    }
+  }
+
+  void _onLocalFilesChanged() {
+    if (!mounted) return;
+    _refreshSurahStatusesSilently();
+  }
+
+  void _syncBatchDownloadState() {
+    if (!mounted) return;
+    final wasDownloadingAll = _isDownloadingAll;
+    final runningForCurrent = _downloadManager.isBatchDownloading(
+      _selectedCategory,
+      _selectedReciter,
+    );
+    if (_isDownloadingAll != runningForCurrent) {
+      setState(() {
+        _isDownloadingAll = runningForCurrent;
+        if (!runningForCurrent) {
+          _activeDownloads.removeWhere(
+            (s) =>
+                !_activeDownloadTokens.containsKey(s) &&
+                !_downloadManager.isSurahDownloading(
+                  _selectedCategory,
+                  _selectedReciter,
+                  s,
+                ),
+          );
+        }
+      });
+    }
+    if (runningForCurrent) {
+      final activeSurah = _downloadManager.activeBatchSurahFor(
+        _selectedCategory,
+        _selectedReciter,
+      );
+      if (activeSurah != null) {
+        _attachActiveSurahStream(
+          _selectedCategory,
+          _selectedReciter,
+          activeSurah,
+          _trackerGeneration,
+        );
+      }
+    } else if (wasDownloadingAll) {
+      _refreshSurahStatusesSilently();
+    }
+  }
 
   @override
   void initState() {
@@ -46,11 +193,17 @@ class _QuranAudioManagerViewTabletState
     _downloadManager = context.read<AudioDownloadManager>();
     _selectedReciter =
         AudioDownloadManager.reciterCategories[_selectedCategory]!.keys.first;
+    AudioDownloadManager.batchStateVersion.addListener(_syncBatchDownloadState);
+    AudioDownloadManager.localFilesVersion.addListener(_onLocalFilesChanged);
     _initializeProgressTrackers();
   }
 
   @override
   void dispose() {
+    AudioDownloadManager.batchStateVersion.removeListener(
+      _syncBatchDownloadState,
+    );
+    AudioDownloadManager.localFilesVersion.removeListener(_onLocalFilesChanged);
     for (final sub in _streamSubscriptions.values) {
       sub.cancel();
     }
@@ -58,11 +211,15 @@ class _QuranAudioManagerViewTabletState
     for (final n in _surahProgress.values) {
       n.dispose();
     }
+    _isAllDownloaded.dispose();
     super.dispose();
   }
 
   Future<void> _initializeProgressTrackers() async {
     if (!mounted) return;
+    final trackerGen = ++_trackerGeneration;
+    final category = _selectedCategory;
+    final reciter = _selectedReciter;
     setState(() => _isLoadingStatus = true);
 
     for (final sub in _streamSubscriptions.values) {
@@ -70,50 +227,71 @@ class _QuranAudioManagerViewTabletState
     }
     _streamSubscriptions.clear();
     _activeDownloads.clear();
+    _activeDownloadTokens.clear();
 
     for (int i = 1; i <= 114; i++) {
       _surahProgress[i] ??= ValueNotifier(-1.0);
       _surahProgress[i]!.value = -1.0;
     }
+    _isAllDownloaded.value = false;
 
     final futures = <Future<void>>[];
     for (int i = 1; i <= 114; i++) {
       final surah = i;
       final numAyahs = QuranMetadata.surahLengths[surah - 1];
 
-      if (_downloadManager.isSurahDownloading(
-        _selectedCategory,
-        _selectedReciter,
-        surah,
-      )) {
+      if (_downloadManager.isSurahDownloading(category, reciter, surah)) {
         _activeDownloads.add(surah);
-        _surahProgress[surah]!.value = 0.0;
+        _surahProgress[surah]!.value = _downloadManager
+            .getActiveSurahDownloadProgress(category, reciter, surah);
         final stream = _downloadManager.getSurahDownloadProgressStream(
-          _selectedCategory,
-          _selectedReciter,
+          category,
+          reciter,
           surah,
         );
         if (stream != null) {
-          _streamSubscriptions[surah] = stream.listen((p) {
-            if (mounted) {
-              _surahProgress[surah]?.value = p;
-              if (p >= 1.0) {
-                setState(() => _activeDownloads.remove(surah));
+          late final StreamSubscription<double> sub;
+          sub = stream.listen(
+            (p) {
+              if (mounted && _trackerGeneration == trackerGen) {
+                _surahProgress[surah]?.value = p;
+                if (p >= 1.0) {
+                  setState(() => _activeDownloads.remove(surah));
+                  _recomputeAllDownloaded();
+                }
               }
-            }
-          });
+            },
+            onDone: () async {
+              if (identical(_streamSubscriptions[surah], sub)) {
+                _streamSubscriptions.remove(surah);
+              }
+              final progress = await _downloadManager.getSurahDownloadProgress(
+                category,
+                reciter,
+                surah,
+                numAyahs,
+              );
+              if (mounted &&
+                  _trackerGeneration == trackerGen &&
+                  _selectedCategory == category &&
+                  _selectedReciter == reciter &&
+                  !_activeDownloadTokens.containsKey(surah)) {
+                _surahProgress[surah]?.value = progress > 0 ? progress : -1.0;
+                setState(() => _activeDownloads.remove(surah));
+                _recomputeAllDownloaded();
+              }
+            },
+          );
+          _streamSubscriptions[surah] = sub;
         }
       } else {
         futures.add(
           _downloadManager
-              .getSurahDownloadProgress(
-                _selectedCategory,
-                _selectedReciter,
-                surah,
-                numAyahs,
-              )
+              .getSurahDownloadProgress(category, reciter, surah, numAyahs)
               .then((progress) {
-                if (progress > 0 && mounted) {
+                if (progress > 0 &&
+                    mounted &&
+                    _trackerGeneration == trackerGen) {
                   _surahProgress[surah]!.value = progress;
                 }
               }),
@@ -122,10 +300,11 @@ class _QuranAudioManagerViewTabletState
     }
     await Future.wait(futures);
 
-    if (mounted) {
+    if (mounted && _trackerGeneration == trackerGen) {
+      _recomputeAllDownloaded();
       _isDownloadingAll = _downloadManager.isBatchDownloading(
-        _selectedCategory,
-        _selectedReciter,
+        category,
+        reciter,
       );
       setState(() => _isLoadingStatus = false);
     }
@@ -140,6 +319,11 @@ class _QuranAudioManagerViewTabletState
   Future<bool> _downloadSurah(int surah) async {
     if (_activeDownloads.contains(surah)) return true;
 
+    final category = _selectedCategory;
+    final reciter = _selectedReciter;
+    final token = ++_nextDownloadToken;
+    _activeDownloadTokens[surah] = token;
+
     if (mounted) {
       setState(() => _activeDownloads.add(surah));
     } else {
@@ -153,25 +337,41 @@ class _QuranAudioManagerViewTabletState
 
     final numAyahs = QuranMetadata.surahLengths[surah - 1];
     bool isSuccess = false;
+    final audioBloc = context.read<AudioBloc>();
     final rootMessenger = ScaffoldMessenger.maybeOf(context);
     final langCode = Localizations.localeOf(context).languageCode;
     final surahName = QuranMetadata.getSurahNameForLocale(langCode, surah);
     final l10n = AppLocalizations.of(context)!;
 
+    bool isCurrentViewToken() =>
+        _selectedCategory == category &&
+        _selectedReciter == reciter &&
+        _activeDownloadTokens[surah] == token;
+
     try {
       await _downloadManager.downloadSurah(
-        _selectedCategory,
-        _selectedReciter,
+        category,
+        reciter,
         surah,
         numAyahs,
         onProgress: (p) {
-          if (mounted) {
+          if (mounted && isCurrentViewToken()) {
             notifier.value = p;
           }
         },
       );
       isSuccess = true;
-      if (!mounted && rootMessenger != null && rootMessenger.mounted) {
+      audioBloc.add(
+        SurahDownloadedEvent(
+          surahNumber: surah,
+          category: category,
+          reciterKey: reciter,
+        ),
+      );
+      if (mounted && isCurrentViewToken()) {
+        notifier.value = 1.0;
+        _recomputeAllDownloaded();
+      } else if (!mounted && rootMessenger != null && rootMessenger.mounted) {
         rootMessenger.showSnackBar(
           SnackBar(
             content: Row(
@@ -210,26 +410,74 @@ class _QuranAudioManagerViewTabletState
       }
     } catch (e) {
       isSuccess = false;
+      final isCancelled = SurahDownloadStatusCard.isCancellationError(e);
+      if (!isCurrentViewToken()) {
+        if (!mounted &&
+            !isCancelled &&
+            rootMessenger != null &&
+            rootMessenger.mounted) {
+          final errorMsg = SurahDownloadStatusCard.resolveDownloadErrorMessage(
+            l10n,
+            e,
+          );
+          rootMessenger.hideCurrentSnackBar();
+          rootMessenger.showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+        return false;
+      }
+      final actualProgress = await _downloadManager.getSurahDownloadProgress(
+        category,
+        reciter,
+        surah,
+        numAyahs,
+      );
       if (mounted) {
-        final actualProgress = await _downloadManager.getSurahDownloadProgress(
-          _selectedCategory,
-          _selectedReciter,
-          surah,
-          numAyahs,
-        );
+        if (!isCurrentViewToken()) return false;
         notifier.value = actualProgress > 0 ? actualProgress : -1.0;
+        if (!isCancelled) {
+          final errorMsg = SurahDownloadStatusCard.resolveDownloadErrorMessage(
+            l10n,
+            e,
+          );
+          AppSnackBar.showError(context, errorMsg);
+        }
+      } else if (!isCancelled &&
+          rootMessenger != null &&
+          rootMessenger.mounted) {
+        final errorMsg = SurahDownloadStatusCard.resolveDownloadErrorMessage(
+          l10n,
+          e,
+        );
+        rootMessenger.hideCurrentSnackBar();
+        rootMessenger.showSnackBar(
+          SnackBar(content: Text(errorMsg), backgroundColor: Colors.redAccent),
+        );
       }
     } finally {
-      if (mounted) {
-        setState(() => _activeDownloads.remove(surah));
-      } else {
-        _activeDownloads.remove(surah);
+      final ownsToken = _activeDownloadTokens[surah] == token;
+      if (ownsToken) {
+        _activeDownloadTokens.remove(surah);
+      }
+      if (ownsToken &&
+          _selectedCategory == category &&
+          _selectedReciter == reciter) {
+        if (mounted) {
+          setState(() => _activeDownloads.remove(surah));
+        } else {
+          _activeDownloads.remove(surah);
+        }
       }
     }
     return isSuccess;
   }
 
   void _cancelSurahDownload(int surah) {
+    _activeDownloadTokens.remove(surah);
     _downloadManager.cancelSurahDownload(
       _selectedCategory,
       _selectedReciter,
@@ -243,13 +491,19 @@ class _QuranAudioManagerViewTabletState
 
   Future<void> _downloadAll() async {
     final l10n = AppLocalizations.of(context)!;
-    if (_downloadManager.isBatchDownloading(
-      _selectedCategory,
-      _selectedReciter,
-    )) {
+    if (_isDownloadingAll ||
+        _downloadManager.isBatchDownloading(
+          _selectedCategory,
+          _selectedReciter,
+        )) {
       _downloadManager.cancelBatchDownload();
       if (mounted) {
-        setState(() => _isDownloadingAll = false);
+        setState(() {
+          _isDownloadingAll = false;
+          _activeDownloads.removeWhere(
+            (s) => !_activeDownloadTokens.containsKey(s),
+          );
+        });
         AppSnackBar.show(
           context,
           message: l10n.audioDownloadPaused,
@@ -257,6 +511,10 @@ class _QuranAudioManagerViewTabletState
         );
       }
       return;
+    }
+    if (_isAllDownloaded.value) return;
+    if (_downloadManager.isAnyBatchDownloading) {
+      _downloadManager.cancelBatchDownload();
     }
 
     if (mounted) {
@@ -268,24 +526,55 @@ class _QuranAudioManagerViewTabletState
       );
     }
 
+    final trackerGen = _trackerGeneration;
+    final category = _selectedCategory;
+    final reciter = _selectedReciter;
+    final audioBloc = context.read<AudioBloc>();
     final rootMessenger = ScaffoldMessenger.maybeOf(context);
 
+    bool isMatchingBatchTarget() =>
+        mounted &&
+        _trackerGeneration == trackerGen &&
+        _selectedCategory == category &&
+        _selectedReciter == reciter;
+
     await _downloadManager.startBatchDownload(
-      _selectedCategory,
-      _selectedReciter,
+      category,
+      reciter,
       onSurahProgress: (surah, p) {
-        if (mounted) {
+        if (isMatchingBatchTarget()) {
+          final prev = _surahProgress[surah]?.value ?? -1.0;
           _surahProgress[surah]?.value = p;
           if (p >= 1.0) {
-            _activeDownloads.remove(surah);
-          } else {
-            _activeDownloads.add(surah);
+            if (prev < 1.0) {
+              audioBloc.add(
+                SurahDownloadedEvent(
+                  surahNumber: surah,
+                  category: category,
+                  reciterKey: reciter,
+                ),
+              );
+            }
+            if (_activeDownloads.contains(surah)) {
+              setState(() => _activeDownloads.remove(surah));
+            }
+            _recomputeAllDownloaded();
+          } else if (!_activeDownloads.contains(surah)) {
+            setState(() => _activeDownloads.add(surah));
           }
         }
       },
       onCompleted: (success, failedCount) {
-        if (mounted) {
-          setState(() => _isDownloadingAll = false);
+        if (isMatchingBatchTarget()) {
+          setState(() {
+            _isDownloadingAll = false;
+            _activeDownloads.removeWhere(
+              (s) =>
+                  !_activeDownloadTokens.containsKey(s) &&
+                  !_downloadManager.isSurahDownloading(category, reciter, s),
+            );
+          });
+          _recomputeAllDownloaded();
           if (success) {
             if (failedCount == 0) {
               AppSnackBar.showSuccess(context, l10n.audioDownloadAllSuccess);
@@ -296,7 +585,10 @@ class _QuranAudioManagerViewTabletState
               );
             }
           }
-        } else if (success && rootMessenger != null && rootMessenger.mounted) {
+        } else if (!mounted &&
+            success &&
+            rootMessenger != null &&
+            rootMessenger.mounted) {
           if (failedCount == 0) {
             rootMessenger.showSnackBar(
               SnackBar(
@@ -329,6 +621,7 @@ class _QuranAudioManagerViewTabletState
 
     if (mounted) {
       _surahProgress[surah]?.value = -1.0;
+      _recomputeAllDownloaded();
       HapticFeedback.lightImpact();
     }
   }
@@ -483,6 +776,7 @@ class _QuranAudioManagerViewTabletState
                                                       .toList(),
                                                   audioPrefs: audioPrefs,
                                                 );
+                                            if (!mounted) return;
                                             if (chosen != null) {
                                               _onReciterChanged(chosen);
                                             }
@@ -550,45 +844,97 @@ class _QuranAudioManagerViewTabletState
                           iconSize: 24.sp,
                           labelBuilder: (r) =>
                               ReciterLocalization.localize(context, r),
+                          onTap: (_selectedCategory == 'مرتل')
+                              ? () async {
+                                  final audioPrefs = context
+                                      .read<AudioPreferencesService>();
+                                  final chosen =
+                                      await ReciterPickerModal.showAsDialog(
+                                        context: context,
+                                        selectedCategory: _selectedCategory,
+                                        selectedReciter: _selectedReciter,
+                                        reciters: reciters.keys.toList(),
+                                        audioPrefs: audioPrefs,
+                                      );
+                                  if (!mounted) return;
+                                  if (chosen != null) {
+                                    _onReciterChanged(chosen);
+                                  }
+                                }
+                              : null,
                           onChanged: _onReciterChanged,
                         ),
                       ],
                       SizedBox(height: 16.h),
                       SizedBox(
                         height: 56.h,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _isDownloadingAll
-                                ? Colors.orangeAccent.shade700
-                                : AppColors.accentGold,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14.r),
-                            ),
-                            elevation: 0,
-                          ),
-                          icon: _isDownloadingAll
-                              ? Icon(
-                                  Icons.pause_circle_outline_rounded,
-                                  color: Colors.white,
-                                  size: 24.sp,
-                                )
-                              : Icon(
-                                  Icons.download_for_offline_rounded,
-                                  color: Colors.white,
-                                  size: 24.sp,
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: _isAllDownloaded,
+                          builder: (context, allDownloaded, _) {
+                            final isCompleteState =
+                                allDownloaded && !_isDownloadingAll;
+                            return ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _isDownloadingAll
+                                    ? Colors.orangeAccent.shade700
+                                    : AppColors.accentGold,
+                                foregroundColor: Colors.white,
+                                disabledBackgroundColor: isCompleteState
+                                    ? AppColors.accentGold.withValues(
+                                        alpha: 0.16,
+                                      )
+                                    : null,
+                                disabledForegroundColor: isCompleteState
+                                    ? AppColors.accentGold
+                                    : null,
+                                side: isCompleteState
+                                    ? BorderSide(
+                                        color: AppColors.accentGold.withValues(
+                                          alpha: 0.55,
+                                        ),
+                                      )
+                                    : null,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14.r),
                                 ),
-                          label: Text(
-                            _isDownloadingAll
-                                ? l10n.audioDownloadPause
-                                : l10n.audioDownloadAll,
-                            style: TextStyle(
-                              fontSize: 18.5.sp,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                            ),
-                          ),
-                          onPressed: _isLoadingStatus ? null : _downloadAll,
+                                elevation: 0,
+                              ),
+                              icon: _isDownloadingAll
+                                  ? Icon(
+                                      Icons.pause_circle_outline_rounded,
+                                      color: Colors.white,
+                                      size: 24.sp,
+                                    )
+                                  : isCompleteState
+                                  ? Icon(
+                                      Icons.verified_rounded,
+                                      color: AppColors.accentGold,
+                                      size: 24.sp,
+                                    )
+                                  : Icon(
+                                      Icons.download_for_offline_rounded,
+                                      color: Colors.white,
+                                      size: 24.sp,
+                                    ),
+                              label: Text(
+                                _isDownloadingAll
+                                    ? l10n.audioDownloadPause
+                                    : isCompleteState
+                                    ? l10n.audioAllDownloaded
+                                    : l10n.audioDownloadAll,
+                                style: TextStyle(
+                                  fontSize: 18.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: isCompleteState
+                                      ? AppColors.accentGold
+                                      : Colors.white,
+                                ),
+                              ),
+                              onPressed: (_isLoadingStatus || isCompleteState)
+                                  ? null
+                                  : _downloadAll,
+                            );
+                          },
                         ),
                       ),
                     ],

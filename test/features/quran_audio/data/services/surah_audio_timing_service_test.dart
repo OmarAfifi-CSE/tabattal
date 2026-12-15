@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:tabattal/core/constants/reciter_catalog.dart';
 import 'package:tabattal/core/database/database_helper.dart';
 import 'package:tabattal/features/quran_audio/data/models/surah_timing_model.dart';
 import 'package:tabattal/features/quran_audio/data/services/surah_audio_timing_service.dart';
@@ -217,7 +218,7 @@ void main() {
     test('Loads directly from SQLite surah_audio_timings cache without network request', () async {
       const existingTimings = SurahTimings(
         surah: 112,
-        audioUrl: 'https://download.quranicaudio.com/quran/minshawi/112.mp3',
+        audioUrl: 'https://server10.mp3quran.net/minsh/112.mp3',
         verseTimings: [
           VerseTimestamp(
             surah: 112,
@@ -270,10 +271,7 @@ void main() {
       expect(result, isNotNull);
       expect(result!.surah, 112);
       expect(result.verseTimings.length, 4);
-      expect(
-        result.audioUrl,
-        'https://download.quranicaudio.com/quran/minshawi/112.mp3',
-      );
+      expect(result.audioUrl, 'https://server10.mp3quran.net/minsh/112.mp3');
     });
 
     test('Seeds all reciter paths across 114 surahs into SQLite and retrieves default URL', () async {
@@ -529,6 +527,88 @@ void main() {
       expect(result, isNotNull);
       // Integrity gate should zero out verseTimings so it falls back to continuous playback
       expect(result!.verseTimings, isEmpty);
+    });
+
+    test('Ahmad Al-Nufais (mp3quran_259_128kbps) resolves to working CDN URLs and evicts dead server14 SQLite cache', () async {
+      // 1. Default URL uses working cdn.mp3quran.net, not dead server14/nafis
+      final defaultUrl = SurahAudioTimingService.resolveDefaultAudioUrl(
+        'mp3quran_259_128kbps',
+        3,
+      );
+      expect(
+        defaultUrl,
+        'https://cdn.mp3quran.net/audio/ahmad-nufais/r1/003.mp3',
+      );
+
+      // 2. Stale SQLite row cached by an older version with dead server14 URL
+      // must NOT be served; offline fallback & API reload must switch to CDN.
+      await testDb.insert('surah_audio_timings', {
+        'reciter_path': 'mp3quran_259_128kbps',
+        'surah_number': 3,
+        'audio_url': 'https://server14.mp3quran.net/nafis/003.mp3',
+        'verse_timings': jsonEncode([
+          {'surah': 3, 'ayah': 1, 'start_ms': 0, 'end_ms': 2500},
+        ]),
+        'created_at': 0,
+      });
+
+      final dio = Dio();
+      dio.httpClientAdapter = _MockDioAdapter({
+        'value': [
+          {'ayah': 1, 'start_time': 0, 'end_time': 3000},
+        ],
+      });
+      final service = SurahAudioTimingService(dio: dio);
+
+      final result = await service.getSurahTimings(
+        reciterPath: 'mp3quran_259_128kbps',
+        surahNumber: 3,
+      );
+      expect(result, isNotNull);
+      expect(
+        result!.audioUrl,
+        'https://cdn.mp3quran.net/audio/ahmad-nufais/r1/003.mp3',
+      );
+      expect(result.verseTimings, hasLength(1));
+
+      // 3. Migration helper cleanly rewrites stale rows in SQLite in-place.
+      await testDb.insert('surah_audio_timings', {
+        'reciter_path': 'mp3quran_259_128kbps',
+        'surah_number': 18,
+        'audio_url': 'https://server14.mp3quran.net/nafis/018.mp3',
+        'verse_timings': '[]',
+        'created_at': 0,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+      await SurahAudioTimingService.migrateStaleAudioUrls(testDb);
+      final migratedRows = await testDb.query(
+        'surah_audio_timings',
+        where: 'reciter_path = ? AND surah_number = ?',
+        whereArgs: ['mp3quran_259_128kbps', 18],
+      );
+      expect(migratedRows, hasLength(1));
+      expect(
+        migratedRows.first['audio_url'],
+        'https://cdn.mp3quran.net/audio/ahmad-nufais/r1/018.mp3',
+      );
+    });
+
+    test('Surah-specific untimed surahs (e.g. Shamrani Surah 79) immediately return empty verse timings', () async {
+      expect(
+        ReciterCatalog.hasTimingForSurah('mp3quran_300_128kbps', 79),
+        isFalse,
+      );
+      final dio = Dio();
+      dio.httpClientAdapter = _MockDioAdapter({}, statusCode: 500);
+      final service = SurahAudioTimingService(dio: dio);
+
+      final result = await service.getSurahTimings(
+        reciterPath: 'mp3quran_300_128kbps',
+        surahNumber: 79,
+      );
+      expect(result, isNotNull);
+      expect(result!.verseTimings, isEmpty);
+      expect(result.audioUrl, endsWith('/079.mp3'));
     });
   });
 }

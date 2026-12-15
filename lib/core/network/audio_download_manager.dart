@@ -12,6 +12,9 @@ import '../constants/reciter_catalog.dart';
 class ActiveSurahDownloadTask {
   final String key;
   final CancelToken cancelToken;
+  final Completer<void> completion = Completer<void>();
+  Object? error;
+  StackTrace? stackTrace;
   double progress;
   final StreamController<double> _progressController =
       StreamController<double>.broadcast();
@@ -36,14 +39,23 @@ class AudioDownloadManager {
   // Centralized active ongoing surah download tasks across the app lifecycle
   static final Map<String, ActiveSurahDownloadTask> _activeSurahDownloads = {};
 
+  /// Monotonically incremented whenever a local surah download completes or is
+  /// deleted so lightweight badges can refresh without polling every build().
+  static final ValueNotifier<int> localFilesVersion = ValueNotifier<int>(0);
+
   static bool isSurahDownloadingStatic(
     String category,
     String reciterKey,
     int surah,
-  ) => _activeSurahDownloads.containsKey('$category|$reciterKey|$surah');
+  ) {
+    final task = _activeSurahDownloads['$category|$reciterKey|$surah'];
+    return task != null && !task.cancelToken.isCancelled;
+  }
 
-  bool isSurahDownloading(String category, String reciterKey, int surah) =>
-      _activeSurahDownloads.containsKey(_surahKey(category, reciterKey, surah));
+  bool isSurahDownloading(String category, String reciterKey, int surah) {
+    final task = _activeSurahDownloads[_surahKey(category, reciterKey, surah)];
+    return task != null && !task.cancelToken.isCancelled;
+  }
 
   double getActiveSurahDownloadProgress(
     String category,
@@ -63,35 +75,64 @@ class AudioDownloadManager {
   void cancelSurahDownload(String category, String reciterKey, int surah) {
     final key = _surahKey(category, reciterKey, surah);
     final task = _activeSurahDownloads[key];
-    if (task != null) {
-      if (!task.cancelToken.isCancelled) {
-        task.cancelToken.cancel();
-      }
-      _activeSurahDownloads.remove(key);
+    if (task != null && !task.cancelToken.isCancelled) {
+      task.cancelToken.cancel();
     }
   }
 
   static CancelToken? _activeBatchCancelToken;
   static String? _activeBatchCategory;
   static String? _activeBatchReciter;
+  static int? _activeBatchSurah;
   static bool _isBatchRunning = false;
+  static Completer<void>? _activeBatchCompletion;
+  static int _batchRequestEpoch = 0;
+  static String? _pendingBatchCategory;
+  static String? _pendingBatchReciter;
+
+  /// Incremented whenever batch download starts, advances, completes, or cancels
+  /// so UI managers across breakpoints/re-entries stay synced without stale futures.
+  static final ValueNotifier<int> batchStateVersion = ValueNotifier<int>(0);
 
   static bool isBatchDownloadingStatic(String category, String reciterKey) =>
-      _isBatchRunning &&
-      _activeBatchCategory == category &&
-      _activeBatchReciter == reciterKey;
+      (_isBatchRunning &&
+          _activeBatchCategory == category &&
+          _activeBatchReciter == reciterKey) ||
+      (_pendingBatchCategory == category && _pendingBatchReciter == reciterKey);
 
   bool isBatchDownloading(String category, String reciterKey) =>
-      _isBatchRunning &&
-      _activeBatchCategory == category &&
-      _activeBatchReciter == reciterKey;
+      (_isBatchRunning &&
+          _activeBatchCategory == category &&
+          _activeBatchReciter == reciterKey) ||
+      (_pendingBatchCategory == category && _pendingBatchReciter == reciterKey);
+
+  bool get isAnyBatchDownloading =>
+      _isBatchRunning || _pendingBatchCategory != null;
+
+  int? activeBatchSurahFor(String category, String reciterKey) =>
+      (_isBatchRunning &&
+          _activeBatchCategory == category &&
+          _activeBatchReciter == reciterKey)
+      ? _activeBatchSurah
+      : null;
 
   void cancelBatchDownload() {
+    _batchRequestEpoch++;
+    _pendingBatchCategory = null;
+    _pendingBatchReciter = null;
     _activeBatchCancelToken?.cancel('Batch download cancelled');
+    final activeSurah = _activeBatchSurah;
+    final cat = _activeBatchCategory;
+    final rec = _activeBatchReciter;
     _activeBatchCancelToken = null;
     _isBatchRunning = false;
     _activeBatchCategory = null;
     _activeBatchReciter = null;
+    _activeBatchSurah = null;
+    if (activeSurah != null && cat != null && rec != null) {
+      cancelSurahDownload(cat, rec, activeSurah);
+    }
+    batchStateVersion.value++;
   }
 
   Future<void> startBatchDownload(
@@ -104,13 +145,46 @@ class AudioDownloadManager {
       onCompleted?.call(false, 0);
       return;
     }
-    if (_isBatchRunning) return;
+    if (isBatchDownloading(category, reciterKey) || _isBatchRunning) {
+      onCompleted?.call(false, 0);
+      return;
+    }
 
+    final int myEpoch = ++_batchRequestEpoch;
+    _pendingBatchCategory = category;
+    _pendingBatchReciter = reciterKey;
+    batchStateVersion.value++;
+
+    while (_activeBatchCompletion != null) {
+      final draining = _activeBatchCompletion!;
+      await draining.future.catchError((_) {});
+      if (myEpoch != _batchRequestEpoch) {
+        onCompleted?.call(false, 0);
+        return;
+      }
+      if (identical(_activeBatchCompletion, draining)) break;
+    }
+    if (_isBatchRunning || myEpoch != _batchRequestEpoch) {
+      if (myEpoch == _batchRequestEpoch) {
+        _pendingBatchCategory = null;
+        _pendingBatchReciter = null;
+        batchStateVersion.value++;
+      }
+      onCompleted?.call(false, 0);
+      return;
+    }
+
+    _pendingBatchCategory = null;
+    _pendingBatchReciter = null;
     _isBatchRunning = true;
     _activeBatchCategory = category;
     _activeBatchReciter = reciterKey;
+    _activeBatchSurah = null;
     final batchToken = CancelToken();
     _activeBatchCancelToken = batchToken;
+    final completion = Completer<void>();
+    _activeBatchCompletion = completion;
+    batchStateVersion.value++;
 
     int failedCount = 0;
     try {
@@ -126,18 +200,23 @@ class AudioDownloadManager {
         );
         if (isDownloaded) continue;
 
+        _activeBatchSurah = surah;
+        batchStateVersion.value++;
         try {
           await downloadSurah(
             category,
             reciterKey,
             surah,
             numAyahs,
-            cancelToken: batchToken,
             onProgress: (p) => onSurahProgress?.call(surah, p),
           );
         } catch (e) {
           if (batchToken.isCancelled) break;
           failedCount++;
+        } finally {
+          if (_activeBatchSurah == surah) {
+            _activeBatchSurah = null;
+          }
         }
       }
     } finally {
@@ -146,8 +225,16 @@ class AudioDownloadManager {
         _isBatchRunning = false;
         _activeBatchCategory = null;
         _activeBatchReciter = null;
+        _activeBatchSurah = null;
         _activeBatchCancelToken = null;
       }
+      if (identical(_activeBatchCompletion, completion)) {
+        _activeBatchCompletion = null;
+      }
+      if (!completion.isCompleted) {
+        completion.complete();
+      }
+      batchStateVersion.value++;
       onCompleted?.call(!wasCancelled, failedCount);
     }
   }
@@ -270,37 +357,48 @@ class AudioDownloadManager {
     final surahStr = surahNumber.toString().padLeft(3, '0');
     final downloadedPaths = <String>{};
 
-    Future<void> scanAudioDir(Directory dir) async {
+    Future<void> scanAudioDir(Directory rootAudioDir, Directory dir) async {
       if (!await dir.exists()) return;
       try {
+        final rootPrefix = rootAudioDir.path.endsWith(Platform.pathSeparator)
+            ? rootAudioDir.path
+            : '${rootAudioDir.path}${Platform.pathSeparator}';
         await for (final entity in dir.list(followLinks: false)) {
           if (entity is Directory) {
-            final reciterPath = entity.uri.pathSegments
+            final folderName = entity.uri.pathSegments
                 .where((s) => s.isNotEmpty)
                 .lastOrNull;
-            if (reciterPath == null || downloadedPaths.contains(reciterPath)) {
-              continue;
-            }
-            if (!ReciterCatalog.isMp3QuranReciter(reciterPath)) continue;
+            if (folderName == 'streaming_cache') continue;
 
-            final file1 = File('${entity.path}/$surahStr.mp3');
-            final file2 = File('${entity.path}/$surahNumber.mp3');
-            if ((await file1.exists() && await file1.length() > 0) ||
-                (await file2.exists() && await file2.length() > 0)) {
-              downloadedPaths.add(reciterPath);
+            var relPath = entity.path.startsWith(rootPrefix)
+                ? entity.path.substring(rootPrefix.length)
+                : (folderName ?? '');
+            relPath = relPath.replaceAll('\\', '/');
+
+            if (relPath.isNotEmpty &&
+                !downloadedPaths.contains(relPath) &&
+                ReciterCatalog.isMp3QuranReciter(relPath)) {
+              final file1 = File('${entity.path}/$surahStr.mp3');
+              final file2 = File('${entity.path}/$surahNumber.mp3');
+              if ((await file1.exists() && await file1.length() > 0) ||
+                  (await file2.exists() && await file2.length() > 0)) {
+                downloadedPaths.add(relPath);
+              }
             }
+
+            await scanAudioDir(rootAudioDir, entity);
           }
         }
       } catch (_) {}
     }
 
-    await scanAudioDir(audioDir);
+    await scanAudioDir(audioDir, audioDir);
 
     if (Platform.isWindows && _directoryProvider == null) {
       try {
         final docsDir = await getApplicationDocumentsDirectory();
         final legacyAudioDir = Directory('${docsDir.path}/audio');
-        await scanAudioDir(legacyAudioDir);
+        await scanAudioDir(legacyAudioDir, legacyAudioDir);
       } catch (_) {}
     }
 
@@ -533,6 +631,21 @@ class AudioDownloadManager {
     return path != null;
   }
 
+  Future<void> _deleteWithWindowsLockRetry(File file) async {
+    try {
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (_) {
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      try {
+        if (await file.exists()) {
+          await file.delete();
+        }
+      } catch (_) {}
+    }
+  }
+
   /// Deletes all downloaded audio for a specific surah
   Future<void> deleteSurah(
     String category,
@@ -543,30 +656,10 @@ class AudioDownloadManager {
     if (kIsWeb) return;
     final dirPath = await getReciterDirectory(category, reciterKey);
     final surahStr = surah.toString().padLeft(3, '0');
-    final file = File('$dirPath/$surahStr.mp3');
-    if (await file.exists()) {
-      try {
-        await file.delete();
-      } catch (_) {}
-    }
-    final tempFile = File('$dirPath/$surahStr.mp3.temp');
-    if (await tempFile.exists()) {
-      try {
-        await tempFile.delete();
-      } catch (_) {}
-    }
-    final fileAlt = File('$dirPath/$surah.mp3');
-    if (await fileAlt.exists()) {
-      try {
-        await fileAlt.delete();
-      } catch (_) {}
-    }
-    final tempFileAlt = File('$dirPath/$surah.mp3.temp');
-    if (await tempFileAlt.exists()) {
-      try {
-        await tempFileAlt.delete();
-      } catch (_) {}
-    }
+    await _deleteWithWindowsLockRetry(File('$dirPath/$surahStr.mp3'));
+    await _deleteWithWindowsLockRetry(File('$dirPath/$surahStr.mp3.temp'));
+    await _deleteWithWindowsLockRetry(File('$dirPath/$surah.mp3'));
+    await _deleteWithWindowsLockRetry(File('$dirPath/$surah.mp3.temp'));
     _surahTotalSizes.remove(_surahKey(category, reciterKey, surah));
 
     // Clean up any matching streaming cache file
@@ -596,6 +689,7 @@ class AudioDownloadManager {
         } catch (_) {}
       }
     }
+    localFilesVersion.value++;
   }
 
   /// Returns download progress for a surah (0.0 to 1.0).
@@ -664,30 +758,31 @@ class AudioDownloadManager {
   }) async {
     if (kIsWeb) return;
 
-    final dirPath = await getReciterDirectory(category, reciterKey);
-    final surahStr = surah.toString().padLeft(3, '0');
-    final savePath = '$dirPath/$surahStr.mp3';
-    final tempPath = '$savePath.temp';
-
-    // 1. If already completely downloaded, NEVER re-download!
-    final saveFile = File(savePath);
-    if (await saveFile.exists() && (await saveFile.length()) > 0) {
-      if (onProgress != null) onProgress(1.0);
-      return;
-    }
-
     final cacheKey = _surahKey(category, reciterKey, surah);
 
-    // If already downloading in background, attach listener and wait
-    if (_activeSurahDownloads.containsKey(cacheKey)) {
+    // Coordinate active/dying download tasks BEFORE any await so concurrent or
+    // cancel->restart callers never race on `.temp` or inherit cancellation.
+    while (_activeSurahDownloads.containsKey(cacheKey)) {
       final existingTask = _activeSurahDownloads[cacheKey]!;
+      if (existingTask.cancelToken.isCancelled) {
+        await existingTask.completion.future.catchError((_) {});
+        continue;
+      }
+      StreamSubscription<double>? sub;
       if (onProgress != null) {
         onProgress(existingTask.progress);
-        final sub = existingTask.progressStream.listen(onProgress);
-        try {
-          await existingTask.progressStream.last;
-        } catch (_) {}
-        await sub.cancel();
+        sub = existingTask.progressStream.listen(onProgress);
+      }
+      try {
+        await existingTask.completion.future;
+        if (existingTask.error != null) {
+          Error.throwWithStackTrace(
+            existingTask.error!,
+            existingTask.stackTrace ?? StackTrace.current,
+          );
+        }
+      } finally {
+        await sub?.cancel();
       }
       return;
     }
@@ -705,6 +800,12 @@ class AudioDownloadManager {
       cancelToken: effectiveCancelToken,
     );
     _activeSurahDownloads[cacheKey] = task;
+    if (_isBatchRunning &&
+        _activeBatchCategory == category &&
+        _activeBatchReciter == reciterKey &&
+        _activeBatchSurah == surah) {
+      batchStateVersion.value++;
+    }
 
     void notifyProgress(double p) {
       task.progress = p;
@@ -715,11 +816,35 @@ class AudioDownloadManager {
     }
 
     try {
+      final dirPath = await getReciterDirectory(category, reciterKey);
+      if (effectiveCancelToken.isCancelled) {
+        throw DioException(
+          requestOptions: RequestOptions(path: ''),
+          type: DioExceptionType.cancel,
+        );
+      }
+      final surahStr = surah.toString().padLeft(3, '0');
+      final savePath = '$dirPath/$surahStr.mp3';
+      final tempPath = '$savePath.temp';
+
+      // 1. If already completely downloaded, NEVER re-download!
+      final saveFile = File(savePath);
+      if (await saveFile.exists() && (await saveFile.length()) > 0) {
+        notifyProgress(1.0);
+        return;
+      }
+
       final reciterPath = getReciterPath(category, reciterKey);
       final timings = await _timingService.getSurahTimings(
         reciterPath: reciterPath,
         surahNumber: surah,
       );
+      if (effectiveCancelToken.isCancelled) {
+        throw DioException(
+          requestOptions: RequestOptions(path: timings?.audioUrl ?? ''),
+          type: DioExceptionType.cancel,
+        );
+      }
 
       if (timings == null || timings.audioUrl.isEmpty) {
         throw Exception(
@@ -740,6 +865,8 @@ class AudioDownloadManager {
           url,
           options: Options(
             responseType: ResponseType.stream,
+            sendTimeout: const Duration(seconds: 15),
+            receiveTimeout: const Duration(seconds: 30),
             headers: existingBytes > 0
                 ? {'Range': 'bytes=$existingBytes-'}
                 : null,
@@ -769,6 +896,8 @@ class AudioDownloadManager {
             url,
             options: Options(
               responseType: ResponseType.stream,
+              sendTimeout: const Duration(seconds: 15),
+              receiveTimeout: const Duration(seconds: 30),
               validateStatus: (status) =>
                   status != null && (status >= 200 && status < 300),
             ),
@@ -846,11 +975,21 @@ class AudioDownloadManager {
         await sink.close();
         sink = null;
 
+        if (totalBytes > 0 && currentBytes < totalBytes) {
+          throw Exception(
+            'Incomplete download for Surah $surah: $currentBytes of $totalBytes bytes',
+          );
+        }
+        if (currentBytes <= 0) {
+          throw Exception('Downloaded audio for Surah $surah is empty');
+        }
+
         if (await tempFile.exists()) {
           await tempFile.rename(savePath);
         }
+        localFilesVersion.value++;
         notifyProgress(1.0);
-      } catch (e) {
+      } catch (e, st) {
         if (sink != null) {
           try {
             await sink.flush();
@@ -859,11 +998,25 @@ class AudioDownloadManager {
         }
         // CRITICAL: Preserve tempFile so user can resume download anytime!
         if (e is DioException && CancelToken.isCancel(e)) {
+          task.error = e;
+          task.stackTrace = st;
           rethrow;
         }
-        throw Exception('Failed to download audio for Surah $surah: $e');
+        final wrapped = Exception(
+          'Failed to download audio for Surah $surah: $e',
+        );
+        task.error = wrapped;
+        task.stackTrace = st;
+        throw wrapped;
       }
+    } catch (e, st) {
+      task.error ??= e;
+      task.stackTrace ??= st;
+      rethrow;
     } finally {
+      if (!task.completion.isCompleted) {
+        task.completion.complete();
+      }
       _activeSurahDownloads.remove(cacheKey);
       if (!task._progressController.isClosed) {
         task._progressController.close();

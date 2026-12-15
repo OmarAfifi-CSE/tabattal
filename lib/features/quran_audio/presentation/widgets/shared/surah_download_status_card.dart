@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -36,6 +37,24 @@ class SurahDownloadStatusCard extends StatefulWidget {
     this.onDownloadCompleted,
   });
 
+  static bool isCancellationError(Object error) {
+    return error is DioException && CancelToken.isCancel(error);
+  }
+
+  static String resolveDownloadErrorMessage(
+    AppLocalizations l10n,
+    Object error,
+  ) {
+    final errStr = error.toString().toLowerCase();
+    final isNotFound =
+        RegExp(
+          r'(status code[^\d]*(403|404|410)|response code:\s*(403|404|410)|http error (403|404|410)|404 not found|audio stream url not found)',
+        ).hasMatch(errStr) &&
+        !errStr.contains('socketexception') &&
+        !errStr.contains('failed host lookup');
+    return isNotFound ? l10n.audioErrorFileNotFound : l10n.audioDownloadError;
+  }
+
   @override
   State<SurahDownloadStatusCard> createState() =>
       _SurahDownloadStatusCardState();
@@ -48,6 +67,20 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
   bool _isDownloading = false;
   double _downloadProgress = 0.0;
   StreamSubscription<double>? _progressSub;
+  int _downloadGeneration = 0;
+
+  bool _matchesDownloadTarget(
+    String category,
+    String reciterKey,
+    int surahNumber,
+    int generation,
+  ) {
+    return mounted &&
+        _downloadGeneration == generation &&
+        widget.category == category &&
+        widget.reciterKey == reciterKey &&
+        widget.surahNumber == surahNumber;
+  }
 
   @override
   void initState() {
@@ -62,7 +95,12 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
     if (oldWidget.surahNumber != widget.surahNumber ||
         oldWidget.category != widget.category ||
         oldWidget.reciterKey != widget.reciterKey) {
+      _downloadGeneration++;
       _progressSub?.cancel();
+      _isDownloading = false;
+      _downloadProgress = 0.0;
+      _isDownloaded = false;
+      _isLoadingStatus = true;
       _checkStatus();
     }
   }
@@ -76,6 +114,11 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
   }
 
   Future<void> _checkStatus() async {
+    final category = widget.category;
+    final reciterKey = widget.reciterKey;
+    final surahNumber = widget.surahNumber;
+    final generation = _downloadGeneration;
+
     if (kIsWeb) {
       if (mounted) {
         setState(() {
@@ -86,19 +129,17 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
       return;
     }
 
+    final numAyahs = QuranMetadata.surahLengthOf(surahNumber);
+
     // 1. Check if this surah is actively downloading in background
-    if (_manager.isSurahDownloading(
-      widget.category,
-      widget.reciterKey,
-      widget.surahNumber,
-    )) {
+    if (_manager.isSurahDownloading(category, reciterKey, surahNumber)) {
       if (mounted) {
         setState(() {
           _isDownloading = true;
           _downloadProgress = _manager.getActiveSurahDownloadProgress(
-            widget.category,
-            widget.reciterKey,
-            widget.surahNumber,
+            category,
+            reciterKey,
+            surahNumber,
           );
           _isDownloaded = false;
           _isLoadingStatus = false;
@@ -106,22 +147,51 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
 
         _progressSub?.cancel();
         final stream = _manager.getSurahDownloadProgressStream(
-          widget.category,
-          widget.reciterKey,
-          widget.surahNumber,
+          category,
+          reciterKey,
+          surahNumber,
         );
         if (stream != null) {
-          _progressSub = stream.listen((progress) {
-            if (mounted) {
-              setState(() {
-                _downloadProgress = progress.clamp(0.01, 1.0);
-                if (progress >= 1.0) {
+          _progressSub = stream.listen(
+            (progress) {
+              if (_matchesDownloadTarget(
+                category,
+                reciterKey,
+                surahNumber,
+                generation,
+              )) {
+                setState(() {
+                  _downloadProgress = progress.clamp(0.01, 1.0);
+                  if (progress >= 1.0) {
+                    _isDownloading = false;
+                    _isDownloaded = true;
+                  }
+                });
+              }
+            },
+            onDone: () async {
+              final downloaded = await _manager.isSurahDownloaded(
+                category,
+                reciterKey,
+                surahNumber,
+                numAyahs,
+              );
+              if (_matchesDownloadTarget(
+                category,
+                reciterKey,
+                surahNumber,
+                generation,
+              )) {
+                setState(() {
                   _isDownloading = false;
-                  _isDownloaded = true;
-                }
-              });
-            }
-          });
+                  _isDownloaded = downloaded;
+                  if (downloaded) {
+                    _downloadProgress = 1.0;
+                  }
+                });
+              }
+            },
+          );
         }
       }
       return;
@@ -130,22 +200,31 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
     setState(() => _isLoadingStatus = true);
 
     try {
-      final numAyahs = QuranMetadata.surahLengthOf(widget.surahNumber);
       final downloaded = await _manager.isSurahDownloaded(
-        widget.category,
-        widget.reciterKey,
-        widget.surahNumber,
+        category,
+        reciterKey,
+        surahNumber,
         numAyahs,
       );
 
-      if (mounted) {
+      if (_matchesDownloadTarget(
+        category,
+        reciterKey,
+        surahNumber,
+        generation,
+      )) {
         setState(() {
           _isDownloaded = downloaded;
           _isLoadingStatus = false;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (_matchesDownloadTarget(
+        category,
+        reciterKey,
+        surahNumber,
+        generation,
+      )) {
         setState(() => _isLoadingStatus = false);
       }
     }
@@ -154,12 +233,17 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
   void _startDownload() async {
     if (_isDownloading || kIsWeb) return;
 
+    final category = widget.category;
+    final reciterKey = widget.reciterKey;
+    final surahNumber = widget.surahNumber;
+    final generation = ++_downloadGeneration;
+
     final audioBloc = context.read<AudioBloc>();
     final rootMessenger = ScaffoldMessenger.maybeOf(context);
     final langCode = Localizations.localeOf(context).languageCode;
     final surahName = QuranMetadata.getSurahNameForLocale(
       langCode,
-      widget.surahNumber,
+      surahNumber,
     );
     final l10n = AppLocalizations.of(context)!;
     final successMsg = l10n.audioDownloadSuccess(surahName);
@@ -169,17 +253,22 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
       _downloadProgress = 0.01;
     });
 
-    final numAyahs = QuranMetadata.surahLengthOf(widget.surahNumber);
+    final numAyahs = QuranMetadata.surahLengthOf(surahNumber);
 
     _progressSub?.cancel();
     final stream = _manager.getSurahDownloadProgressStream(
-      widget.category,
-      widget.reciterKey,
-      widget.surahNumber,
+      category,
+      reciterKey,
+      surahNumber,
     );
     if (stream != null) {
       _progressSub = stream.listen((progress) {
-        if (mounted) {
+        if (_matchesDownloadTarget(
+          category,
+          reciterKey,
+          surahNumber,
+          generation,
+        )) {
           setState(() => _downloadProgress = progress.clamp(0.01, 1.0));
         }
       });
@@ -187,12 +276,17 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
 
     try {
       await _manager.downloadSurah(
-        widget.category,
-        widget.reciterKey,
-        widget.surahNumber,
+        category,
+        reciterKey,
+        surahNumber,
         numAyahs,
         onProgress: (progress) {
-          if (mounted) {
+          if (_matchesDownloadTarget(
+            category,
+            reciterKey,
+            surahNumber,
+            generation,
+          )) {
             setState(() {
               _downloadProgress = progress.clamp(0.01, 1.0);
             });
@@ -203,13 +297,18 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
       // Notify AudioBloc to promote playback seamlessly from live stream to local file
       audioBloc.add(
         SurahDownloadedEvent(
-          surahNumber: widget.surahNumber,
-          category: widget.category,
-          reciterKey: widget.reciterKey,
+          surahNumber: surahNumber,
+          category: category,
+          reciterKey: reciterKey,
         ),
       );
 
-      if (mounted) {
+      if (_matchesDownloadTarget(
+        category,
+        reciterKey,
+        surahNumber,
+        generation,
+      )) {
         // Bottom sheet is STILL OPEN: reflect state with rich haptic feedback without SnackBar clutter
         setState(() {
           _isDownloading = false;
@@ -219,7 +318,7 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
 
         HapticFeedback.lightImpact();
         widget.onDownloadCompleted?.call();
-      } else {
+      } else if (!mounted) {
         // Bottom sheet was CLOSED while downloading: show SnackBar on the main screen!
         if (rootMessenger != null && rootMessenger.mounted) {
           rootMessenger.hideCurrentSnackBar();
@@ -261,21 +360,32 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
         }
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted &&
+          _matchesDownloadTarget(
+            category,
+            reciterKey,
+            surahNumber,
+            generation,
+          )) {
         setState(() {
           _isDownloading = false;
         });
-
-        AppSnackBar.show(
-          context,
-          message: l10n.audioDownloadError,
-          isError: true,
-        );
+        if (!SurahDownloadStatusCard.isCancellationError(e)) {
+          AppSnackBar.show(
+            context,
+            message: SurahDownloadStatusCard.resolveDownloadErrorMessage(
+              l10n,
+              e,
+            ),
+            isError: true,
+          );
+        }
       }
     }
   }
 
   void _cancelDownload({bool silent = false}) {
+    _downloadGeneration++;
     _manager.cancelSurahDownload(
       widget.category,
       widget.reciterKey,
@@ -541,30 +651,35 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 14.r,
-                  height: 14.r,
-                  child: CircularProgressIndicator(
-                    value: _downloadProgress,
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppColors.accentGold,
+            Expanded(
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 14.r,
+                    height: 14.r,
+                    child: CircularProgressIndicator(
+                      value: _downloadProgress,
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.accentGold,
+                      ),
                     ),
                   ),
-                ),
-                SizedBox(width: 8.w),
-                Text(
-                  l10n.audioDownloadingProgress(surahName, pct),
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                  SizedBox(width: 8.w),
+                  Flexible(
+                    child: Text(
+                      l10n.audioDownloadingProgress(surahName, pct),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             IconButton(
               tooltip: l10n.audioCancelDownloadTooltip,
@@ -595,7 +710,7 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
 }
 
 /// A compact visual badge indicating whether the currently selected surah is offline or streaming.
-class SurahAudioSourceBadge extends StatelessWidget {
+class SurahAudioSourceBadge extends StatefulWidget {
   final int surahNumber;
   final String category;
   final String reciterKey;
@@ -608,26 +723,77 @@ class SurahAudioSourceBadge extends StatelessWidget {
   });
 
   @override
+  State<SurahAudioSourceBadge> createState() => _SurahAudioSourceBadgeState();
+}
+
+class _SurahAudioSourceBadgeState extends State<SurahAudioSourceBadge> {
+  Future<bool>? _downloadedFuture;
+  AudioDownloadManager? _manager;
+
+  @override
+  void initState() {
+    super.initState();
+    AudioDownloadManager.localFilesVersion.addListener(_onLocalFilesChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final manager = _resolveManager();
+    if (!identical(_manager, manager) || _downloadedFuture == null) {
+      _manager = manager;
+      _refreshStatus();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant SurahAudioSourceBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.surahNumber != widget.surahNumber ||
+        oldWidget.category != widget.category ||
+        oldWidget.reciterKey != widget.reciterKey) {
+      _refreshStatus();
+    }
+  }
+
+  @override
+  void dispose() {
+    AudioDownloadManager.localFilesVersion.removeListener(_onLocalFilesChanged);
+    super.dispose();
+  }
+
+  AudioDownloadManager _resolveManager() {
+    try {
+      return context.read<AudioDownloadManager>();
+    } catch (_) {
+      return AudioDownloadManager();
+    }
+  }
+
+  void _onLocalFilesChanged() {
+    if (!mounted) return;
+    setState(_refreshStatus);
+  }
+
+  void _refreshStatus() {
+    final manager = _manager ?? _resolveManager();
+    final numAyahs = QuranMetadata.surahLengthOf(widget.surahNumber);
+    _downloadedFuture = manager.isSurahDownloaded(
+      widget.category,
+      widget.reciterKey,
+      widget.surahNumber,
+      numAyahs,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (kIsWeb) return const SizedBox.shrink();
 
-    AudioDownloadManager manager;
-    try {
-      manager = context.read<AudioDownloadManager>();
-    } catch (_) {
-      manager = AudioDownloadManager();
-    }
-
-    final numAyahs = QuranMetadata.surahLengthOf(surahNumber);
     final l10n = AppLocalizations.of(context)!;
 
     return FutureBuilder<bool>(
-      future: manager.isSurahDownloaded(
-        category,
-        reciterKey,
-        surahNumber,
-        numAyahs,
-      ),
+      future: _downloadedFuture,
       builder: (context, snapshot) {
         final isDownloaded = snapshot.data == true;
         return Tooltip(

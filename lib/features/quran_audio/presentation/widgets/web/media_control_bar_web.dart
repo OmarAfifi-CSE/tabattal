@@ -36,11 +36,82 @@ class _MediaControlBarWebState extends State<MediaControlBarWeb> {
   int? _sleepTimerMinutes;
   DateTime? _timerEndTime;
   Timer? _countdownTimer;
+  AudioBloc? _observedAudioBloc;
+  StreamSubscription<DateTime?>? _sleepTimerSub;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bloc = context.read<AudioBloc>();
+    if (!identical(_observedAudioBloc, bloc)) {
+      _sleepTimerSub?.cancel();
+      _observedAudioBloc = bloc;
+      _sleepTimerSub = bloc.sleepTimerEndTimeStream.listen(_syncSleepTimer);
+      _syncSleepTimer(bloc.sleepTimerEndTime, triggerSetState: false);
+    }
+  }
 
   @override
   void dispose() {
+    _sleepTimerSub?.cancel();
     _countdownTimer?.cancel();
     super.dispose();
+  }
+
+  void _syncSleepTimer(DateTime? endTime, {bool triggerSetState = true}) {
+    _countdownTimer?.cancel();
+    if (endTime == null || !endTime.isAfter(DateTime.now())) {
+      if (_timerEndTime == null && _sleepTimerMinutes == null) return;
+      void clear() {
+        _sleepTimerMinutes = null;
+        _timerEndTime = null;
+      }
+
+      if (triggerSetState && mounted) {
+        setState(clear);
+      } else {
+        clear();
+      }
+      return;
+    }
+
+    final remainingSecs = endTime.difference(DateTime.now()).inSeconds;
+    final mins = ((remainingSecs + 59) ~/ 60).clamp(1, 999);
+    void apply() {
+      _sleepTimerMinutes = mins;
+      _timerEndTime = endTime;
+    }
+
+    if (triggerSetState && mounted) {
+      setState(apply);
+    } else {
+      apply();
+    }
+    _startCountdownTicker();
+  }
+
+  void _startCountdownTicker() {
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_timerEndTime != null) {
+        final remaining = _timerEndTime!.difference(DateTime.now());
+        if (remaining.isNegative) {
+          timer.cancel();
+          setState(() {
+            _sleepTimerMinutes = null;
+            _timerEndTime = null;
+          });
+        } else if (widget.isExpanded) {
+          setState(() {});
+        }
+      } else {
+        timer.cancel();
+      }
+    });
   }
 
   void _showTimerConfirmationSnackBar(String message) {
@@ -67,22 +138,7 @@ class _MediaControlBarWebState extends State<MediaControlBarWeb> {
         _sleepTimerMinutes = minutes;
         _timerEndTime = DateTime.now().add(Duration(minutes: minutes));
       });
-      _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (_timerEndTime != null) {
-          final remaining = _timerEndTime!.difference(DateTime.now());
-          if (remaining.isNegative) {
-            timer.cancel();
-            setState(() {
-              _sleepTimerMinutes = null;
-              _timerEndTime = null;
-            });
-          } else {
-            setState(() {});
-          }
-        } else {
-          timer.cancel();
-        }
-      });
+      _startCountdownTicker();
       context.read<AudioBloc>().add(SetSleepTimer(Duration(minutes: minutes)));
       final l10n = AppLocalizations.of(context)!;
       _showTimerConfirmationSnackBar(l10n.sleepTimerStopped(minutes));
@@ -913,6 +969,7 @@ class _WebPlayPauseButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
+        if (isLoading) return;
         if (isPlaying) {
           context.read<AudioBloc>().add(const PauseAudio());
         } else {
