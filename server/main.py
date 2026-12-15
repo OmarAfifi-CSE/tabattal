@@ -296,17 +296,22 @@ except Exception:
 
 
 def get_cors_headers(origin: Optional[str]) -> dict:
-    return {
-        "Access-Control-Allow-Origin": origin if is_origin_allowed(origin) and origin else "*",
+    headers = {
         "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, X-Tabattal-Auth",
         "Access-Control-Max-Age": "86400",
+        "Vary": "Origin",
     }
+    if origin and is_origin_allowed(origin):
+        headers["Access-Control-Allow-Origin"] = origin
+    return headers
 
 
 @web_app.options("/{full_path:path}")
 async def options_handler(request: Request, full_path: str = ""):
     origin = request.headers.get("origin")
+    if origin and not is_origin_allowed(origin):
+        return Response(status_code=403, headers=get_cors_headers(origin))
     return Response(status_code=204, headers=get_cors_headers(origin))
 
 
@@ -314,6 +319,12 @@ async def options_handler(request: Request, full_path: str = ""):
 async def get_progress(job_id: str, request: Request):
     origin = request.headers.get("origin")
     cors = get_cors_headers(origin)
+    if not is_origin_allowed(origin):
+        return JSONResponse(
+            status_code=403,
+            content={"code": "CORS_FORBIDDEN", "message": "Origin not allowed by Tabattal policy."},
+            headers=cors,
+        )
     data = local_progress_store.get(job_id)
     if not data and progress_store is not None:
         try:
@@ -341,6 +352,12 @@ async def get_progress(job_id: str, request: Request):
 async def cancel_export(job_id: str, request: Request):
     origin = request.headers.get("origin")
     cors = get_cors_headers(origin)
+    if not is_origin_allowed(origin):
+        return JSONResponse(
+            status_code=403,
+            content={"code": "CORS_FORBIDDEN", "message": "Origin not allowed by Tabattal policy."},
+            headers=cors,
+        )
 
     # Only the holder of the secret may cancel a job (plan T-001/T-012).
     auth_error = _verify_auth_header(request, job_id)
@@ -406,6 +423,9 @@ async def handle_export_video(request: Request) -> Response:
 
     # Process in an isolated temporary session directory
     with tempfile.TemporaryDirectory(prefix="tabattal_render_") as session_dir:
+        job_id: Optional[str] = None
+        owns_progress_entry = False
+        sem_acquired = False
         try:
             form = await request.form()
 
@@ -422,12 +442,48 @@ async def handle_export_video(request: Request) -> Response:
                     headers=cors_headers,
                 )
 
-            metadata: dict = json.loads(raw_metadata) if isinstance(raw_metadata, str) else raw_metadata
-            job_id = str(metadata.get("jobId") or form.get("jobId") or f"job_{int(time.time() * 1000)}")
+            if not isinstance(raw_metadata, str):
+                return JSONResponse(
+                    status_code=400,
+                    content={
+                        "code": "INVALID_METADATA",
+                        "message": "Metadata must be a JSON string.",
+                        "messageEn": "Metadata must be a JSON string.",
+                        "messageAr": "البيانات الوصفية غير صالحة.",
+                    },
+                    headers=cors_headers,
+                )
+
+            try:
+                parsed_metadata = json.loads(raw_metadata)
+            except (json.JSONDecodeError, TypeError, ValueError):
+                return JSONResponse(
+                    status_code=400,
+                    content={
+                        "code": "INVALID_METADATA",
+                        "message": "Malformed metadata JSON.",
+                        "messageEn": "Malformed metadata JSON.",
+                        "messageAr": "صيغة البيانات الوصفية غير صالحة.",
+                    },
+                    headers=cors_headers,
+                )
+            if not isinstance(parsed_metadata, dict):
+                return JSONResponse(
+                    status_code=400,
+                    content={
+                        "code": "INVALID_METADATA",
+                        "message": "Metadata must be a JSON object.",
+                        "messageEn": "Metadata must be a JSON object.",
+                        "messageAr": "صيغة البيانات الوصفية غير صالحة.",
+                    },
+                    headers=cors_headers,
+                )
+            metadata: dict = parsed_metadata
+            requested_job_id = str(metadata.get("jobId") or form.get("jobId") or f"job_{int(time.time() * 1000)}")
 
             # Signature covers job_id: holders of the secret cannot poll,
             # cancel, or spoof someone else's job (plan T-001).
-            auth_error = _verify_auth_header(request, job_id)
+            auth_error = _verify_auth_header(request, requested_job_id)
             if auth_error is not None:
                 return JSONResponse(
                     status_code=401,
@@ -436,6 +492,85 @@ async def handle_export_video(request: Request) -> Response:
                         "message": auth_error,
                         "messageEn": auth_error,
                         "messageAr": "فشل التحقق من التصدير.",
+                    },
+                    headers=cors_headers,
+                )
+
+            def _parse_int(val: object, label: str) -> int:
+                if val is None or isinstance(val, bool):
+                    raise ValueError(f"Invalid {label}")
+                if isinstance(val, float) and not math.isfinite(val):
+                    raise ValueError(f"Invalid {label}")
+                return int(val)
+
+            def _parse_finite_float(
+                val: object,
+                label: str,
+                min_val: float = 0.0,
+                max_val: float = 3600.0,
+            ) -> float:
+                if val is None or isinstance(val, bool):
+                    raise ValueError(f"Invalid {label}")
+                f = float(val)
+                if not math.isfinite(f) or f < min_val or f > max_val:
+                    raise ValueError(f"Invalid {label}")
+                return f
+
+            def _validate_overlay_item(
+                item: object,
+                *,
+                is_unit: bool = False,
+                check_crop_y: bool = False,
+            ) -> None:
+                if not isinstance(item, dict):
+                    raise ValueError("Invalid config entry")
+                if "verseNumber" in item:
+                    _parse_int(item["verseNumber"], "verseNumber")
+                if "verseIndex" in item:
+                    _parse_int(item["verseIndex"], "verseIndex")
+                if is_unit:
+                    dur_val = _parse_finite_float(
+                        item.get("durSec", 4.0),
+                        "durSec",
+                        min_val=1e-6,
+                    )
+                    item["durSec"] = dur_val
+                else:
+                    for key in ("startSec", "durSec"):
+                        if key in item:
+                            _parse_finite_float(item[key], key)
+                if check_crop_y and "cropY" in item:
+                    _parse_int(item["cropY"], "cropY")
+
+            try:
+                surah_num = _parse_int(metadata.get("surahNumber", 1), "surahNumber")
+                start_ayah = _parse_int(metadata.get("startAyah", 1), "startAyah")
+                end_ayah = _parse_int(metadata.get("endAyah", 1), "endAyah")
+                reciter_path = str(metadata.get("reciterPath", "Minshawy_Murattal_128kbps")).strip()
+                unit_configs = metadata.get("unitConfigs", [])
+                badge_configs = metadata.get("badgeConfigs", [])
+                tafsir_configs = metadata.get("tafsirConfigs", [])
+                if not isinstance(unit_configs, list) or not isinstance(badge_configs, list) or not isinstance(tafsir_configs, list):
+                    raise ValueError("Invalid config list types")
+                for u in unit_configs:
+                    _validate_overlay_item(u, is_unit=True, check_crop_y=True)
+                for b in badge_configs:
+                    _validate_overlay_item(b)
+                for t in tafsir_configs:
+                    _validate_overlay_item(t, check_crop_y=True)
+                initial_est_dur = sum(float(u["durSec"]) for u in unit_configs) if unit_configs else 30.0
+                target_width = max(16, min(3840, _parse_int(metadata.get("targetWidth", 1080), "targetWidth"))) & ~1
+                target_height = max(16, min(3840, _parse_int(metadata.get("targetHeight", 1920), "targetHeight"))) & ~1
+                bg_dimming = max(0.0, min(1.0, _parse_finite_float(metadata.get("backgroundDimming", 0.35), "backgroundDimming", min_val=0.0, max_val=1.0)))
+                crf = max(16, min(32, _parse_int(metadata.get("crf", 22), "crf")))
+            except (TypeError, ValueError, AttributeError, OverflowError):
+                return JSONResponse(
+                    status_code=400,
+                    content={
+                        "code": "INVALID_METADATA",
+                        "message": "Invalid numeric or list fields in metadata.",
+                        "messageEn": "Invalid numeric or list fields in metadata.",
+                        "messageAr": "قيم البيانات الوصفية غير صالحة.",
                     },
                     headers=cors_headers,
                 )
@@ -454,15 +589,9 @@ async def handle_export_video(request: Request) -> Response:
                     headers=cors_headers,
                 )
             await _render_sem().acquire()
+            sem_acquired = True
+            job_id = requested_job_id
 
-            surah_num = int(metadata.get("surahNumber", 1))
-            start_ayah = int(metadata.get("startAyah", 1))
-            end_ayah = int(metadata.get("endAyah", 1))
-            reciter_path = str(metadata.get("reciterPath", "Minshawy_Murattal_128kbps")).strip()
-            unit_configs: List[dict] = metadata.get("unitConfigs", [])
-            badge_configs: List[dict] = metadata.get("badgeConfigs", [])
-            tafsir_configs: List[dict] = metadata.get("tafsirConfigs", [])
-            initial_est_dur = sum(float(u.get("durSec", 4.0)) for u in unit_configs) if unit_configs else 30.0
             init_payload = {
                 "status": "encoding",
                 "renderedSec": 0.0,
@@ -471,15 +600,12 @@ async def handle_export_video(request: Request) -> Response:
                 "progress": 0.50,
             }
             local_progress_store[job_id] = init_payload
+            owns_progress_entry = True
             if progress_store is not None:
                 try:
                     progress_store[job_id] = init_payload
                 except Exception:
                     pass
-            target_width = int(metadata.get("targetWidth", 1080))
-            target_height = int(metadata.get("targetHeight", 1920))
-            bg_dimming = float(metadata.get("backgroundDimming", 0.35))
-            crf = max(16, min(32, int(metadata.get("crf", 22))))
 
             # 1. Enforce 10-ayah security bounding
             if not (1 <= surah_num <= 114) or (end_ayah < start_ayah) or ((end_ayah - start_ayah + 1) > 10):
@@ -1058,18 +1184,19 @@ async def handle_export_video(request: Request) -> Response:
                 headers=cors_headers,
             )
         finally:
-            if _render_semaphore is not None:
+            if sem_acquired and _render_semaphore is not None:
                 _render_semaphore.release()
-            async def _delayed_cleanup(jid: str):
-                await asyncio.sleep(45)
-                local_progress_store.pop(jid, None)
-                if progress_store is not None:
-                    try:
-                        await progress_store.pop.aio(jid, None)
-                    except Exception:
-                        pass
+            if owns_progress_entry and job_id is not None:
+                async def _delayed_cleanup(jid: str):
+                    await asyncio.sleep(45)
+                    local_progress_store.pop(jid, None)
+                    if progress_store is not None:
+                        try:
+                            await progress_store.pop.aio(jid, None)
+                        except Exception:
+                            pass
 
-            asyncio.create_task(_delayed_cleanup(job_id))
+                asyncio.create_task(_delayed_cleanup(job_id))
 
 
 # ---------------------------------------------------------------------------
