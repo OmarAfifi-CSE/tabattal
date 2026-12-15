@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../../../core/constants/quran_constants.dart';
 import '../../../../../../core/constants/quran_metadata.dart';
@@ -15,8 +14,7 @@ import '../../../../../quran_audio/presentation/bloc/audio_bloc.dart';
 import '../../../../../quran_audio/presentation/bloc/audio_event.dart';
 import '../../../../../quran_audio/presentation/bloc/audio_state.dart';
 import '../../../../../quran_audio/presentation/widgets/desktop/audio_settings_sheet_desktop.dart';
-import '../../../../data/datasources/quran_local_data_source.dart';
-import '../../../../domain/repositories/quran_repository.dart';
+import '../shared/quran_translation_logic_mixin.dart';
 
 class QuranTranslationViewDesktop extends StatefulWidget {
   final int pageNumber;
@@ -27,264 +25,14 @@ class QuranTranslationViewDesktop extends StatefulWidget {
       _QuranTranslationViewDesktopState();
 }
 
-class VerseTranslationData {
-  final String verseKey;
-  final String textUthmani;
-  final String translationText;
-  final int surah;
-  final int ayah;
-  final int page;
-  final int verseId;
-
-  VerseTranslationData({
-    required this.verseKey,
-    required this.textUthmani,
-    required this.translationText,
-    required this.surah,
-    required this.ayah,
-    required this.page,
-  }) : verseId = surah * 1000 + ayah;
-}
-
 class _QuranTranslationViewDesktopState
-    extends State<QuranTranslationViewDesktop> {
-  late final QuranRepository _repository;
-  late final QuranLocalDataSource _localDS;
-  bool _isLoadingInitial = true;
-  bool _isLoadingMore = false;
-  final List<VerseTranslationData> _list = [];
-  int _currentSurahId = 1;
-  int? _translationResourceId;
-  int _initialScrollIndex = 0;
-
-  String? _initialVerseKey;
-
-  final ItemScrollController _itemScrollController = ItemScrollController();
-  final ItemPositionsListener _itemPositionsListener =
-      ItemPositionsListener.create();
-
-  late String _noTranslationText;
-  bool _initialLoadStarted = false;
-
+    extends State<QuranTranslationViewDesktop>
+    with QuranTranslationLogicMixin<QuranTranslationViewDesktop> {
   @override
-  void initState() {
-    super.initState();
-    _repository = context.read<QuranRepository>();
-    _localDS = context.read<QuranLocalDataSource>();
-    _itemPositionsListener.itemPositions.addListener(_onScroll);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _noTranslationText = AppLocalizations.of(context)!.noLocalTranslation;
-    if (_translationResourceId == null && !_initialLoadStarted) {
-      _initialLoadStarted = true;
-      final lang = Localizations.localeOf(context).languageCode;
-      _loadInitialTranslation(lang);
-    }
-  }
-
-  Future<void> _loadInitialTranslation(String lang) async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getInt(
-      '${QuranConstants.preferredTranslationIdKey}_$lang',
-    );
-    _translationResourceId =
-        saved ?? QuranConstants.defaultTranslationIdForLocale(lang);
-    if (mounted) {
-      await _initData();
-    }
-  }
-
-  Future<void> _switchTranslation(int newId) async {
-    if (_translationResourceId == newId || _isLoadingInitial) return;
-
-    String? currentVerseKey;
-    final positions = _itemPositionsListener.itemPositions.value;
-    if (positions.isNotEmpty) {
-      final minIndex = positions
-          .map((p) => p.index)
-          .reduce((a, b) => a < b ? a : b);
-      if (minIndex >= 0 && minIndex < _list.length) {
-        currentVerseKey = _list[minIndex].verseKey;
-      }
-    }
-
-    final targetSurah =
-        int.tryParse(currentVerseKey?.split(':').first ?? '') ??
-        _currentSurahId;
-
-    setState(() {
-      _translationResourceId = newId;
-      _currentSurahId = targetSurah;
-      _initialScrollIndex = 0;
-      _isLoadingInitial = true;
-      _list.clear();
-    });
-
-    final lang = Localizations.localeOf(context).languageCode;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(
-      '${QuranConstants.preferredTranslationIdKey}_$lang',
-      newId,
-    );
-
-    await _loadSurahData(targetSurah);
-
-    if (currentVerseKey != null) {
-      final index = _list.indexWhere((e) => e.verseKey == currentVerseKey);
-      if (index != -1) {
-        _initialScrollIndex = index;
-      }
-    }
-
-    if (mounted) {
-      setState(() => _isLoadingInitial = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    _itemPositionsListener.itemPositions.removeListener(_onScroll);
-    super.dispose();
-  }
-
-  void _onScroll() {
-    final positions = _itemPositionsListener.itemPositions.value;
-    if (positions.isNotEmpty) {
-      final maxIndex = positions
-          .map((p) => p.index)
-          .reduce((a, b) => a > b ? a : b);
-      if (maxIndex >= _list.length - 8 &&
-          !_isLoadingMore &&
-          _currentSurahId < 114) {
-        _loadNextSurah();
-      }
-    }
-  }
-
-  Future<void> _initData() async {
-    final audioState = context.read<AudioBloc>().state;
-    int? playingVerseId;
-    if (audioState is AudioPlaying) playingVerseId = audioState.currentVerseId;
-    if (audioState is AudioPaused) playingVerseId = audioState.currentVerseId;
-
-    if (playingVerseId != null) {
-      final surah = playingVerseId ~/ 1000;
-      final ayah = playingVerseId % 1000;
-      _currentSurahId = surah;
-      _initialVerseKey = '$surah:$ayah';
-
-      await _loadSurahData(_currentSurahId);
-
-      if (_initialVerseKey != null) {
-        final index = _list.indexWhere((e) => e.verseKey == _initialVerseKey);
-        if (index != -1) {
-          _initialScrollIndex = index;
-        }
-      }
-
-      if (mounted) {
-        setState(() => _isLoadingInitial = false);
-      }
-      return;
-    }
-
-    final linesResult = await _repository.getLinesByPage(widget.pageNumber);
-    linesResult.fold(
-      (f) {
-        if (mounted) setState(() => _isLoadingInitial = false);
-      },
-      (lines) async {
-        if (lines.isNotEmpty && lines.first.words.isNotEmpty) {
-          final firstVerseKey = lines.first.words.first.verseKey;
-          final parts = firstVerseKey.split(':');
-          _currentSurahId = int.tryParse(parts[0]) ?? 1;
-          _initialVerseKey = firstVerseKey;
-        }
-
-        await _loadSurahData(_currentSurahId);
-
-        if (_initialVerseKey != null) {
-          final index = _list.indexWhere((e) => e.verseKey == _initialVerseKey);
-          if (index != -1) {
-            _initialScrollIndex = index;
-          }
-        }
-
-        if (mounted) {
-          setState(() => _isLoadingInitial = false);
-        }
-      },
-    );
-  }
-
-  Future<void> _loadNextSurah() async {
-    if (_currentSurahId >= 114 || _isLoadingMore) return;
-    setState(() => _isLoadingMore = true);
-    _currentSurahId++;
-    await _loadSurahData(_currentSurahId);
-    if (!mounted) return;
-    setState(() => _isLoadingMore = false);
-  }
-
-  String _cleanHtml(String text) {
-    return ArabicTextUtils.cleanTafsirOrHtml(text);
-  }
-
-  Future<void> _loadSurahData(int surahId) async {
-    final versesResult = await _repository.getVersesBySurah(surahId);
-    await versesResult.fold((f) async => null, (verses) async {
-      final effectiveId =
-          _translationResourceId ?? QuranConstants.defaultTranslationId;
-      final translationRows = await _localDS.getTranslationsBySurah(
-        surahId,
-        effectiveId,
-      );
-
-      final Map<String, String> translationMap = {
-        for (final row in translationRows)
-          row['verse_key'] as String: _cleanHtml(row['text'] as String),
-      };
-
-      final newItems = verses
-          .map(
-            (verse) => VerseTranslationData(
-              verseKey: verse.verseKey,
-              textUthmani: verse.textUthmani,
-              translationText:
-                  translationMap[verse.verseKey] ?? _noTranslationText,
-              surah: verse.surah,
-              ayah: verse.ayah,
-              page: verse.page,
-            ),
-          )
-          .toList();
-
-      if (mounted) {
-        setState(() {
-          _list.addAll(newItems);
-        });
-      }
-    });
-  }
-
-  void _scrollToPlayingVerse(int playingVerseId) {
-    final index = _list.indexWhere((e) => e.verseId == playingVerseId);
-    if (index != -1 && _itemScrollController.isAttached) {
-      _itemScrollController.scrollTo(
-        index: index,
-        duration: const Duration(milliseconds: 400),
-        curve: Curves.easeInOut,
-        alignment: 0.02,
-      );
-    }
-  }
-
+  int get initialPageNumber => widget.pageNumber;
   Widget _buildLanguageSwitcher() {
     final currentId =
-        _translationResourceId ?? QuranConstants.defaultTranslationId;
+        translationResourceId ?? QuranConstants.defaultTranslationId;
     final isEn = currentId == QuranConstants.defaultTranslationId;
     final isId = currentId == QuranConstants.indonesianKemenagTranslationId;
 
@@ -309,13 +57,13 @@ class _QuranTranslationViewDesktopState
                 label: 'EN',
                 isSelected: isEn,
                 onTap: () =>
-                    _switchTranslation(QuranConstants.defaultTranslationId),
+                    switchTranslation(QuranConstants.defaultTranslationId),
               ),
               SizedBox(width: 3.w),
               _buildLangPill(
                 label: 'ID',
                 isSelected: isId,
-                onTap: () => _switchTranslation(
+                onTap: () => switchTranslation(
                   QuranConstants.indonesianKemenagTranslationId,
                 ),
               ),
@@ -373,7 +121,7 @@ class _QuranTranslationViewDesktopState
       },
       listener: (context, state) {
         if (state is AudioPlaying) {
-          _scrollToPlayingVerse(state.currentVerseId);
+          scrollToPlayingVerse(state.currentVerseId);
         }
       },
       child: PopScope(
@@ -382,13 +130,13 @@ class _QuranTranslationViewDesktopState
           if (didPop) return;
           int pageToReturn = widget.pageNumber;
           String? verseKeyToReturn;
-          final positions = _itemPositionsListener.itemPositions.value;
+          final positions = itemPositionsListener.itemPositions.value;
           if (positions.isNotEmpty) {
             final minIndex = positions
                 .map((p) => p.index)
                 .reduce((a, b) => a < b ? a : b);
-            if (minIndex >= 0 && minIndex < _list.length) {
-              final currentVerse = _list[minIndex];
+            if (minIndex >= 0 && minIndex < translationList.length) {
+              final currentVerse = translationList[minIndex];
               pageToReturn = currentVerse.page;
               verseKeyToReturn = currentVerse.verseKey;
             }
@@ -422,13 +170,13 @@ class _QuranTranslationViewDesktopState
               onPressed: () {
                 int pageToReturn = widget.pageNumber;
                 String? verseKeyToReturn;
-                final positions = _itemPositionsListener.itemPositions.value;
+                final positions = itemPositionsListener.itemPositions.value;
                 if (positions.isNotEmpty) {
                   final minIndex = positions
                       .map((p) => p.index)
                       .reduce((a, b) => a < b ? a : b);
-                  if (minIndex >= 0 && minIndex < _list.length) {
-                    final currentVerse = _list[minIndex];
+                  if (minIndex >= 0 && minIndex < translationList.length) {
+                    final currentVerse = translationList[minIndex];
                     pageToReturn = currentVerse.page;
                     verseKeyToReturn = currentVerse.verseKey;
                   }
@@ -440,14 +188,14 @@ class _QuranTranslationViewDesktopState
               },
             ),
           ),
-          body: _isLoadingInitial
+          body: isLoadingInitial
               ? Center(
                   child: CupertinoActivityIndicator(
                     color: AppColors.accentGold,
                     radius: 18.r,
                   ),
                 )
-              : _list.isEmpty
+              : translationList.isEmpty
               ? Center(
                   child: Text(
                     l10n.noLocalData,
@@ -458,20 +206,20 @@ class _QuranTranslationViewDesktopState
                   ),
                 )
               : ScrollablePositionedList.separated(
-                  key: ValueKey('translation_list_$_translationResourceId'),
-                  itemScrollController: _itemScrollController,
-                  itemPositionsListener: _itemPositionsListener,
-                  initialScrollIndex: _initialScrollIndex,
+                  key: ValueKey('translation_list_$translationResourceId'),
+                  itemScrollController: itemScrollController,
+                  itemPositionsListener: itemPositionsListener,
+                  initialScrollIndex: initialScrollIndex,
                   initialAlignment: 0.01,
                   padding: EdgeInsets.symmetric(
                     horizontal: horizontalPadding,
                     vertical: 18.h,
                   ),
-                  itemCount: _list.length + 1,
+                  itemCount: translationList.length + 1,
                   separatorBuilder: (context, index) => SizedBox(height: 20.h),
                   itemBuilder: (context, index) {
-                    if (index == _list.length) {
-                      return _isLoadingMore
+                    if (index == translationList.length) {
+                      return isLoadingMore
                           ? Padding(
                               padding: EdgeInsets.all(16.r),
                               child: Center(
@@ -484,7 +232,7 @@ class _QuranTranslationViewDesktopState
                           : const SizedBox.shrink();
                     }
 
-                    final item = _list[index];
+                    final item = translationList[index];
 
                     return Builder(
                       builder: (context) {
