@@ -1,21 +1,14 @@
-import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sqflite/sqflite.dart';
 
 import '../../../../../core/bloc/volume/app_volume_cubit.dart';
-import '../../../../../core/constants/quran_constants.dart';
 import '../../../../../core/constants/quran_metadata.dart';
-import '../../../../../core/database/database_helper.dart';
-import '../../../../../core/services/quran_font_service.dart';
 import '../../../../../core/theme/app_colors.dart';
-import '../../../../../core/utils/arabic_text_utils.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../quran_audio/presentation/bloc/audio_bloc.dart';
 import '../../../../quran_audio/presentation/bloc/audio_event.dart';
@@ -29,7 +22,6 @@ import '../../../../quran_video_studio/presentation/bloc/video_studio_event.dart
 import '../../../../quran_video_studio/presentation/bloc/video_studio_state.dart';
 import '../../../../quran_video_studio/presentation/utils/video_studio_error_helper.dart';
 import '../../../../quran_video_studio/presentation/widgets/shared/video_background_player_view.dart';
-import '../../../../quran_video_studio/presentation/widgets/shared/video_export_progress_dialog.dart';
 import '../../../../quran_video_studio/presentation/widgets/shared/video_frame_painter.dart';
 import '../../../../quran_video_studio/presentation/widgets/shared/video_fullscreen_preview_modal.dart';
 import '../../../../quran_video_studio/presentation/widgets/shared/video_timeline_scrubber.dart';
@@ -39,10 +31,8 @@ import '../../../../quran_video_studio/presentation/widgets/tablet/video_options
 import '../../../../quran_video_studio/presentation/widgets/tablet/video_range_picker_tablet.dart';
 import '../../../../quran_video_studio/presentation/widgets/tablet/video_reciter_selector_tablet.dart';
 import '../../../../quran_video_studio/presentation/widgets/tablet/video_theme_selector_tablet.dart';
-import '../../../../settings/presentation/bloc/settings_bloc.dart';
-import '../shared/helpers/verse_card_text_utils.dart';
+import '../shared/mixins/verse_card_generator_logic_mixin.dart';
 import '../shared/models/verse_card_theme.dart';
-import '../shared/services/verse_card_image_exporter.dart';
 import '../shared/widgets/verse_card_content_preview.dart';
 import '../shared/widgets/verse_card_full_page_preview.dart';
 import '../shared/widgets/verse_card_options_bar.dart';
@@ -189,733 +179,22 @@ class _VerseCardGeneratorSheetTabletContent extends StatefulWidget {
 }
 
 class _VerseCardGeneratorSheetTabletContentState
-    extends State<_VerseCardGeneratorSheetTabletContent> {
-  final GlobalKey _repaintKey = GlobalKey();
-  final ScrollController _scrollController = ScrollController();
-
-  late int _selectedThemeIndex;
-  late int _startAyah;
-  late int _endAyah;
-  late int _totalAyahsInSurah;
-
-  bool _includeTafsir = false;
-  bool _includeTranslation = false;
-  late ShareFormat _selectedFormat;
-  bool _isSharing = false;
-  bool _isSaving = false;
-  String _verseTextUthmani = '';
-  bool _isLoadingText = false;
-  String _tafsirText = '';
-  String _translationText = '';
-  bool _isLoadingTafsir = false;
-  bool _isLoadingTranslation = false;
-
-  Uint8List? _pageSnapshot;
-  bool _isCapturingSnapshot = false;
-  String? _statusMessage;
-  bool _isSuccessStatus = true;
-  List<TextSpan> _qcfSpans = [];
-
-  bool _isExportDialogOpen = false;
-  BuildContext? _dialogContext;
-
-  VerseCardTheme get _activeTheme => VerseCardTheme.themes[_selectedThemeIndex];
-  int get _surahNumber =>
-      int.tryParse(widget.verse.verseKey.split(':')[0]) ?? 1;
+    extends State<_VerseCardGeneratorSheetTabletContent>
+    with VerseCardGeneratorLogicMixin<_VerseCardGeneratorSheetTabletContent> {
+  @override
+  VerseModel get initialVerse => widget.verse;
 
   @override
-  void initState() {
-    super.initState();
-    _selectedFormat = widget.initialFormat;
-    _selectedThemeIndex = _getInitialThemeIndex();
-    _startAyah = widget.verse.verseNumber;
-    _endAyah = widget.verse.verseNumber;
-    _totalAyahsInSurah = QuranMetadata.getVerseCountForSurah(_surahNumber);
-
-    final cleanVerseText = VerseCardTextUtils.cleanTextForSharing(
-      widget.verse.textUthmani,
-    );
-    final arabicAyahNum = VerseCardTextUtils.toArabicDigits(
-      widget.verse.verseNumber,
-    );
-    _verseTextUthmani = '$cleanVerseText ﴿$arabicAyahNum﴾';
-
-    final pageNum = widget.pageNumber;
-    if (pageNum != null && widget.verse.words.isNotEmpty) {
-      final entries = widget.verse.words.map((w) {
-        final effectivePage = w.pageNumber > 0 ? w.pageNumber : pageNum;
-        final glyph = w.code.isNotEmpty ? w.code : w.textUthmani;
-        return (glyph: glyph, page: effectivePage);
-      }).toList();
-      _qcfSpans = VerseCardTextUtils.buildQcfSpans(entries: entries);
-      final distinctPages = <int>{pageNum, for (final e in entries) e.page};
-      final missingWebPages = kIsWeb
-          ? distinctPages
-                .where((p) => !QuranFontService.isPageFontLoaded(p))
-                .toList()
-          : const <int>[];
-      if (missingWebPages.isNotEmpty) {
-        _isLoadingText = true;
-        Future.wait(missingWebPages.map(QuranFontService.ensurePageFontLoaded))
-            .then((_) {
-              if (mounted) setState(() => _isLoadingText = false);
-            });
-      } else {
-        _isLoadingText = false;
-      }
-    } else {
-      _isLoadingText = false;
-      _loadVerseTextAndFont(null);
-    }
-
-    if (widget.translationText != null &&
-        widget.translationText!.trim().isNotEmpty) {
-      _translationText = ArabicTextUtils.cleanTafsirOrHtml(
-        widget.translationText!.trim(),
-      );
-      _includeTranslation = true;
-    }
-  }
-
-  int _getInitialThemeIndex() {
-    try {
-      final settingsState = context.read<SettingsBloc>().state;
-      final activeThemeId = settingsState.effectiveMushafTheme.id;
-      final idx = VerseCardTheme.themes.indexWhere(
-        (t) => t.id == activeThemeId,
-      );
-      return idx != -1 ? idx : 0;
-    } catch (_) {
-      return 0;
-    }
-  }
+  String? get initialTranslationText => widget.translationText;
 
   @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
+  GlobalKey? get initialPageRepaintKey => widget.pageRepaintKey;
 
-  void _clearStatusBanner() {
-    if (_statusMessage != null) {
-      setState(() => _statusMessage = null);
-    }
-  }
+  @override
+  int? get initialPageNumber => widget.pageNumber;
 
-  void _dismissExportDialog() {
-    if (_isExportDialogOpen &&
-        _dialogContext != null &&
-        _dialogContext!.mounted) {
-      _isExportDialogOpen = false;
-      Navigator.of(_dialogContext!, rootNavigator: true).pop();
-      _dialogContext = null;
-    }
-  }
-
-  void _showExportDialog(BuildContext context, VideoStudioBloc bloc) {
-    if (_isExportDialogOpen) return;
-    _isExportDialogOpen = true;
-
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogCtx) {
-        _dialogContext = dialogCtx;
-        return BlocProvider.value(
-          value: bloc,
-          child: BlocBuilder<VideoStudioBloc, VideoStudioState>(
-            builder: (context, state) {
-              return VideoExportProgressDialog(
-                progress: state.exportProgress,
-                onCancel: () {
-                  _dismissExportDialog();
-                  bloc.add(const VideoStudioExportCancelled());
-                },
-                onDismiss: () {
-                  _dismissExportDialog();
-                },
-              );
-            },
-          ),
-        );
-      },
-    ).then((_) {
-      _isExportDialogOpen = false;
-      _dialogContext = null;
-    });
-  }
-
-  Future<void> _loadAllVerseData() async {
-    setState(() {
-      _isLoadingText = true;
-      _isLoadingTafsir = true;
-      _isLoadingTranslation = true;
-    });
-
-    try {
-      final db = await DatabaseHelper().database;
-      await Future.wait([
-        _loadVerseTextAndFont(db),
-        _loadTafsirForRange(db),
-        _loadTranslationForRange(db),
-      ]);
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _isLoadingText = false;
-          _isLoadingTafsir = false;
-          _isLoadingTranslation = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _loadVerseTextAndFont(Database? database) async {
-    try {
-      final db = database ?? await DatabaseHelper().database;
-
-      final safeStart = _startAyah <= _endAyah ? _startAyah : _endAyah;
-      final safeEnd = _endAyah >= _startAyah ? _endAyah : _startAyah;
-
-      final verseKeys = List.generate(
-        safeEnd - safeStart + 1,
-        (i) => '$_surahNumber:${safeStart + i}',
-      );
-      final placeholders = List.filled(verseKeys.length, '?').join(',');
-
-      final searchMaps = await db.query(
-        'quran_search',
-        columns: ['verse_key', 'text_uthmani'],
-        where: 'verse_key IN ($placeholders)',
-        whereArgs: verseKeys,
-      );
-
-      final Map<String, String> searchMap = {
-        for (final row in searchMaps)
-          (row['verse_key'] as String?) ?? '':
-              (row['text_uthmani'] as String?) ?? '',
-      };
-
-      final List<Map<String, dynamic>> wordsMaps = await db.query(
-        'quran_words',
-        columns: [
-          'verse_key',
-          'page',
-          'code_v2',
-          'text_uthmani',
-          'char_type_name',
-        ],
-        where: 'verse_key IN ($placeholders)',
-        whereArgs: verseKeys,
-        orderBy: 'id ASC',
-      );
-
-      if (wordsMaps.isNotEmpty) {
-        final Map<String, List<Map<String, dynamic>>> wordsByVerse = {};
-        for (final row in wordsMaps) {
-          final vk = (row['verse_key'] as String?) ?? '';
-          wordsByVerse.putIfAbsent(vk, () => []).add(row);
-        }
-
-        final spanEntries = <({String glyph, int page})>[];
-        final distinctPages = <int>{};
-        final verseUthmaniList = <String>[];
-
-        for (int i = 0; i < verseKeys.length; i++) {
-          final vk = verseKeys[i];
-          final currentAyahNum = safeStart + i;
-          final wordsForVerse = wordsByVerse[vk];
-
-          if (wordsForVerse != null && wordsForVerse.isNotEmpty) {
-            for (final m in wordsForVerse) {
-              final p = m['page'] as int? ?? 1;
-              final glyph =
-                  (m['code_v2'] as String?) ??
-                  (m['text_uthmani'] as String?) ??
-                  '';
-              if (glyph.isNotEmpty) {
-                distinctPages.add(p);
-                spanEntries.add((glyph: glyph, page: p));
-              }
-            }
-
-            final rawTextWords =
-                searchMap[vk] ??
-                wordsForVerse
-                    .where((m) => m['char_type_name'] == 'word')
-                    .map((m) => (m['text_uthmani'] as String?) ?? '')
-                    .join(' ');
-
-            final cleanVerseText = VerseCardTextUtils.cleanTextForSharing(
-              rawTextWords,
-            );
-            final arabicAyahNum = VerseCardTextUtils.toArabicDigits(
-              currentAyahNum,
-            );
-            verseUthmaniList.add('$cleanVerseText ﴿$arabicAyahNum﴾');
-          }
-        }
-
-        await Future.wait(
-          distinctPages.map(QuranFontService.ensurePageFontLoaded),
-        );
-        final newSpans = VerseCardTextUtils.buildQcfSpans(entries: spanEntries);
-
-        final combinedUthmani = verseUthmaniList.join(' ');
-
-        if (mounted) {
-          setState(() {
-            _qcfSpans = newSpans;
-            _verseTextUthmani = combinedUthmani;
-            _isLoadingText = false;
-          });
-        }
-        return;
-      }
-
-      final fallbackList = <String>[];
-      for (int i = 0; i < searchMaps.length; i++) {
-        final text = (searchMaps[i]['text_uthmani'] as String?) ?? '';
-        final currentAyahNum = safeStart + i;
-        final cleanText = VerseCardTextUtils.cleanTextForSharing(text);
-        final arabicAyahNum = VerseCardTextUtils.toArabicDigits(currentAyahNum);
-        fallbackList.add('$cleanText ﴿$arabicAyahNum﴾');
-      }
-
-      if (mounted) {
-        setState(() {
-          _qcfSpans = [];
-          _verseTextUthmani = fallbackList.join(' ');
-          _isLoadingText = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _isLoadingText = false);
-      }
-    }
-  }
-
-  Future<void> _loadTafsirForRange(Database db) async {
-    try {
-      final safeStart = _startAyah <= _endAyah ? _startAyah : _endAyah;
-      final safeEnd = _endAyah >= _startAyah ? _endAyah : _startAyah;
-
-      final List<Map<String, dynamic>> maps = await db.query(
-        'tafsir',
-        columns: ['verse_key', 'text'],
-        where: 'verse_key LIKE ? AND resource_id = ?',
-        whereArgs: ['$_surahNumber:%', 16],
-        orderBy: 'rowid ASC',
-      );
-
-      if (maps.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _tafsirText = '';
-            _isLoadingTafsir = false;
-          });
-        }
-        return;
-      }
-
-      final Map<int, String> tafsirMap = {};
-      final List<int> directAyahs = [];
-      for (final row in maps) {
-        final vk = (row['verse_key'] as String?) ?? '';
-        final parts = vk.split(':');
-        if (parts.length == 2) {
-          final ayahNum = int.tryParse(parts[1]);
-          final rawText = (row['text'] as String?)?.trim() ?? '';
-          final cleanText = ArabicTextUtils.cleanTafsirOrHtml(rawText);
-          if (ayahNum != null && cleanText.isNotEmpty) {
-            tafsirMap[ayahNum] = cleanText;
-            directAyahs.add(ayahNum);
-          }
-        }
-      }
-      directAyahs.sort();
-
-      final List<String> resultSegments = [];
-      String lastGroupText = '';
-
-      for (int ayah = safeStart; ayah <= safeEnd; ayah++) {
-        final rootAyah = directAyahs.isNotEmpty
-            ? directAyahs.lastWhere((a) => a <= ayah, orElse: () => ayah)
-            : ayah;
-
-        final verseTafsir = tafsirMap[rootAyah] ?? '';
-
-        if (verseTafsir.trim().isNotEmpty &&
-            verseTafsir.trim() != lastGroupText.trim()) {
-          resultSegments.add(verseTafsir.trim());
-          lastGroupText = verseTafsir.trim();
-        }
-      }
-
-      final combinedTafsir = resultSegments.join('\n\n');
-
-      if (mounted) {
-        setState(() {
-          _tafsirText = combinedTafsir;
-          _isLoadingTafsir = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _tafsirText = '';
-          _isLoadingTafsir = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _loadTranslationForRange(Database db) async {
-    try {
-      final safeStart = _startAyah <= _endAyah ? _startAyah : _endAyah;
-      final safeEnd = _endAyah >= _startAyah ? _endAyah : _startAyah;
-
-      final lang = Localizations.localeOf(context).languageCode;
-      final translationResourceId =
-          QuranConstants.defaultTranslationIdForLocale(lang);
-
-      final List<Map<String, dynamic>> maps = await db.query(
-        'translation',
-        columns: ['verse_key', 'text'],
-        where: 'verse_key LIKE ? AND resource_id = ?',
-        whereArgs: ['$_surahNumber:%', translationResourceId],
-        orderBy: 'rowid ASC',
-      );
-
-      final isOriginalSingleVerse =
-          safeStart == widget.verse.verseNumber &&
-          safeEnd == widget.verse.verseNumber;
-      final fallbackTranslation = isOriginalSingleVerse
-          ? ArabicTextUtils.cleanTafsirOrHtml(widget.translationText ?? '')
-          : '';
-
-      if (maps.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _translationText = fallbackTranslation;
-            _isLoadingTranslation = false;
-          });
-        }
-        return;
-      }
-
-      final Map<int, String> translationMap = {};
-      final List<int> directAyahs = [];
-      for (final row in maps) {
-        final vk = (row['verse_key'] as String?) ?? '';
-        final parts = vk.split(':');
-        if (parts.length == 2) {
-          final ayahNum = int.tryParse(parts[1]);
-          final rawText = (row['text'] as String?)?.trim() ?? '';
-          final cleanText = ArabicTextUtils.cleanTafsirOrHtml(rawText);
-          if (ayahNum != null && cleanText.isNotEmpty) {
-            translationMap[ayahNum] = cleanText;
-            directAyahs.add(ayahNum);
-          }
-        }
-      }
-      directAyahs.sort();
-
-      final List<String> resultSegments = [];
-      String lastGroupText = '';
-
-      for (int ayah = safeStart; ayah <= safeEnd; ayah++) {
-        final rootAyah = directAyahs.isNotEmpty
-            ? directAyahs.lastWhere((a) => a <= ayah, orElse: () => ayah)
-            : ayah;
-
-        final verseTranslation = translationMap[rootAyah] ?? '';
-
-        if (verseTranslation.trim().isNotEmpty &&
-            verseTranslation.trim() != lastGroupText.trim()) {
-          resultSegments.add(verseTranslation.trim());
-          lastGroupText = verseTranslation.trim();
-        }
-      }
-
-      final combinedTranslation = resultSegments.isNotEmpty
-          ? resultSegments.join('\n\n')
-          : fallbackTranslation;
-
-      if (mounted) {
-        setState(() {
-          _translationText = combinedTranslation;
-          _isLoadingTranslation = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        final isOriginalSingleVerse =
-            _startAyah == widget.verse.verseNumber &&
-            _endAyah == widget.verse.verseNumber;
-        setState(() {
-          _translationText = isOriginalSingleVerse
-              ? ArabicTextUtils.cleanTafsirOrHtml(widget.translationText ?? '')
-              : '';
-          _isLoadingTranslation = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _loadFullPageData() async {
-    if (_isCapturingSnapshot) return;
-    setState(() => _isCapturingSnapshot = true);
-
-    try {
-      final key =
-          widget.pageRepaintKey ?? QuranPageRepaintRegistry.currentPageKey;
-      if (key == null) {
-        if (mounted) setState(() => _isCapturingSnapshot = false);
-        return;
-      }
-
-      Uint8List? capturedBytes;
-      for (int attempt = 0; attempt < 3; attempt++) {
-        await Future.delayed(Duration(milliseconds: 60 + (attempt * 60)));
-        final bytes = await VerseCardImageExporter.captureCardPng(
-          repaintKey: key,
-          backgroundColor: _activeTheme.backgroundColor,
-        );
-        if (bytes != null) {
-          capturedBytes = bytes;
-          break;
-        }
-      }
-
-      if (mounted) {
-        setState(() {
-          _pageSnapshot = capturedBytes;
-          _isCapturingSnapshot = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _isCapturingSnapshot = false);
-    }
-  }
-
-  Future<void> _shareCard() async {
-    if (_isSharing || _isSaving) return;
-    setState(() {
-      _isSharing = true;
-      _statusMessage = null;
-    });
-
-    try {
-      final imageBytes = await VerseCardImageExporter.captureCardPng(
-        repaintKey: _repaintKey,
-        backgroundColor: _activeTheme.backgroundColor,
-      );
-      if (imageBytes == null) {
-        if (mounted) {
-          final l10n = AppLocalizations.of(context)!;
-          final isDesktopOrWeb =
-              kIsWeb ||
-              (!kIsWeb &&
-                  (Platform.isWindows || Platform.isLinux || Platform.isMacOS));
-          setState(() {
-            _statusMessage = isDesktopOrWeb
-                ? l10n.verseCardImageDownloadedError
-                : l10n.verseCardImageSavedGalleryError;
-            _isSuccessStatus = false;
-            _isSharing = false;
-          });
-        }
-        return;
-      }
-      if (!mounted) return;
-
-      await VerseCardImageExporter.shareCard(
-        context: context,
-        imageBytes: imageBytes,
-        surahNumber: _surahNumber,
-        startAyah: _startAyah,
-        endAyah: _endAyah,
-        fallbackText: _verseTextUthmani,
-      );
-    } catch (_) {
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        final isDesktopOrWeb =
-            kIsWeb ||
-            (!kIsWeb &&
-                (Platform.isWindows || Platform.isLinux || Platform.isMacOS));
-        setState(() {
-          _statusMessage = isDesktopOrWeb
-              ? l10n.verseCardImageDownloadedError
-              : l10n.verseCardImageSavedGalleryError;
-          _isSuccessStatus = false;
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _isSharing = false);
-    }
-  }
-
-  Future<void> _saveCardImage() async {
-    if (_isSaving || _isSharing) return;
-    setState(() {
-      _isSaving = true;
-      _statusMessage = null;
-    });
-
-    try {
-      final imageBytes = await VerseCardImageExporter.captureCardPng(
-        repaintKey: _repaintKey,
-        backgroundColor: _activeTheme.backgroundColor,
-      );
-      if (imageBytes == null) {
-        if (mounted) {
-          final l10n = AppLocalizations.of(context)!;
-          final isDesktopOrWeb =
-              kIsWeb ||
-              (!kIsWeb &&
-                  (Platform.isWindows || Platform.isLinux || Platform.isMacOS));
-          setState(() {
-            _statusMessage = isDesktopOrWeb
-                ? l10n.verseCardImageDownloadedError
-                : l10n.verseCardImageSavedGalleryError;
-            _isSuccessStatus = false;
-            _isSaving = false;
-          });
-        }
-        return;
-      }
-      if (!mounted) return;
-
-      final success = await VerseCardImageExporter.saveCardImage(
-        imageBytes: imageBytes,
-        surahNumber: _surahNumber,
-        startAyah: _startAyah,
-        endAyah: _endAyah,
-      );
-
-      if (mounted && success != null) {
-        final l10n = AppLocalizations.of(context)!;
-        final isDesktopOrWeb =
-            kIsWeb ||
-            (!kIsWeb &&
-                (Platform.isWindows || Platform.isLinux || Platform.isMacOS));
-        setState(() {
-          _statusMessage = success
-              ? (isDesktopOrWeb
-                    ? l10n.verseCardImageDownloadedSuccess
-                    : l10n.verseCardImageSavedGallerySuccess)
-              : (isDesktopOrWeb
-                    ? l10n.verseCardImageDownloadedError
-                    : l10n.verseCardImageSavedGalleryError);
-          _isSuccessStatus = success;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        final isDesktopOrWeb =
-            kIsWeb ||
-            (!kIsWeb &&
-                (Platform.isWindows || Platform.isLinux || Platform.isMacOS));
-        setState(() {
-          _statusMessage = isDesktopOrWeb
-              ? l10n.verseCardImageDownloadedError
-              : l10n.verseCardImageSavedGalleryError;
-          _isSuccessStatus = false;
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
-  }
-
-  void _handleFormatChanged(
-    ShareFormat newFormat,
-    VideoStudioState videoState,
-  ) {
-    if (_selectedFormat == newFormat) return;
-    final previousFormat = _selectedFormat;
-    if (previousFormat == ShareFormat.video) {
-      context.read<VideoStudioBloc>().add(const VideoStudioPlaybackReset());
-    }
-
-    int nextStart = _startAyah;
-    int nextEnd = _endAyah;
-    bool shouldReloadCardData = false;
-
-    if (previousFormat == ShareFormat.video &&
-        (newFormat == ShareFormat.image || newFormat == ShareFormat.text)) {
-      nextStart = videoState.config.startAyah;
-      nextEnd = videoState.config.endAyah;
-      shouldReloadCardData = true;
-    } else if (newFormat == ShareFormat.video) {
-      final maxVideoEnd = (_startAyah + 9).clamp(1, _totalAyahsInSurah);
-      final targetVideoEnd = _endAyah.clamp(_startAyah, maxVideoEnd);
-      if (videoState.config.startAyah != _startAyah ||
-          videoState.config.endAyah != targetVideoEnd) {
-        context.read<VideoStudioBloc>().add(
-          VideoStudioVerseRangeChanged(
-            startAyah: _startAyah,
-            endAyah: targetVideoEnd,
-          ),
-        );
-      }
-      nextEnd = targetVideoEnd;
-    }
-
-    setState(() {
-      _selectedFormat = newFormat;
-      _startAyah = nextStart;
-      _endAyah = nextEnd;
-      _statusMessage = null;
-    });
-
-    if (shouldReloadCardData) {
-      _loadAllVerseData();
-    } else if (newFormat == ShareFormat.fullPage) {
-      _loadFullPageData();
-    }
-  }
-
-  Future<void> _copyTextToClipboard(BuildContext context) async {
-    final text = VerseCardImageExporter.getFormattedShareText(
-      context: context,
-      surahNumber: _surahNumber,
-      startAyah: _startAyah,
-      endAyah: _endAyah,
-      verseTextUthmani: _verseTextUthmani,
-      includeTafsir: _includeTafsir,
-      tafsirText: _tafsirText,
-      includeTranslation: _includeTranslation,
-      translationText: _translationText,
-    );
-    await Clipboard.setData(ClipboardData(text: text));
-    HapticFeedback.lightImpact();
-
-    if (mounted) {
-      setState(() {
-        _statusMessage = AppLocalizations.of(context)!.verseCardCopiedSuccess;
-        _isSuccessStatus = true;
-      });
-    }
-  }
-
-  String _getDynamicSheetTitle(AppLocalizations l10n) {
-    switch (_selectedFormat) {
-      case ShareFormat.video:
-        return l10n.videoStudioTitle;
-      case ShareFormat.image:
-        return l10n.verseCardTitleImage;
-      case ShareFormat.text:
-        return l10n.verseCardTitleText;
-      case ShareFormat.fullPage:
-        return l10n.verseCardTitleFullPage;
-    }
-  }
-
+  @override
+  ShareFormat get initialShareFormat => widget.initialFormat;
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -938,33 +217,33 @@ class _VerseCardGeneratorSheetTabletContentState
         listener: (context, videoState) async {
           if (videoState.errorMessage != null &&
               videoState.errorMessage!.isNotEmpty) {
-            if (_isExportDialogOpen) {
-              _dismissExportDialog();
+            if (isExportDialogOpen) {
+              dismissExportDialog();
             }
-            if (mounted && _selectedFormat == ShareFormat.video) {
+            if (mounted && selectedFormat == ShareFormat.video) {
               setState(() {
-                _statusMessage = VideoStudioErrorHelper.getLocalizedError(
+                statusMessage = VideoStudioErrorHelper.getLocalizedError(
                   context,
                   videoState.errorMessage,
                 );
-                _isSuccessStatus = false;
+                isSuccessStatus = false;
               });
             }
           } else if (videoState.exportProgress.isRendering &&
-              !_isExportDialogOpen) {
-            _showExportDialog(context, context.read<VideoStudioBloc>());
+              !isExportDialogOpen) {
+            showExportDialog(context, context.read<VideoStudioBloc>());
           } else if (videoState.exportProgress.isCompleted &&
-              _isExportDialogOpen) {
-            _dismissExportDialog();
+              isExportDialogOpen) {
+            dismissExportDialog();
 
             final outputPath = videoState.exportProgress.outputPath;
             if (outputPath != null && outputPath.isNotEmpty) {
               if (videoState.pendingExportAction == VideoExportAction.share) {
                 await VideoExportService.shareOutput(filePath: outputPath);
               } else {
-                final surahName = QuranMetadata.getSurahName(_surahNumber);
+                final surahName = QuranMetadata.getSurahName(surahNumber);
                 final suggestedName =
-                    'Tabattal_${surahName}_$_startAyah-$_endAyah.mp4';
+                    'Tabattal_${surahName}_$startAyah-$endAyah.mp4';
                 final saved = await VideoExportService.saveVideo(
                   filePath: outputPath,
                   suggestedName: suggestedName,
@@ -977,14 +256,14 @@ class _VerseCardGeneratorSheetTabletContentState
                               Platform.isLinux ||
                               Platform.isMacOS));
                   setState(() {
-                    _statusMessage = saved
+                    statusMessage = saved
                         ? (isDesktopOrWeb
                               ? l10n.videoStudioDownloadedSuccess
                               : l10n.videoStudioSavedSuccess)
                         : (isDesktopOrWeb
                               ? l10n.videoStudioDownloadedError
                               : l10n.videoStudioSavedError);
-                    _isSuccessStatus = saved;
+                    isSuccessStatus = saved;
                   });
                 }
               }
@@ -1039,9 +318,9 @@ class _VerseCardGeneratorSheetTabletContentState
                                 ),
                             child: Align(
                               alignment: AlignmentDirectional.centerStart,
-                              key: ValueKey(_selectedFormat),
+                              key: ValueKey(selectedFormat),
                               child: Text(
-                                _getDynamicSheetTitle(l10n),
+                                getDynamicSheetTitle(l10n),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -1103,14 +382,14 @@ class _VerseCardGeneratorSheetTabletContentState
                                 children: [
                                   Flexible(
                                     child: SingleChildScrollView(
-                                      controller: _scrollController,
+                                      controller: scrollController,
                                       physics: const BouncingScrollPhysics(),
                                       child: Column(
                                         children: [
                                           _VerseCardFormatSelectorTablet(
-                                            selectedFormat: _selectedFormat,
+                                            selectedFormat: selectedFormat,
                                             onFormatChanged: (newFormat) =>
-                                                _handleFormatChanged(
+                                                handleFormatChanged(
                                                   newFormat,
                                                   videoState,
                                                 ),
@@ -1143,20 +422,20 @@ class _VerseCardGeneratorSheetTabletContentState
                                   ),
                                   SizedBox(height: 10.h),
                                   _VerseCardActionButtonsTablet(
-                                    selectedFormat: _selectedFormat,
-                                    isSharing: _isSharing,
-                                    isSaving: _isSaving,
+                                    selectedFormat: selectedFormat,
+                                    isSharing: isSharing,
+                                    isSaving: isSaving,
                                     isExportingVideo:
                                         videoState.exportProgress.isRendering ||
                                         videoState.isPreparingAudio,
-                                    onShare: _shareCard,
-                                    onSave: _saveCardImage,
+                                    onShare: shareCard,
+                                    onSave: saveCardImage,
                                     onCopyText: () =>
-                                        _copyTextToClipboard(context),
+                                        copyTextToClipboard(context),
                                     onShareVideo: () {
                                       final bloc = context
                                           .read<VideoStudioBloc>();
-                                      _showExportDialog(context, bloc);
+                                      showExportDialog(context, bloc);
                                       bloc.add(
                                         const VideoStudioExportStarted(
                                           action: VideoExportAction.share,
@@ -1166,7 +445,7 @@ class _VerseCardGeneratorSheetTabletContentState
                                     onSaveVideo: () {
                                       final bloc = context
                                           .read<VideoStudioBloc>();
-                                      _showExportDialog(context, bloc);
+                                      showExportDialog(context, bloc);
                                       bloc.add(
                                         const VideoStudioExportStarted(
                                           action:
@@ -1175,8 +454,8 @@ class _VerseCardGeneratorSheetTabletContentState
                                       );
                                     },
                                     statusMessage:
-                                        _statusMessage ??
-                                        (_selectedFormat == ShareFormat.video &&
+                                        statusMessage ??
+                                        (selectedFormat == ShareFormat.video &&
                                                 videoState.errorMessage !=
                                                     null &&
                                                 videoState
@@ -1187,8 +466,8 @@ class _VerseCardGeneratorSheetTabletContentState
                                                 videoState.errorMessage,
                                               )
                                             : null),
-                                    isSuccessStatus: _statusMessage != null
-                                        ? _isSuccessStatus
+                                    isSuccessStatus: statusMessage != null
+                                        ? isSuccessStatus
                                         : false,
                                   ),
                                 ],
@@ -1200,7 +479,7 @@ class _VerseCardGeneratorSheetTabletContentState
                     else ...[
                       Flexible(
                         child: SingleChildScrollView(
-                          controller: _scrollController,
+                          controller: scrollController,
                           physics: const BouncingScrollPhysics(),
                           child: Column(
                             children: [
@@ -1242,9 +521,9 @@ class _VerseCardGeneratorSheetTabletContentState
 
                               // ---------------- FORMAT SELECTOR TABLET ----------------
                               _VerseCardFormatSelectorTablet(
-                                selectedFormat: _selectedFormat,
+                                selectedFormat: selectedFormat,
                                 onFormatChanged: (newFormat) =>
-                                    _handleFormatChanged(newFormat, videoState),
+                                    handleFormatChanged(newFormat, videoState),
                               ),
 
                               // ---------------- DYNAMIC OPTIONS PER FORMAT ----------------
@@ -1286,18 +565,18 @@ class _VerseCardGeneratorSheetTabletContentState
 
                       // ---------------- ACTION BUTTONS TABLET ----------------
                       _VerseCardActionButtonsTablet(
-                        selectedFormat: _selectedFormat,
-                        isSharing: _isSharing,
-                        isSaving: _isSaving,
+                        selectedFormat: selectedFormat,
+                        isSharing: isSharing,
+                        isSaving: isSaving,
                         isExportingVideo:
                             videoState.exportProgress.isRendering ||
                             videoState.isPreparingAudio,
-                        onShare: _shareCard,
-                        onSave: _saveCardImage,
-                        onCopyText: () => _copyTextToClipboard(context),
+                        onShare: shareCard,
+                        onSave: saveCardImage,
+                        onCopyText: () => copyTextToClipboard(context),
                         onShareVideo: () {
                           final bloc = context.read<VideoStudioBloc>();
-                          _showExportDialog(context, bloc);
+                          showExportDialog(context, bloc);
                           bloc.add(
                             const VideoStudioExportStarted(
                               action: VideoExportAction.share,
@@ -1306,7 +585,7 @@ class _VerseCardGeneratorSheetTabletContentState
                         },
                         onSaveVideo: () {
                           final bloc = context.read<VideoStudioBloc>();
-                          _showExportDialog(context, bloc);
+                          showExportDialog(context, bloc);
                           bloc.add(
                             const VideoStudioExportStarted(
                               action: VideoExportAction.saveToGallery,
@@ -1314,8 +593,8 @@ class _VerseCardGeneratorSheetTabletContentState
                           );
                         },
                         statusMessage:
-                            _statusMessage ??
-                            (_selectedFormat == ShareFormat.video &&
+                            statusMessage ??
+                            (selectedFormat == ShareFormat.video &&
                                     videoState.errorMessage != null &&
                                     videoState.errorMessage!.isNotEmpty
                                 ? VideoStudioErrorHelper.getLocalizedError(
@@ -1323,8 +602,8 @@ class _VerseCardGeneratorSheetTabletContentState
                                     videoState.errorMessage,
                                   )
                                 : null),
-                        isSuccessStatus: _statusMessage != null
-                            ? _isSuccessStatus
+                        isSuccessStatus: statusMessage != null
+                            ? isSuccessStatus
                             : false,
                       ),
                     ],
@@ -1342,7 +621,7 @@ class _VerseCardGeneratorSheetTabletContentState
     VideoStudioState videoState, {
     bool isLandscape = false,
   }) {
-    switch (_selectedFormat) {
+    switch (selectedFormat) {
       case ShareFormat.video:
         return KeyedSubtree(
           key: const ValueKey('video_studio_preview_tablet'),
@@ -1367,26 +646,26 @@ class _VerseCardGeneratorSheetTabletContentState
 
       case ShareFormat.image:
         return RepaintBoundary(
-          key: _repaintKey,
+          key: repaintKey,
           child: Container(
             key: const ValueKey('image_card_preview_tablet'),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16.r),
             ),
             child: VerseCardContentPreview(
-              theme: _activeTheme,
-              surahNumber: _surahNumber,
-              startAyah: _startAyah,
-              endAyah: _endAyah,
-              verseTextUthmani: _verseTextUthmani,
-              qcfSpans: _qcfSpans,
-              isLoadingText: _isLoadingText,
-              includeTafsir: _includeTafsir,
-              tafsirText: _tafsirText,
-              isLoadingTafsir: _isLoadingTafsir,
-              includeTranslation: _includeTranslation,
-              translationText: _translationText,
-              isLoadingTranslation: _isLoadingTranslation,
+              theme: activeTheme,
+              surahNumber: surahNumber,
+              startAyah: startAyah,
+              endAyah: endAyah,
+              verseTextUthmani: verseTextUthmani,
+              qcfSpans: qcfSpans,
+              isLoadingText: isLoadingText,
+              includeTafsir: includeTafsir,
+              tafsirText: tafsirText,
+              isLoadingTafsir: isLoadingTafsir,
+              includeTranslation: includeTranslation,
+              translationText: translationText,
+              isLoadingTranslation: isLoadingTranslation,
             ),
           ),
         );
@@ -1395,25 +674,25 @@ class _VerseCardGeneratorSheetTabletContentState
         return KeyedSubtree(
           key: const ValueKey('text_preview_tablet'),
           child: VerseCardTextPreview(
-            theme: _activeTheme,
-            surahNumber: _surahNumber,
-            startAyah: _startAyah,
-            endAyah: _endAyah,
-            verseTextUthmani: _verseTextUthmani,
-            qcfSpans: _qcfSpans,
-            isLoadingText: _isLoadingText,
-            includeTafsir: _includeTafsir,
-            tafsirText: _tafsirText,
-            isLoadingTafsir: _isLoadingTafsir,
-            includeTranslation: _includeTranslation,
-            translationText: _translationText,
-            isLoadingTranslation: _isLoadingTranslation,
+            theme: activeTheme,
+            surahNumber: surahNumber,
+            startAyah: startAyah,
+            endAyah: endAyah,
+            verseTextUthmani: verseTextUthmani,
+            qcfSpans: qcfSpans,
+            isLoadingText: isLoadingText,
+            includeTafsir: includeTafsir,
+            tafsirText: tafsirText,
+            isLoadingTafsir: isLoadingTafsir,
+            includeTranslation: includeTranslation,
+            translationText: translationText,
+            isLoadingTranslation: isLoadingTranslation,
           ),
         );
 
       case ShareFormat.fullPage:
         return RepaintBoundary(
-          key: _repaintKey,
+          key: repaintKey,
           child: Container(
             key: const ValueKey('full_page_preview_tablet'),
             decoration: BoxDecoration(
@@ -1421,10 +700,10 @@ class _VerseCardGeneratorSheetTabletContentState
             ),
             padding: EdgeInsets.symmetric(vertical: 4.h),
             child: VerseCardFullPagePreview(
-              theme: _activeTheme,
-              isCapturingSnapshot: _isCapturingSnapshot,
-              pageSnapshot: _pageSnapshot,
-              onRetryCapture: _loadFullPageData,
+              theme: activeTheme,
+              isCapturingSnapshot: isCapturingSnapshot,
+              pageSnapshot: pageSnapshot,
+              onRetryCapture: loadFullPageData,
             ),
           ),
         );
@@ -1436,7 +715,7 @@ class _VerseCardGeneratorSheetTabletContentState
     final isLandscape =
         MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
 
-    switch (_selectedFormat) {
+    switch (selectedFormat) {
       case ShareFormat.video:
         return Column(
           key: const ValueKey('video_options_group_tablet'),
@@ -1444,7 +723,7 @@ class _VerseCardGeneratorSheetTabletContentState
             VideoAspectRatioBarTablet(
               selectedRatio: config.aspectRatio,
               onRatioSelected: (ratio) {
-                _clearStatusBanner();
+                clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
                   VideoStudioAspectRatioChanged(ratio),
                 );
@@ -1453,19 +732,19 @@ class _VerseCardGeneratorSheetTabletContentState
             VideoBackgroundSelectorTablet(
               config: config,
               onCustomImageChanged: (path) {
-                _clearStatusBanner();
+                clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
                   VideoStudioCustomImageSelected(path),
                 );
               },
               onCustomVideoChanged: (path) {
-                _clearStatusBanner();
+                clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
                   VideoStudioCustomVideoSelected(path),
                 );
               },
               onDimmingChanged: (val) {
-                _clearStatusBanner();
+                clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
                   VideoStudioDimmingChanged(val),
                 );
@@ -1489,7 +768,7 @@ class _VerseCardGeneratorSheetTabletContentState
                           child: VideoThemeSelectorTablet(
                             selectedPreset: config.themePreset,
                             onThemeSelected: (theme) {
-                              _clearStatusBanner();
+                              clearStatusBanner();
                               context.read<VideoStudioBloc>().add(
                                 VideoStudioThemeChanged(theme),
                               );
@@ -1502,21 +781,21 @@ class _VerseCardGeneratorSheetTabletContentState
             ),
             VideoRangePickerTablet(
               surahNumber: config.surahNumber,
-              startAyah: _startAyah,
-              endAyah: _endAyah,
+              startAyah: startAyah,
+              endAyah: endAyah,
               onStartAyahChanged: (start) {
-                if (start == _startAyah) return;
-                _clearStatusBanner();
-                final maxEnd = (start + 9).clamp(1, _totalAyahsInSurah);
-                int newEnd = _endAyah;
+                if (start == startAyah) return;
+                clearStatusBanner();
+                final maxEnd = (start + 9).clamp(1, totalAyahsInSurah);
+                int newEnd = endAyah;
                 if (newEnd < start) {
                   newEnd = start;
                 } else if (newEnd > maxEnd) {
                   newEnd = maxEnd;
                 }
                 setState(() {
-                  _startAyah = start;
-                  _endAyah = newEnd;
+                  startAyah = start;
+                  endAyah = newEnd;
                 });
                 context.read<VideoStudioBloc>().add(
                   VideoStudioVerseRangeChanged(
@@ -1526,15 +805,15 @@ class _VerseCardGeneratorSheetTabletContentState
                 );
               },
               onEndAyahChanged: (end) {
-                if (end == _endAyah) return;
-                _clearStatusBanner();
-                int newStart = _startAyah;
+                if (end == endAyah) return;
+                clearStatusBanner();
+                int newStart = startAyah;
                 if (newStart > end) {
                   newStart = end;
                 }
                 setState(() {
-                  _startAyah = newStart;
-                  _endAyah = end;
+                  startAyah = newStart;
+                  endAyah = end;
                 });
                 context.read<VideoStudioBloc>().add(
                   VideoStudioVerseRangeChanged(
@@ -1549,9 +828,9 @@ class _VerseCardGeneratorSheetTabletContentState
               selectedReciter: config.reciterName,
               selectedCategory: config.reciterCategory,
               displayMode: config.textDisplayMode,
-              surahNumber: _surahNumber,
+              surahNumber: surahNumber,
               onReciterSelected: (name, category, path) {
-                _clearStatusBanner();
+                clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
                   VideoStudioReciterChanged(
                     reciterName: name,
@@ -1565,13 +844,13 @@ class _VerseCardGeneratorSheetTabletContentState
             VideoOptionsSelectorTablet(
               config: config,
               onDisplayModeChanged: (mode) {
-                _clearStatusBanner();
+                clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
                   VideoStudioTextDisplayModeChanged(mode),
                 );
               },
               onQualityChanged: (quality) {
-                _clearStatusBanner();
+                clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
                   VideoStudioQualityChanged(quality),
                 );
@@ -1585,7 +864,7 @@ class _VerseCardGeneratorSheetTabletContentState
                     showEnglishTranslation,
                     showAudioWaveform,
                   }) {
-                    _clearStatusBanner();
+                    clearStatusBanner();
                     context.read<VideoStudioBloc>().add(
                       VideoStudioOptionToggled(
                         showSurahBadge: showSurahBadge,
@@ -1606,69 +885,69 @@ class _VerseCardGeneratorSheetTabletContentState
           key: const ValueKey('image_options_group_tablet'),
           children: [
             VerseCardThemeSelector(
-              selectedThemeIndex: _selectedThemeIndex,
+              selectedThemeIndex: selectedThemeIndex,
               onThemeSelected: (index) {
-                setState(() => _selectedThemeIndex = index);
+                setState(() => selectedThemeIndex = index);
               },
             ),
             SizedBox(height: isLandscape ? 6.0 : 12.h),
             VerseCardRangePicker(
-              surahNumber: _surahNumber,
-              startAyah: _startAyah,
-              endAyah: _endAyah,
-              totalAyahsInSurah: _totalAyahsInSurah,
+              surahNumber: surahNumber,
+              startAyah: startAyah,
+              endAyah: endAyah,
+              totalAyahsInSurah: totalAyahsInSurah,
               onStartAyahChanged: (start) {
-                if (start == _startAyah) return;
-                final maxEnd = (start + 24).clamp(1, _totalAyahsInSurah);
-                int newEnd = _endAyah;
+                if (start == startAyah) return;
+                final maxEnd = (start + 24).clamp(1, totalAyahsInSurah);
+                int newEnd = endAyah;
                 if (newEnd < start) {
                   newEnd = start;
                 } else if (newEnd > maxEnd) {
                   newEnd = maxEnd;
                 }
                 setState(() {
-                  _startAyah = start;
-                  _endAyah = newEnd;
-                  _tafsirText = '';
-                  _translationText = '';
+                  startAyah = start;
+                  endAyah = newEnd;
+                  tafsirText = '';
+                  translationText = '';
                 });
-                _loadAllVerseData();
+                loadAllVerseData();
               },
               onEndAyahChanged: (end) {
-                if (end == _endAyah) return;
-                int newStart = _startAyah;
+                if (end == endAyah) return;
+                int newStart = startAyah;
                 if (newStart > end) {
                   newStart = end;
                 }
                 setState(() {
-                  _startAyah = newStart;
-                  _endAyah = end;
-                  _tafsirText = '';
-                  _translationText = '';
+                  startAyah = newStart;
+                  endAyah = end;
+                  tafsirText = '';
+                  translationText = '';
                 });
-                _loadAllVerseData();
+                loadAllVerseData();
               },
             ),
             SizedBox(height: isLandscape ? 6.0 : 12.h),
             VerseCardOptionsBar(
-              includeTafsir: _includeTafsir,
+              includeTafsir: includeTafsir,
               onToggleTafsir: (val) {
                 setState(() {
-                  _includeTafsir = val;
-                  _statusMessage = null;
+                  includeTafsir = val;
+                  statusMessage = null;
                 });
-                if (val && _tafsirText.isEmpty) {
-                  _loadAllVerseData();
+                if (val && tafsirText.isEmpty) {
+                  loadAllVerseData();
                 }
               },
-              includeTranslation: _includeTranslation,
+              includeTranslation: includeTranslation,
               onToggleTranslation: (val) {
                 setState(() {
-                  _includeTranslation = val;
-                  _statusMessage = null;
+                  includeTranslation = val;
+                  statusMessage = null;
                 });
-                if (val && _translationText.isEmpty) {
-                  _loadAllVerseData();
+                if (val && translationText.isEmpty) {
+                  loadAllVerseData();
                 }
               },
             ),
@@ -1680,62 +959,62 @@ class _VerseCardGeneratorSheetTabletContentState
           key: const ValueKey('text_options_group_tablet'),
           children: [
             VerseCardRangePicker(
-              surahNumber: _surahNumber,
-              startAyah: _startAyah,
-              endAyah: _endAyah,
-              totalAyahsInSurah: _totalAyahsInSurah,
+              surahNumber: surahNumber,
+              startAyah: startAyah,
+              endAyah: endAyah,
+              totalAyahsInSurah: totalAyahsInSurah,
               onStartAyahChanged: (start) {
-                if (start == _startAyah) return;
-                final maxEnd = (start + 24).clamp(1, _totalAyahsInSurah);
-                int newEnd = _endAyah;
+                if (start == startAyah) return;
+                final maxEnd = (start + 24).clamp(1, totalAyahsInSurah);
+                int newEnd = endAyah;
                 if (newEnd < start) {
                   newEnd = start;
                 } else if (newEnd > maxEnd) {
                   newEnd = maxEnd;
                 }
                 setState(() {
-                  _startAyah = start;
-                  _endAyah = newEnd;
-                  _tafsirText = '';
-                  _translationText = '';
+                  startAyah = start;
+                  endAyah = newEnd;
+                  tafsirText = '';
+                  translationText = '';
                 });
-                _loadAllVerseData();
+                loadAllVerseData();
               },
               onEndAyahChanged: (end) {
-                if (end == _endAyah) return;
-                int newStart = _startAyah;
+                if (end == endAyah) return;
+                int newStart = startAyah;
                 if (newStart > end) {
                   newStart = end;
                 }
                 setState(() {
-                  _startAyah = newStart;
-                  _endAyah = end;
-                  _tafsirText = '';
-                  _translationText = '';
+                  startAyah = newStart;
+                  endAyah = end;
+                  tafsirText = '';
+                  translationText = '';
                 });
-                _loadAllVerseData();
+                loadAllVerseData();
               },
             ),
             SizedBox(height: isLandscape ? 6.0 : 12.h),
             VerseCardOptionsBar(
-              includeTafsir: _includeTafsir,
+              includeTafsir: includeTafsir,
               onToggleTafsir: (val) {
                 setState(() {
-                  _includeTafsir = val;
-                  _statusMessage = null;
+                  includeTafsir = val;
+                  statusMessage = null;
                 });
-                if (val && _tafsirText.isEmpty) {
-                  _loadAllVerseData();
+                if (val && tafsirText.isEmpty) {
+                  loadAllVerseData();
                 }
               },
-              includeTranslation: _includeTranslation,
+              includeTranslation: includeTranslation,
               onToggleTranslation: (val) {
                 setState(() {
-                  _includeTranslation = val;
-                  _statusMessage = null;
+                  includeTranslation = val;
+                  statusMessage = null;
                 });
-                if (val && _translationText.isEmpty) {
-                  _loadAllVerseData();
+                if (val && translationText.isEmpty) {
+                  loadAllVerseData();
                 }
               },
             ),
@@ -1744,9 +1023,9 @@ class _VerseCardGeneratorSheetTabletContentState
 
       case ShareFormat.fullPage:
         return VerseCardThemeSelector(
-          selectedThemeIndex: _selectedThemeIndex,
+          selectedThemeIndex: selectedThemeIndex,
           onThemeSelected: (index) {
-            setState(() => _selectedThemeIndex = index);
+            setState(() => selectedThemeIndex = index);
           },
         );
     }
