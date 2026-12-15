@@ -232,6 +232,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get audioDownloadAll => 'تحميل المصحف كامل';
 
   @override
+  String get audioAllDownloaded => 'تم تحميل المصحف كامل';
+
+  @override
   String get audioManagerTitle => 'مدير الصوتيات';
 
   @override
@@ -412,7 +415,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String sleepTimerStopped(int minutes) {
-    return 'سيتم إيقاف التلاوة بعد $minutes دقائق';
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتين',
+      one: 'دقيقة',
+    );
+    return 'سيتم إيقاف التلاوة بعد $_temp0';
   }
 
   @override

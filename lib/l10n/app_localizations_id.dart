@@ -232,6 +232,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get audioDownloadAll => 'Unduh Seluruh Al-Qur\'an';
 
   @override
+  String get audioAllDownloaded => 'Seluruh Al-Qur\'an Terunduh';
+
+  @override
   String get audioManagerTitle => 'Pengelola Audio';
 
   @override
@@ -386,7 +389,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get themeAppearanceSubtitle => 'Sesuaikan warna Mushaf dan mode malam';
 
   @override
-  String get themeDarkMode => 'Gelap Mode';
+  String get themeDarkMode => 'Mode Gelap';
 
   @override
   String get themeMushafColor => 'Warna Mushaf';
@@ -402,10 +405,11 @@ class AppLocalizationsId extends AppLocalizations {
       'Ayat-ayat ini belum diunduh dan memerlukan koneksi internet untuk diputar.';
 
   @override
-  String get audioErrorPlayback => 'Kesalahan playing audio.';
+  String get audioErrorPlayback => 'Terjadi kesalahan saat memutar audio.';
 
   @override
-  String get audioErrorPlaylist => 'Kesalahan playing playlist.';
+  String get audioErrorPlaylist =>
+      'Terjadi kesalahan saat memutar daftar putar.';
 
   @override
   String get audioVerseTimingsUnavailable =>
@@ -413,7 +417,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String sleepTimerStopped(int minutes) {
-    return 'Pengatur waktu tidur dihentikan ($minutes menit)';
+    return 'Tilawah akan berhenti dalam $minutes menit';
   }
 
   @override
@@ -1001,7 +1005,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get audioDownloadPause => 'Jeda Unduh';
 
   @override
-  String get audioDownloadPaused => 'Unduh paused';
+  String get audioDownloadPaused => 'Unduhan dijeda';
 
   @override
   String get audioDownloadStartingAll => 'Memulai pengunduhan semua surah...';
@@ -1021,7 +1025,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String videoStudioEncodingProgress(String rendered, String total) {
-    return 'Merender: $rendered / $total bingkai';
+    return 'Merender: $rendered / $total';
   }
 
   @override

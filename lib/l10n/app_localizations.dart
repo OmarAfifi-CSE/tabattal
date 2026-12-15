@@ -535,6 +535,12 @@ abstract class AppLocalizations {
   /// **'تحميل المصحف كامل'**
   String get audioDownloadAll;
 
+  /// No description provided for @audioAllDownloaded.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تحميل المصحف كامل'**
+  String get audioAllDownloaded;
+
   /// No description provided for @audioManagerTitle.
   ///
   /// In ar, this message translates to:
@@ -832,7 +838,7 @@ abstract class AppLocalizations {
   /// No description provided for @sleepTimerStopped.
   ///
   /// In ar, this message translates to:
-  /// **'سيتم إيقاف التلاوة بعد {minutes} دقائق'**
+  /// **'سيتم إيقاف التلاوة بعد {minutes, plural, =1{دقيقة} =2{دقيقتين} few{{minutes} دقائق} other{{minutes} دقيقة}}'**
   String sleepTimerStopped(int minutes);
 
   /// No description provided for @ok.

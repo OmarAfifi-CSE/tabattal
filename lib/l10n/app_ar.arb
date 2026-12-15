@@ -73,6 +73,7 @@
   "audioSaveSettings": "حفظ الإعدادات",
   "audioSettingsTitle": "إعدادات الاستماع",
   "audioDownloadAll": "تحميل المصحف كامل",
+  "audioAllDownloaded": "تم تحميل المصحف كامل",
   "audioManagerTitle": "مدير الصوتيات",
   "timerStop": "إيقاف المؤقت",
   "timerMinutes5": "5 دقائق",
@@ -238,7 +239,7 @@
   "audioErrorPlayback": "حدث خطأ أثناء تشغيل التلاوة.",
   "audioErrorPlaylist": "حدث خطأ أثناء تشغيل القائمة.",
   "audioVerseTimingsUnavailable": "خاصية تتبع وتظليل الآيات غير متاحة لهذه السورة مع هذا القارئ",
-  "sleepTimerStopped": "سيتم إيقاف التلاوة بعد {minutes} دقائق",
+  "sleepTimerStopped": "سيتم إيقاف التلاوة بعد {minutes, plural, =1{دقيقة} =2{دقيقتين} few{{minutes} دقائق} other{{minutes} دقيقة}}",
   "@sleepTimerStopped": {
     "placeholders": {
       "minutes": {
@@ -689,4 +690,4 @@
   "audioReciterNoTrackingTag": "بدون تتبع",
   "audioReciterAddToFavorites": "إضافة إلى المفضلة",
   "audioReciterRemoveFromFavorites": "إزالة من المفضلة"
-}
+}

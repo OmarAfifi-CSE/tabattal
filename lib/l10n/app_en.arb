@@ -53,6 +53,7 @@
   "audioSaveSettings": "Save Settings",
   "audioSettingsTitle": "Listening Settings",
   "audioDownloadAll": "Download Full Quran",
+  "audioAllDownloaded": "Full Quran Downloaded",
   "audioManagerTitle": "Audio Manager",
   "timerStop": "Stop Timer",
   "timerMinutes5": "5 minutes",
@@ -208,7 +209,6 @@
   "languageEnglish": "English",
   "languageIndonesian": "Bahasa Indonesia",
   "languagePickerTitle": "Choose Language",
-  "themeDark": "Dark",
   "themeAppearanceTitle": "Appearance",
   "themeAppearanceSubtitle": "Customize Mushaf colors and dark mode",
   "themeDarkMode": "Dark Mode",
@@ -690,4 +690,4 @@
   "audioReciterNoTrackingTag": "No Tracking",
   "audioReciterAddToFavorites": "Add to favorites",
   "audioReciterRemoveFromFavorites": "Remove from favorites"
-}
+}

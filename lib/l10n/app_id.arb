@@ -53,6 +53,7 @@
   "audioSaveSettings": "Simpan Pengaturan",
   "audioSettingsTitle": "Pengaturan Audio",
   "audioDownloadAll": "Unduh Seluruh Al-Qur'an",
+  "audioAllDownloaded": "Seluruh Al-Qur'an Terunduh",
   "audioManagerTitle": "Pengelola Audio",
   "timerStop": "Hentikan Pengatur Waktu",
   "timerMinutes5": "5 menit",
@@ -211,15 +212,15 @@
   "themeDark": "Gelap",
   "themeAppearanceTitle": "Tampilan",
   "themeAppearanceSubtitle": "Sesuaikan warna Mushaf dan mode malam",
-  "themeDarkMode": "Gelap Mode",
+  "themeDarkMode": "Mode Gelap",
   "themeMushafColor": "Warna Mushaf",
   "timerCancelled": "Pengatur waktu dibatalkan",
   "audioErrorFileNotFound": "File audio tidak tersedia.",
   "audioErrorNoInternet": "Ayat-ayat ini belum diunduh dan memerlukan koneksi internet untuk diputar.",
-  "audioErrorPlayback": "Kesalahan playing audio.",
-  "audioErrorPlaylist": "Kesalahan playing playlist.",
+  "audioErrorPlayback": "Terjadi kesalahan saat memutar audio.",
+  "audioErrorPlaylist": "Terjadi kesalahan saat memutar daftar putar.",
   "audioVerseTimingsUnavailable": "Fitur pelacakan dan penyorotan ayat belum tersedia untuk surah ini dengan qari ini.",
-  "sleepTimerStopped": "Pengatur waktu tidur dihentikan ({minutes} menit)",
+  "sleepTimerStopped": "Tilawah akan berhenti dalam {minutes} menit",
   "@sleepTimerStopped": {
     "placeholders": {
       "minutes": {
@@ -582,7 +583,7 @@
   "videoStudioProgressPreparingDownload": "Menyiapkan file video untuk diunduh...",
   "videoStudioProgressConcatenating": "Menggabungkan dan menyimpan file video akhir...",
   "audioDownloadPause": "Jeda Unduh",
-  "audioDownloadPaused": "Unduh paused",
+  "audioDownloadPaused": "Unduhan dijeda",
   "audioDownloadStartingAll": "Memulai pengunduhan semua surah...",
   "audioDownloadAllSuccess": "Semua surah berhasil diunduh",
   "audioDownloadFailedCount": "{count} surah gagal diunduh",
@@ -604,7 +605,7 @@
       }
     }
   },
-  "videoStudioEncodingProgress": "Merender: {rendered} / {total} bingkai",
+  "videoStudioEncodingProgress": "Merender: {rendered} / {total}",
   "@videoStudioEncodingProgress": {
     "placeholders": {
       "rendered": {

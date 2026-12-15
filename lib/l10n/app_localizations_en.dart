@@ -232,6 +232,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioDownloadAll => 'Download Full Quran';
 
   @override
+  String get audioAllDownloaded => 'Full Quran Downloaded';
+
+  @override
   String get audioManagerTitle => 'Audio Manager';
 
   @override
