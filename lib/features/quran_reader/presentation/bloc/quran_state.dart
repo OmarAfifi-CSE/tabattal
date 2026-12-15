@@ -25,12 +25,14 @@ class QuranLoaded extends QuranState {
   final Map<int, LineData> lineMap;
   final Map<String, int> verseKeyToIntIdMap;
   final Map<String, ({int surah, int ayah})> parsedVerseKeys;
+  final Map<String, int> firstWordIdPerVerse;
   final String firstVerseKey;
 
   QuranLoaded({required this.lines, this.currentSurahId, this.currentPage})
     : lineMap = {for (final l in lines) l.lineNumber: l},
       verseKeyToIntIdMap = _buildVerseKeyToIntMap(lines),
       parsedVerseKeys = _buildParsedVerseKeys(lines),
+      firstWordIdPerVerse = _buildFirstWordIdPerVerse(lines),
       firstVerseKey = lines.isNotEmpty && lines.first.words.isNotEmpty
           ? lines.first.words.first.verseKey
           : '1:1';
@@ -61,6 +63,20 @@ class QuranLoaded extends QuranState {
         final parsed = ArabicTextUtils.parseVerseKey(vk);
         if (parsed != null) {
           map[vk] = parsed;
+        }
+      }
+    }
+    return map;
+  }
+
+  static Map<String, int> _buildFirstWordIdPerVerse(List<LineData> lines) {
+    final map = <String, int>{};
+    for (final line in lines) {
+      for (final word in line.words) {
+        if (word.charTypeName == 'end') continue;
+        final existing = map[word.verseKey];
+        if (existing == null || word.id < existing) {
+          map[word.verseKey] = word.id;
         }
       }
     }

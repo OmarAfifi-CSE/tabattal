@@ -64,8 +64,11 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
   int _initialScrollIndex = 0;
 
   bool _isDownloading = false;
+  int? _downloadingResourceId;
   double _downloadProgress = 0.0;
   String? _downloadError;
+  int _downloadGen = 0;
+  int _loadGen = 0;
 
   // Track which verseKey the user started from, so we can return to it when popping
   String? _initialVerseKey;
@@ -214,6 +217,7 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
   }
 
   Future<void> _initData() async {
+    final loadGen = ++_loadGen;
     final audioState = context.read<AudioBloc>().state;
     int? playingVerseId;
     if (audioState is AudioPlaying) playingVerseId = audioState.currentVerseId;
@@ -225,7 +229,8 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
       _currentSurahId = surah;
       _initialVerseKey = '$surah:$ayah';
 
-      await _loadSurahData(_currentSurahId);
+      await _loadSurahData(_currentSurahId, expectedLoadGen: loadGen);
+      if (!mounted || _loadGen != loadGen) return;
 
       if (_initialVerseKey != null) {
         final index = _tafsirList.indexWhere(
@@ -236,16 +241,17 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
         }
       }
 
-      if (mounted) {
-        setState(() => _isLoadingInitial = false);
-      }
+      setState(() => _isLoadingInitial = false);
       return;
     }
 
     final linesResult = await _repository.getLinesByPage(widget.pageNumber);
-    linesResult.fold(
-      (f) {
-        if (mounted) setState(() => _isLoadingInitial = false);
+    if (!mounted || _loadGen != loadGen) return;
+    await linesResult.fold(
+      (f) async {
+        if (mounted && _loadGen == loadGen) {
+          setState(() => _isLoadingInitial = false);
+        }
       },
       (lines) async {
         if (lines.isNotEmpty && lines.first.words.isNotEmpty) {
@@ -255,7 +261,8 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
           _initialVerseKey = firstVerseKey;
         }
 
-        await _loadSurahData(_currentSurahId);
+        await _loadSurahData(_currentSurahId, expectedLoadGen: loadGen);
+        if (!mounted || _loadGen != loadGen) return;
 
         if (_initialVerseKey != null) {
           final index = _tafsirList.indexWhere(
@@ -266,18 +273,19 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
           }
         }
 
-        if (mounted) {
-          setState(() => _isLoadingInitial = false);
-        }
+        setState(() => _isLoadingInitial = false);
       },
     );
   }
 
   Future<void> _loadNextSurah() async {
     if (_currentSurahId >= 114 || _isLoadingMore) return;
+    final loadGen = _loadGen;
     setState(() => _isLoadingMore = true);
-    _currentSurahId++;
-    await _loadSurahData(_currentSurahId);
+    final nextSurah = _currentSurahId + 1;
+    _currentSurahId = nextSurah;
+    await _loadSurahData(nextSurah, expectedLoadGen: loadGen);
+    if (!mounted || _loadGen != loadGen) return;
     setState(() => _isLoadingMore = false);
   }
 
@@ -285,13 +293,18 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
     return ArabicTextUtils.cleanTafsirOrHtml(text);
   }
 
-  Future<void> _loadSurahData(int surahId) async {
+  Future<void> _loadSurahData(int surahId, {int? expectedLoadGen}) async {
+    final resourceId = _tafsirResourceId;
     final versesResult = await _repository.getVersesBySurah(surahId);
+    if (!mounted || (expectedLoadGen != null && expectedLoadGen != _loadGen)) {
+      return;
+    }
     await versesResult.fold((f) async => null, (verses) async {
-      final tafsirRows = await _localDS.getTafsirsBySurah(
-        surahId,
-        _tafsirResourceId,
-      );
+      final tafsirRows = await _localDS.getTafsirsBySurah(surahId, resourceId);
+      if (!mounted ||
+          (expectedLoadGen != null && expectedLoadGen != _loadGen)) {
+        return;
+      }
       final Map<String, String> tafsirMap = {
         for (final row in tafsirRows)
           if ((row['text'] as String?)?.trim().isNotEmpty == true)
@@ -318,9 +331,12 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
             ? directAyahs[nextRootIndex] - 1
             : (verses.isNotEmpty ? verses.last.ayah : rootAyah);
 
+        final hasRoot =
+            directAyahs.isNotEmpty &&
+            tafsirMap.containsKey('$surahId:$rootAyah');
         String? groupRange;
         bool isContinuation = false;
-        if (endAyah > rootAyah) {
+        if (hasRoot && endAyah > rootAyah) {
           groupRange = '$rootAyah - $endAyah';
           isContinuation = verse.ayah > rootAyah;
         }
@@ -341,7 +357,7 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
         );
       }
 
-      if (mounted) {
+      if (mounted && (expectedLoadGen == null || expectedLoadGen == _loadGen)) {
         setState(() {
           _tafsirList.addAll(newItems);
         });
@@ -364,18 +380,45 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
 
   /// Change tafsir source and reload data at the CURRENT visible position (not the beginning)
   void _changeTafsir(int resourceId) async {
-    if (_tafsirResourceId == resourceId && _tafsirList.isNotEmpty) return;
+    if (_tafsirResourceId == resourceId && _tafsirList.isNotEmpty) {
+      if (_isDownloading ||
+          _downloadError != null ||
+          _downloadingResourceId != null) {
+        setState(() {
+          _downloadGen++;
+          _isDownloading = false;
+          _downloadProgress = 0.0;
+          _downloadError = null;
+          _downloadingResourceId = null;
+        });
+      }
+      return;
+    }
 
     if (!_downloadedTafsirs.contains(resourceId)) {
       _startDownload(resourceId);
       return;
     }
 
+    final loadGen = ++_loadGen;
+    _downloadGen++;
+    if (_isDownloading ||
+        _downloadError != null ||
+        _downloadingResourceId != null) {
+      setState(() {
+        _isDownloading = false;
+        _downloadProgress = 0.0;
+        _downloadError = null;
+        _downloadingResourceId = null;
+      });
+    }
+
     final langCode = Localizations.localeOf(context).languageCode;
     final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
+    if (!mounted || _loadGen != loadGen) return;
     await prefs.setInt('tafsir_id', resourceId);
     await prefs.setInt('tafsir_id_$langCode', resourceId);
+    if (!mounted || _loadGen != loadGen) return;
 
     // Remember which verse is currently at the top of the visible area
     String? currentVerseKey;
@@ -397,49 +440,60 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
       _tafsirResourceId = resourceId;
       _tafsirList.clear();
       _currentSurahId = targetSurah;
+      _initialScrollIndex = 0;
+      _isLoadingMore = false;
       _isLoadingInitial = true;
+      _isDownloading = false;
+      _downloadProgress = 0.0;
+      _downloadError = null;
+      _downloadingResourceId = null;
     });
 
-    _loadSurahData(targetSurah).then((_) {
-      if (mounted) {
-        setState(() => _isLoadingInitial = false);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (currentVerseKey != null) {
-            final index = _tafsirList.indexWhere(
-              (e) => e.verseKey == currentVerseKey,
-            );
-            if (index != -1 && _itemScrollController.isAttached) {
-              // EDIT THIS VALUE: 0.0 means exactly at the top.
-              _itemScrollController.jumpTo(index: index, alignment: 0.0);
-            }
-          }
-        });
+    await _loadSurahData(targetSurah, expectedLoadGen: loadGen);
+    if (!mounted || _loadGen != loadGen) return;
+
+    setState(() => _isLoadingInitial = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _loadGen != loadGen) return;
+      if (currentVerseKey != null) {
+        final index = _tafsirList.indexWhere(
+          (e) => e.verseKey == currentVerseKey,
+        );
+        if (index != -1 && _itemScrollController.isAttached) {
+          // EDIT THIS VALUE: 0.0 means exactly at the top.
+          _itemScrollController.jumpTo(index: index, alignment: 0.0);
+        }
       }
     });
   }
 
   Future<void> _startDownload(int resourceId) async {
     final l10n = AppLocalizations.of(context)!;
+    final gen = ++_downloadGen;
     setState(() {
       _isDownloading = true;
+      _downloadingResourceId = resourceId;
       _downloadProgress = 0.0;
       _downloadError = null;
     });
 
     try {
       await for (final state in _repository.downloadTafsir(resourceId)) {
-        if (!mounted) return;
+        if (!mounted || _downloadGen != gen) return;
         switch (state) {
           case Progressing(:final progress):
             setState(() {
               _downloadProgress = progress;
             });
           case Completed():
+            TafsirOption.registerDownloadedIds([resourceId]);
             setState(() {
               _isDownloading = false;
+              _downloadingResourceId = null;
               _downloadedTafsirs.add(resourceId);
             });
             if (_tafsirList.isEmpty) {
+              _tafsirResourceId = resourceId;
               _initData();
             } else {
               _changeTafsir(resourceId);
@@ -458,7 +512,7 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
         }
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && _downloadGen == gen) {
         setState(() {
           _isDownloading = false;
           _downloadError = l10n.downloadFailedInternet;
@@ -550,7 +604,7 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
                   context,
                   downloadedIds: _downloadedTafsirs,
                   activeDownloadingId: _isDownloading
-                      ? _tafsirResourceId
+                      ? _downloadingResourceId
                       : null,
                   activeDownloadProgress: _downloadProgress,
                 ),
@@ -659,7 +713,8 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
                                           SizedBox(height: 16.h),
                                           ElevatedButton(
                                             onPressed: () => _startDownload(
-                                              _tafsirResourceId,
+                                              _downloadingResourceId ??
+                                                  _tafsirResourceId,
                                             ),
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor:

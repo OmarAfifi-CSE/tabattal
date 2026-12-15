@@ -51,31 +51,26 @@ class _HifzToolbarWidgetTabletState extends State<HifzToolbarWidgetTablet> {
         return Builder(
           builder: (builderContext) {
             final double expandedWidth = (isLandscape ? 440.0 : 420.0).w;
-            final double maxLeft =
-                (screenSize.width -
-                        (_isMinimized ? bubbleSize : expandedWidth) -
-                        minMargin)
-                    .clamp(minMargin, screenSize.width);
+            final double currentWidth = _isMinimized
+                ? bubbleSize
+                : expandedWidth;
+            final double maxLeft = (screenSize.width - currentWidth - minMargin)
+                .clamp(minMargin, screenSize.width);
+            final double clampedLeft = _left!.clamp(minMargin, maxLeft);
             final bool isOnRightHalf =
-                (_left! + bubbleSize / 2) > (screenSize.width / 2);
+                (clampedLeft + currentWidth / 2) > (screenSize.width / 2);
             final Alignment transitionAlignment = isOnRightHalf
                 ? Alignment.centerRight
                 : Alignment.centerLeft;
 
             return Positioned(
               top: _top!.clamp(4.0, maxTop),
-              left: isOnRightHalf ? null : _left!.clamp(minMargin, maxLeft),
-              right: isOnRightHalf
-                  ? (screenSize.width - _left! - bubbleSize).clamp(
-                      minMargin,
-                      screenSize.width - bubbleSize - minMargin,
-                    )
-                  : null,
+              left: clampedLeft,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onPanUpdate: (details) {
                   setState(() {
-                    _left = (_left! + details.delta.dx).clamp(
+                    _left = (clampedLeft + details.delta.dx).clamp(
                       minMargin,
                       maxLeft,
                     );

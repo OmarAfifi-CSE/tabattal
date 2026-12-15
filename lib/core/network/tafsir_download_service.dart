@@ -16,8 +16,14 @@ class TafsirDownloadService {
   });
 
   Stream<DownloadState> downloadTafsir(int resourceId) {
-    final controller = StreamController<DownloadState>();
+    bool isCancelled = false;
     bool hasError = false;
+    late final StreamController<DownloadState> controller;
+    controller = StreamController<DownloadState>(
+      onCancel: () {
+        isCancelled = true;
+      },
+    );
 
     Future<int> startChapterForResume() async {
       // Resume from the FIRST missing chapter — never from MAX. Starting from
@@ -33,12 +39,13 @@ class TafsirDownloadService {
     }
 
     Future<void> emitProgress() async {
+      if (isCancelled || hasError || controller.isClosed) return;
       // Coverage-based progress (distinct chapters present), consistent with
       // getTafsirDownloadProgress — never MAX-based.
       final progress = await localDataSource.getTafsirDownloadProgress(
         resourceId,
       );
-      if (!controller.isClosed && !hasError) {
+      if (!controller.isClosed && !hasError && !isCancelled) {
         controller.add(Progressing(progress));
       }
     }
@@ -48,12 +55,13 @@ class TafsirDownloadService {
       bool hasNext = true;
 
       while (hasNext) {
-        if (hasError) return;
+        if (hasError || isCancelled) return;
 
         int retries = 0;
         Map<String, dynamic>? response;
 
         while (retries <= QuranConstants.tafsirMaxRetries) {
+          if (hasError || isCancelled) return;
           try {
             response = await remoteDataSource.getTafsirByChapter(
               resourceId,
@@ -64,6 +72,7 @@ class TafsirDownloadService {
             break;
           } catch (e) {
             retries++;
+            if (isCancelled) return;
             if (retries > QuranConstants.tafsirMaxRetries) {
               throw Failure.fromException(e);
             }
@@ -71,7 +80,7 @@ class TafsirDownloadService {
           }
         }
 
-        if (hasError || response == null) return;
+        if (hasError || isCancelled || response == null) return;
 
         final List tafsirs = response['tafsirs'] ?? [];
         if (tafsirs.isNotEmpty) {
@@ -93,7 +102,7 @@ class TafsirDownloadService {
         page++;
       }
 
-      if (!hasError) {
+      if (!hasError && !isCancelled) {
         await localDataSource.markChapterCompleted(resourceId, chapter);
         await emitProgress();
       }
@@ -105,13 +114,13 @@ class TafsirDownloadService {
         i <= QuranConstants.totalSurahs;
         i += QuranConstants.tafsirDownloadConcurrency
       ) {
-        if (hasError) return;
+        if (hasError || isCancelled) return;
         if (i < safeStartChapter) continue;
 
         try {
           await downloadChapterWithRetry(i);
         } catch (e) {
-          if (!hasError) {
+          if (!hasError && !isCancelled) {
             hasError = true;
             if (!controller.isClosed) {
               controller.add(Failed(Failure.fromException(e)));
@@ -126,6 +135,7 @@ class TafsirDownloadService {
     () async {
       try {
         final safeStartChapter = await startChapterForResume();
+        if (isCancelled) return;
         await emitProgress();
 
         final workers = List.generate(
@@ -135,14 +145,16 @@ class TafsirDownloadService {
 
         await Future.wait(workers);
 
-        if (!hasError && !controller.isClosed) {
+        if (!hasError && !isCancelled && !controller.isClosed) {
           await localDataSource.markTafsirAsCompleted(resourceId);
-          controller.add(const Progressing(1.0));
-          controller.add(const Completed());
-          controller.close();
+          if (!controller.isClosed && !isCancelled) {
+            controller.add(const Progressing(1.0));
+            controller.add(const Completed());
+            controller.close();
+          }
         }
       } catch (e) {
-        if (!hasError && !controller.isClosed) {
+        if (!hasError && !isCancelled && !controller.isClosed) {
           hasError = true;
           controller.add(Failed(Failure.fromException(e)));
           controller.close();

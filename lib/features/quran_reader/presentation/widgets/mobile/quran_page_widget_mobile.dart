@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
@@ -66,9 +68,11 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
 
   late final AnimationController _bookmarkFadeController;
   late final Animation<double> _bookmarkFadeAnimation;
+  Timer? _bookmarkHighlightTimer;
   int? _bookmarkHighlightVerseId;
   int _lastConsumedToken = 0;
   final GlobalKey _pageRepaintKey = GlobalKey();
+  late final VoidCallback _menuDismissCallback = _removeVerseMenu;
 
   // Prevents the page-level GestureDetector.onTap from dismissing a menu that
   // was just opened by a word in the same pointer-up event cycle.
@@ -85,6 +89,7 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
   Map<int, LineData> _lineMap = const {};
   Map<String, int> _verseKeyToIntIdMap = const {};
   Map<String, ({int surah, int ayah})> _parsedVerseKeys = const {};
+  Map<String, int> _firstWordIdPerVerse = const {};
 
   // Word tap detection via Listener (no GestureRecognizer — zero arena overhead).
   Offset? _wordTapStart;
@@ -159,6 +164,7 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
       _activateBookmarkHighlight(widget.highlightVerseKey!);
     } else if (widget.highlightVerseKey == null &&
         oldWidget.highlightVerseKey != null) {
+      _bookmarkHighlightTimer?.cancel();
       _bookmarkFadeController.stop();
       setState(() => _bookmarkHighlightVerseId = null);
     }
@@ -166,7 +172,14 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
 
   @override
   void dispose() {
+    _bookmarkHighlightTimer?.cancel();
     _bookmarkFadeController.dispose();
+    if (identical(
+      QuranPageWidgetMobile._activeMenuDismissCallback,
+      _menuDismissCallback,
+    )) {
+      QuranPageWidgetMobile._activeMenuDismissCallback = null;
+    }
     _activeOverlayEntry?.remove();
     _activeOverlayEntry?.dispose();
     _activeOverlayEntry = null;
@@ -186,7 +199,8 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
       _bookmarkFadeController.repeat(reverse: true);
     }
     // Auto-clear after 4 seconds so it doesn't stay permanently highlighted
-    Future.delayed(const Duration(seconds: 4), () {
+    _bookmarkHighlightTimer?.cancel();
+    _bookmarkHighlightTimer = Timer(const Duration(seconds: 4), () {
       if (mounted && _bookmarkHighlightVerseId == verseId) {
         _bookmarkFadeController.stop();
         setState(() => _bookmarkHighlightVerseId = null);
@@ -316,11 +330,15 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
     // word — prevents onTap from immediately dismissing the menu we're opening.
     _tapHandledByWord = true;
 
-    if (_activeOverlayEntry != null) _removeVerseMenu();
+    if (_activeOverlayEntry != null) {
+      _removeVerseMenu();
+    } else {
+      QuranPageWidgetMobile.dismissActiveMenu();
+    }
 
     setState(() => _activeVerseId = verseId);
 
-    QuranPageWidgetMobile._activeMenuDismissCallback = () => _removeVerseMenu();
+    QuranPageWidgetMobile._activeMenuDismissCallback = _menuDismissCallback;
 
     final verseKey = ArabicTextUtils.verseIdToVerseKey(verseId);
     final verseRect = _calculateVerseScreenRect(verseKey, tapPosition);
@@ -377,7 +395,10 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
   }
 
   void _removeVerseMenu({bool keepHighlight = false}) {
-    if (QuranPageWidgetMobile._activeMenuDismissCallback != null) {
+    if (identical(
+      QuranPageWidgetMobile._activeMenuDismissCallback,
+      _menuDismissCallback,
+    )) {
       QuranPageWidgetMobile._activeMenuDismissCallback = null;
     }
     _activeOverlayEntry?.remove();
@@ -556,7 +577,7 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
         if (hifzState.maskingType == HifzMaskingType.fullVerse) {
           isWordMasked = true;
         } else if (hifzState.maskingType == HifzMaskingType.verseTail &&
-            word.id > 1) {
+            word.id != _firstWordIdPerVerse[word.verseKey]) {
           isWordMasked = true;
         } else if (hifzState.maskingType == HifzMaskingType.wordByWord) {
           isWordMasked = true;
@@ -912,6 +933,7 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
     _lineMap = state.lineMap;
     _verseKeyToIntIdMap = state.verseKeyToIntIdMap;
     _parsedVerseKeys = state.parsedVerseKeys;
+    _firstWordIdPerVerse = state.firstWordIdPerVerse;
 
     if (_textLineCount == 0 && _surahHeaderCount == 0 && _spacerCount == 0) {
       _calculateLineTypeCounts();
@@ -1074,7 +1096,9 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
 
                                   final canvasW =
                                       _precomputedCanvasWidth ?? 490.w;
-                                  final canvasH = availH * canvasW / availW;
+                                  final canvasH = availW > 0
+                                      ? availH * canvasW / availW
+                                      : availH;
                                   return FittedBox(
                                     fit: BoxFit.contain,
                                     alignment: Alignment.center,

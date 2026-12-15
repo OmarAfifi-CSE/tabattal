@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/quran_constants.dart';
+import '../../../../core/constants/quran_metadata.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/download_state.dart';
 import '../../domain/repositories/quran_repository.dart';
@@ -16,6 +17,7 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
   QuranLoaded? _lastLoadedState;
   int? _activeDownloadingResourceId;
   double? _activeDownloadProgress;
+  int _downloadTafsirGeneration = 0;
 
   QuranBloc({required this.repository}) : super(QuranInitial()) {
     on<LoadSurah>(_onLoadSurah, transformer: restartable());
@@ -40,13 +42,13 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
 
   Future<void> _onLoadSurah(LoadSurah event, Emitter<QuranState> emit) async {
     emit(QuranLoading());
-    final result = await repository.getLinesByPage(
-      1,
-    ); // Fallback or handle surah differently if needed offline
+    final startPage = QuranMetadata.getStartPageForSurah(event.surahId);
+    final result = await repository.getLinesByPage(startPage);
     result.fold((f) => emit(QuranError(_failureMessage(f))), (lines) {
       _lastLoadedState = QuranLoaded(
         lines: lines,
         currentSurahId: event.surahId,
+        currentPage: startPage,
       );
       emit(_lastLoadedState!);
     });
@@ -202,9 +204,11 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
     DownloadTafsir event,
     Emitter<QuranState> emit,
   ) async {
+    final myGen = ++_downloadTafsirGeneration;
     final progressResult = await repository.getTafsirDownloadProgress(
       event.resourceId,
     );
+    if (_downloadTafsirGeneration != myGen) return;
     final initialProgress = progressResult.getOrNull() ?? 0.0;
 
     if (initialProgress == 1.0) {
@@ -227,53 +231,80 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
           downloadingResourceId: event.resourceId,
         ),
       );
-    } else {
+    } else if (state is! TranslationLoaded) {
       emit(TafsirDownloading(event.resourceId, initialProgress));
     }
 
-    await emit.forEach<DownloadState>(
-      repository.downloadTafsir(event.resourceId),
-      onData: (downloadState) {
-        switch (downloadState) {
-          case Progressing(:final progress):
-            _activeDownloadingResourceId = event.resourceId;
-            _activeDownloadProgress = progress;
-            if (state is TafsirLoaded) {
-              return TafsirLoaded(
-                (state as TafsirLoaded).tafsir,
-                isDownloading: true,
-                downloadProgress: progress,
-                downloadingResourceId: event.resourceId,
+    try {
+      await emit.forEach<DownloadState>(
+        repository.downloadTafsir(event.resourceId),
+        onData: (downloadState) {
+          switch (downloadState) {
+            case Progressing(:final progress):
+              if (_downloadTafsirGeneration == myGen) {
+                _activeDownloadingResourceId = event.resourceId;
+                _activeDownloadProgress = progress;
+              }
+              if (state is TranslationLoaded) {
+                return state;
+              }
+              if (state is TafsirLoaded) {
+                return TafsirLoaded(
+                  (state as TafsirLoaded).tafsir,
+                  isDownloading: true,
+                  downloadProgress: progress,
+                  downloadingResourceId: event.resourceId,
+                );
+              }
+              return TafsirDownloading(event.resourceId, progress);
+            case Completed():
+              if (_downloadTafsirGeneration == myGen) {
+                _activeDownloadingResourceId = null;
+                _activeDownloadProgress = null;
+              }
+              if (state is TranslationLoaded) {
+                return state;
+              }
+              if (state is TafsirLoaded) {
+                return TafsirLoaded(
+                  (state as TafsirLoaded).tafsir,
+                  isDownloading: false,
+                  downloadProgress: 1.0,
+                  downloadingResourceId: null,
+                );
+              }
+              return TafsirDownloaded(event.resourceId);
+            case Failed(:final failure):
+              if (_downloadTafsirGeneration == myGen) {
+                _activeDownloadingResourceId = null;
+                _activeDownloadProgress = null;
+              }
+              if (state is TranslationLoaded) {
+                return state;
+              }
+              return TafsirDownloadError(
+                _failureMessage(failure),
+                event.resourceId,
               );
-            }
-            return TafsirDownloading(event.resourceId, progress);
-          case Completed():
+          }
+        },
+        onError: (error, stackTrace) {
+          if (_downloadTafsirGeneration == myGen) {
             _activeDownloadingResourceId = null;
             _activeDownloadProgress = null;
-            if (state is TafsirLoaded) {
-              return TafsirLoaded(
-                (state as TafsirLoaded).tafsir,
-                isDownloading: false,
-                downloadProgress: 1.0,
-                downloadingResourceId: null,
-              );
-            }
-            return TafsirDownloaded(event.resourceId);
-          case Failed(:final failure):
-            _activeDownloadingResourceId = null;
-            _activeDownloadProgress = null;
-            return TafsirDownloadError(
-              _failureMessage(failure),
-              event.resourceId,
-            );
-        }
-      },
-      onError: (error, stackTrace) {
+          }
+          if (state is TranslationLoaded) {
+            return state;
+          }
+          return TafsirDownloadError('Unexpected Error', event.resourceId);
+        },
+      );
+    } finally {
+      if (_downloadTafsirGeneration == myGen) {
         _activeDownloadingResourceId = null;
         _activeDownloadProgress = null;
-        return TafsirDownloadError('Unexpected Error', event.resourceId);
-      },
-    );
+      }
+    }
   }
 
   Future<void> _onFetchTranslation(
@@ -281,8 +312,17 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
     Emitter<QuranState> emit,
   ) async {
     emit(QuranOverlayLoading());
+    int? resolvedId = event.resourceId;
+    if (resolvedId == null && event.languageCode != null) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        resolvedId = prefs.getInt(
+          '${QuranConstants.preferredTranslationIdKey}_${event.languageCode}',
+        );
+      } catch (_) {}
+    }
     final effectiveResourceId =
-        event.resourceId ??
+        resolvedId ??
         (event.languageCode != null
             ? QuranConstants.defaultTranslationIdForLocale(event.languageCode!)
             : QuranConstants.defaultTranslationId);

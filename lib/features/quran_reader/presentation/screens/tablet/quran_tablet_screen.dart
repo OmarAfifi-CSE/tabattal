@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/constants/quran_constants.dart';
+import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/services/audio_preferences_service.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/app_snack_bar.dart';
@@ -14,7 +15,6 @@ import '../../../../quran_audio/presentation/bloc/audio_bloc.dart';
 import '../../../../quran_audio/presentation/bloc/audio_state.dart';
 import '../../../../quran_audio/presentation/widgets/tablet/media_control_bar_tablet.dart';
 import '../../../../quran_hifz/presentation/widgets/tablet/hifz_toolbar_widget_tablet.dart';
-import '../../../../quran_search/data/models/search_verse_model.dart';
 import '../../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../domain/repositories/quran_repository.dart';
 import '../../bloc/quran_page_cache.dart';
@@ -42,6 +42,7 @@ class _QuranTabletScreenState extends State<QuranTabletScreen> {
   int? _highlightTargetPage;
   int _highlightToken = 0;
   bool _isAudioExpanded = true;
+  bool _isTwoPageMode = false;
 
   DateTime _lastPageTurnTime = DateTime.fromMillisecondsSinceEpoch(0);
   double _wheelAccumulator = 0.0;
@@ -154,16 +155,30 @@ class _QuranTabletScreenState extends State<QuranTabletScreen> {
     }
   }
 
+  String? _lastUntimedNoticeKey;
+
   void _handleAudioStateChange(BuildContext context, AudioState state) {
     if (state is AudioError) {
+      _lastUntimedNoticeKey = null;
       _showErrorSnackBar(state.message);
+    } else if (state is AudioIdle) {
+      _lastUntimedNoticeKey = null;
     } else if (state is AudioPlaying) {
       _navigateToPlayingVerse(context, state.currentVerseId);
       if (state.isTimingUnavailable && mounted) {
-        final l10n = AppLocalizations.of(context);
-        if (l10n != null) {
-          AppSnackBar.showInfo(context, l10n.audioVerseTimingsUnavailable);
+        final audioBloc = context.read<AudioBloc>();
+        final surah = VerseRef.fromId(state.currentVerseId).surah;
+        final noticeKey =
+            '${audioBloc.currentCategory}|${audioBloc.currentReciter}|$surah';
+        if (_lastUntimedNoticeKey != noticeKey) {
+          _lastUntimedNoticeKey = noticeKey;
+          final l10n = AppLocalizations.of(context);
+          if (l10n != null) {
+            AppSnackBar.showInfo(context, l10n.audioVerseTimingsUnavailable);
+          }
         }
+      } else {
+        _lastUntimedNoticeKey = null;
       }
     }
   }
@@ -195,27 +210,19 @@ class _QuranTabletScreenState extends State<QuranTabletScreen> {
 
   void _navigateToPlayingVerse(BuildContext context, int verseId) {
     final verse = VerseRef.fromId(verseId);
-    context.read<QuranRepository>().getVersesBySurah(verse.surah).then((
-      result,
-    ) {
-      if (!mounted) return;
-      result.fold(
-        (failure) => debugPrint(
-          '[AudioBloc] Failed to resolve verse page: ${failure.toString()}',
-        ),
-        (verses) {
-          final int searchAyah = verse.ayah == 0 ? 1 : verse.ayah;
-          final SearchVerseModel? matchingVerse = verses
-              .cast<SearchVerseModel>()
-              .where((v) => v.ayah == searchAyah)
-              .firstOrNull;
-          final targetPage = matchingVerse?.page;
-          if (targetPage != null && targetPage != _currentPage) {
-            _navigateToPage(targetPage, verseKey: null);
-          }
-        },
-      );
-    });
+    final int searchAyah = verse.ayah == 0 ? 1 : verse.ayah;
+    final targetPage = QuranMetadata.getPageNumberForAyah(
+      verse.surah,
+      searchAyah,
+    );
+    if (_isTwoPageMode) {
+      final rightPage = _currentPage.isOdd ? _currentPage : _currentPage - 1;
+      final leftPage = rightPage + 1;
+      if (targetPage == rightPage || targetPage == leftPage) return;
+    } else if (targetPage == _currentPage) {
+      return;
+    }
+    _navigateToPage(targetPage, verseKey: null);
   }
 
   @override
@@ -254,6 +261,7 @@ class _QuranTabletScreenState extends State<QuranTabletScreen> {
                     constraints.maxWidth > constraints.maxHeight;
                 final isTwoPageMode =
                     isLandscape || constraints.maxWidth >= 900;
+                _isTwoPageMode = isTwoPageMode;
                 final pageStep = isTwoPageMode ? 2 : 1;
 
                 return Stack(

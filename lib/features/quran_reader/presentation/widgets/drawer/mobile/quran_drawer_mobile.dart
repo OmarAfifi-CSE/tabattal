@@ -297,7 +297,7 @@ class _MobileDrawerHeader extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'KFGQPC HAFS Uthmanic Script Regular',
               fontSize: 20.sp,
-              height: 1.8.h,
+              height: 1.8,
               fontWeight: FontWeight.normal,
               color: AppColors.textPrimary.withValues(alpha: 0.9),
             ),

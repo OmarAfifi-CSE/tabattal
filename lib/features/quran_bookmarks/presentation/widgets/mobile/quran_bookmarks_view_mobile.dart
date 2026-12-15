@@ -63,6 +63,7 @@ class QuranBookmarksViewMobile extends StatelessWidget {
               final verseRef = VerseRef.fromKey(verseKey);
 
               return _BookmarkCard(
+                key: ValueKey(verseKey),
                 verseKey: verseKey,
                 surahName: isAr
                     ? QuranMetadata.getSurahName(verseRef.surah)
@@ -132,6 +133,7 @@ class _BookmarkCard extends StatefulWidget {
   final void Function(int page) onNavigate;
 
   const _BookmarkCard({
+    super.key,
     required this.verseKey,
     required this.surahName,
     required this.surahNum,
@@ -166,6 +168,22 @@ class _BookmarkCardState extends State<_BookmarkCard>
           _loadVersePage();
         }
       });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _BookmarkCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.verseKey != widget.verseKey) {
+      if (_versePageCache.containsKey(widget.verseKey)) {
+        _surahStartPage = _versePageCache[widget.verseKey]!;
+        _isLoadingPage = false;
+        _hasError = false;
+      } else {
+        _isLoadingPage = true;
+        _hasError = false;
+        _loadVersePage();
+      }
     }
   }
 

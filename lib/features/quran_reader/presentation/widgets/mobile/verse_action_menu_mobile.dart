@@ -769,7 +769,7 @@ class _VerseActionMenuMobileState extends State<VerseActionMenuMobile>
                                             ),
                                             style: AppTextStyles.menuItemText
                                                 .copyWith(
-                                                  height: 1.8.h,
+                                                  height: 1.8,
                                                   color: AppColors.textPrimary,
                                                 ),
                                           ),
@@ -795,7 +795,7 @@ class _VerseActionMenuMobileState extends State<VerseActionMenuMobile>
                                         text: strippedText,
                                         style: AppTextStyles.menuItemText
                                             .copyWith(
-                                              height: 1.8.h,
+                                              height: 1.8,
                                               color: AppColors.textPrimary,
                                             ),
                                       ),

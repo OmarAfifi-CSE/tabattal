@@ -33,7 +33,7 @@ class FetchTafsir extends QuranEvent {
   const FetchTafsir(this.verseKey, {this.resourceId, this.languageCode});
 
   @override
-  List<Object> get props => [verseKey, resourceId ?? 16];
+  List<Object> get props => [verseKey, resourceId ?? 16, languageCode ?? ''];
 }
 
 class FetchTranslation extends QuranEvent {

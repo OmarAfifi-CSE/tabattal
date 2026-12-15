@@ -63,6 +63,7 @@ class _QuranTranslationViewWebState extends State<QuranTranslationViewWeb> {
       ItemPositionsListener.create();
 
   late String _noTranslationText;
+  bool _initialLoadStarted = false;
 
   @override
   void initState() {
@@ -76,7 +77,8 @@ class _QuranTranslationViewWebState extends State<QuranTranslationViewWeb> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _noTranslationText = AppLocalizations.of(context)!.noLocalTranslation;
-    if (_translationResourceId == null) {
+    if (_translationResourceId == null && !_initialLoadStarted) {
+      _initialLoadStarted = true;
       final lang = Localizations.localeOf(context).languageCode;
       _loadInitialTranslation(lang);
     }
@@ -108,8 +110,14 @@ class _QuranTranslationViewWebState extends State<QuranTranslationViewWeb> {
       }
     }
 
+    final targetSurah =
+        int.tryParse(currentVerseKey?.split(':').first ?? '') ??
+        _currentSurahId;
+
     setState(() {
       _translationResourceId = newId;
+      _currentSurahId = targetSurah;
+      _initialScrollIndex = 0;
       _isLoadingInitial = true;
       _list.clear();
     });
@@ -121,7 +129,7 @@ class _QuranTranslationViewWebState extends State<QuranTranslationViewWeb> {
       newId,
     );
 
-    await _loadSurahData(_currentSurahId);
+    await _loadSurahData(targetSurah);
 
     if (currentVerseKey != null) {
       final index = _list.indexWhere((e) => e.verseKey == currentVerseKey);
@@ -216,6 +224,7 @@ class _QuranTranslationViewWebState extends State<QuranTranslationViewWeb> {
     setState(() => _isLoadingMore = true);
     _currentSurahId++;
     await _loadSurahData(_currentSurahId);
+    if (!mounted) return;
     setState(() => _isLoadingMore = false);
   }
 
@@ -448,9 +457,7 @@ class _QuranTranslationViewWebState extends State<QuranTranslationViewWeb> {
                   ),
                 )
               : ScrollablePositionedList.separated(
-                  key: ValueKey(
-                    'translation_list_${_translationResourceId}_$_currentSurahId',
-                  ),
+                  key: ValueKey('translation_list_$_translationResourceId'),
                   itemScrollController: _itemScrollController,
                   itemPositionsListener: _itemPositionsListener,
                   initialScrollIndex: _initialScrollIndex,
@@ -607,7 +614,7 @@ class _QuranTranslationViewWebState extends State<QuranTranslationViewWeb> {
                                             '${ArabicTextUtils.removeExtendedUthmaniChars(item.textUthmani)} ',
                                         style: AppTextStyles.quranText.copyWith(
                                           fontSize: 28.sp,
-                                          height: 1.95.h,
+                                          height: 1.95,
                                           color: AppColors.textPrimary,
                                         ),
                                       ),
@@ -616,7 +623,7 @@ class _QuranTranslationViewWebState extends State<QuranTranslationViewWeb> {
                                         style: AppTextStyles.quranText.copyWith(
                                           fontFamily: 'Amiri',
                                           fontSize: 26.sp,
-                                          height: 1.95.h,
+                                          height: 1.95,
                                           color: AppColors.textPrimary,
                                         ),
                                       ),
@@ -634,7 +641,7 @@ class _QuranTranslationViewWebState extends State<QuranTranslationViewWeb> {
                                   textDirection: TextDirection.ltr,
                                   style: TextStyle(
                                     fontSize: 21.sp,
-                                    height: 1.8.h,
+                                    height: 1.8,
                                     color: AppColors.textPrimary.withValues(
                                       alpha: 0.88,
                                     ),
