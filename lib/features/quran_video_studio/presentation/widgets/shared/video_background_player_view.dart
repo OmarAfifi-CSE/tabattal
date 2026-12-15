@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:ffmpeg_kit_flutter_new_min_gpl/ffprobe_kit.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:video_player/video_player.dart';
+
 import 'video_background_player_platform.dart';
 
 /// Lightweight, auto-looping, muted video player widget for previewing
@@ -30,7 +32,8 @@ class VideoBackgroundPlayerView extends StatefulWidget {
   });
 
   @override
-  State<VideoBackgroundPlayerView> createState() => _VideoBackgroundPlayerViewState();
+  State<VideoBackgroundPlayerView> createState() =>
+      _VideoBackgroundPlayerViewState();
 }
 
 class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
@@ -64,10 +67,13 @@ class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
         // reporting duration=0), fixed by injecting the real duration below.
         if (oldWidget.resetSignal != widget.resetSignal) {
           _performCoalescedSeek(Duration.zero);
-        } else if (oldWidget.seekSignal != widget.seekSignal && widget.seekPosition != null) {
+        } else if (oldWidget.seekSignal != widget.seekSignal &&
+            widget.seekPosition != null) {
           final videoDuration = controller.value.duration;
           if (videoDuration > Duration.zero) {
-            final targetMs = widget.seekPosition!.inMilliseconds % videoDuration.inMilliseconds;
+            final targetMs =
+                widget.seekPosition!.inMilliseconds %
+                videoDuration.inMilliseconds;
             _performCoalescedSeek(Duration(milliseconds: targetMs));
           }
         }
@@ -111,7 +117,8 @@ class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
   }
 
   Future<void> _initAsync(String path, int generation) async {
-    final isWebOrUrl = kIsWeb ||
+    final isWebOrUrl =
+        kIsWeb ||
         path.startsWith('http://') ||
         path.startsWith('https://') ||
         path.startsWith('blob:');
@@ -161,9 +168,12 @@ class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
         if (initialSeek != null && initialSeek > Duration.zero) {
           final videoDuration = newController.value.duration;
           if (videoDuration > Duration.zero) {
-            await newController.seekTo(Duration(
-              milliseconds: initialSeek.inMilliseconds % videoDuration.inMilliseconds,
-            ));
+            await newController.seekTo(
+              Duration(
+                milliseconds:
+                    initialSeek.inMilliseconds % videoDuration.inMilliseconds,
+              ),
+            );
           }
         }
       } catch (_) {}
@@ -223,24 +233,28 @@ class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
     _isSeeking = true;
     _pendingSeekTarget = null;
 
-    controller.seekTo(target).then((_) {
-      // Completed successfully
-    }).catchError((_) {
-      // Ignore seek exceptions during disposal or out-of-bounds
-    }).whenComplete(() {
-      if (!mounted) return;
-      _isSeeking = false;
-      final pending = _pendingSeekTarget;
-      if (pending != null) {
-        _performCoalescedSeek(pending);
-      } else {
-        if (widget.isPlaying) {
-          unawaited(controller.play());
-        } else {
-          unawaited(controller.pause());
-        }
-      }
-    });
+    controller
+        .seekTo(target)
+        .then((_) {
+          // Completed successfully
+        })
+        .catchError((_) {
+          // Ignore seek exceptions during disposal or out-of-bounds
+        })
+        .whenComplete(() {
+          if (!mounted) return;
+          _isSeeking = false;
+          final pending = _pendingSeekTarget;
+          if (pending != null) {
+            _performCoalescedSeek(pending);
+          } else {
+            if (widget.isPlaying) {
+              unawaited(controller.play());
+            } else {
+              unawaited(controller.pause());
+            }
+          }
+        });
   }
 
   @override
@@ -292,7 +306,10 @@ class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
             child: Center(
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 24),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.75),
                   borderRadius: BorderRadius.circular(12),
@@ -312,7 +329,8 @@ class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        Localizations.maybeLocaleOf(context)?.languageCode == 'ar'
+                        Localizations.maybeLocaleOf(context)?.languageCode ==
+                                'ar'
                             ? 'تعذر تشغيل ملف الفيديو المحدد.'
                             : 'Unable to play the selected video file.',
                         style: const TextStyle(
@@ -345,7 +363,9 @@ class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
         // Dimming overlay
         if (widget.dimming > 0.0)
           Container(
-            color: Colors.black.withValues(alpha: widget.dimming.clamp(0.0, 0.95)),
+            color: Colors.black.withValues(
+              alpha: widget.dimming.clamp(0.0, 0.95),
+            ),
           ),
       ],
     );

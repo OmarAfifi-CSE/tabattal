@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+
 import '../../../../core/constants/reciter_catalog.dart';
 import 'video_enums.dart';
 import 'video_theme_preset.dart';
@@ -109,10 +110,12 @@ class VideoProjectConfig extends Equatable {
       aspectRatio: aspectRatio ?? this.aspectRatio,
       backgroundType: backgroundType ?? this.backgroundType,
       themePreset: themePreset ?? this.themePreset,
-      customImagePath:
-          clearCustomImage ? null : (customImagePath ?? this.customImagePath),
-      customVideoPath:
-          clearCustomVideo ? null : (customVideoPath ?? this.customVideoPath),
+      customImagePath: clearCustomImage
+          ? null
+          : (customImagePath ?? this.customImagePath),
+      customVideoPath: clearCustomVideo
+          ? null
+          : (customVideoPath ?? this.customVideoPath),
       backgroundDimming: backgroundDimming ?? this.backgroundDimming,
       showSurahBadge: showSurahBadge ?? this.showSurahBadge,
       showReciterName: showReciterName ?? this.showReciterName,
@@ -125,35 +128,36 @@ class VideoProjectConfig extends Equatable {
       videoQuality: videoQuality ?? this.videoQuality,
       textDisplayMode: textDisplayMode ?? this.textDisplayMode,
       languageCode: effectiveLangCode,
-      isEnglish: isEnglish ??
+      isEnglish:
+          isEnglish ??
           (languageCode != null ? (effectiveLangCode == 'en') : this.isEnglish),
     );
   }
 
   @override
   List<Object?> get props => [
-        surahNumber,
-        startAyah,
-        endAyah,
-        reciterName,
-        reciterCategory,
-        reciterPath,
-        aspectRatio,
-        backgroundType,
-        themePreset,
-        customImagePath,
-        customVideoPath,
-        backgroundDimming,
-        showSurahBadge,
-        showReciterName,
-        showCardFrame,
-        showTafsir,
-        showEnglishTranslation,
-        showAudioWaveform,
-        textStyle,
-        videoQuality,
-        textDisplayMode,
-        languageCode,
-        isEnglish,
-      ];
+    surahNumber,
+    startAyah,
+    endAyah,
+    reciterName,
+    reciterCategory,
+    reciterPath,
+    aspectRatio,
+    backgroundType,
+    themePreset,
+    customImagePath,
+    customVideoPath,
+    backgroundDimming,
+    showSurahBadge,
+    showReciterName,
+    showCardFrame,
+    showTafsir,
+    showEnglishTranslation,
+    showAudioWaveform,
+    textStyle,
+    videoQuality,
+    textDisplayMode,
+    languageCode,
+    isEnglish,
+  ];
 }

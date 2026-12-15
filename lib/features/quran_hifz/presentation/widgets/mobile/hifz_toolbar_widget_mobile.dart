@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/hifz_bloc.dart';
@@ -11,7 +12,8 @@ class HifzToolbarWidgetMobile extends StatefulWidget {
   const HifzToolbarWidgetMobile({super.key});
 
   @override
-  State<HifzToolbarWidgetMobile> createState() => _HifzToolbarWidgetMobileState();
+  State<HifzToolbarWidgetMobile> createState() =>
+      _HifzToolbarWidgetMobileState();
 }
 
 class _HifzToolbarWidgetMobileState extends State<HifzToolbarWidgetMobile> {
@@ -34,7 +36,10 @@ class _HifzToolbarWidgetMobileState extends State<HifzToolbarWidgetMobile> {
         final double bubbleSize = 42.r;
         final double toolbarHeight = 42.r;
         final double minMargin = 8.w;
-        final double maxTop = (screenSize.height - toolbarHeight - 110.h).clamp(4.0, screenSize.height);
+        final double maxTop = (screenSize.height - toolbarHeight - 110.h).clamp(
+          4.0,
+          screenSize.height,
+        );
 
         // Default position at VERY TOP LEFT
         _top ??= 4.h.clamp(4.0, maxTop);
@@ -42,19 +47,34 @@ class _HifzToolbarWidgetMobileState extends State<HifzToolbarWidgetMobile> {
 
         return Builder(
           builder: (builderContext) {
-            final double maxLeft = (screenSize.width - (_isMinimized ? bubbleSize : 340.w) - minMargin).clamp(minMargin, screenSize.width);
-            final bool isOnRightHalf = (_left! + bubbleSize / 2) > (screenSize.width / 2);
-            final Alignment transitionAlignment = isOnRightHalf ? Alignment.centerRight : Alignment.centerLeft;
+            final double maxLeft =
+                (screenSize.width -
+                        (_isMinimized ? bubbleSize : 340.w) -
+                        minMargin)
+                    .clamp(minMargin, screenSize.width);
+            final bool isOnRightHalf =
+                (_left! + bubbleSize / 2) > (screenSize.width / 2);
+            final Alignment transitionAlignment = isOnRightHalf
+                ? Alignment.centerRight
+                : Alignment.centerLeft;
 
             return Positioned(
               top: _top!.clamp(4.0, maxTop),
               left: isOnRightHalf ? null : _left!.clamp(minMargin, maxLeft),
-              right: isOnRightHalf ? (screenSize.width - _left! - bubbleSize).clamp(minMargin, screenSize.width - bubbleSize - minMargin) : null,
+              right: isOnRightHalf
+                  ? (screenSize.width - _left! - bubbleSize).clamp(
+                      minMargin,
+                      screenSize.width - bubbleSize - minMargin,
+                    )
+                  : null,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onPanUpdate: (details) {
                   setState(() {
-                    _left = (_left! + details.delta.dx).clamp(minMargin, maxLeft);
+                    _left = (_left! + details.delta.dx).clamp(
+                      minMargin,
+                      maxLeft,
+                    );
                     _top = (_top! + details.delta.dy).clamp(4.0, maxTop);
                   });
                 },
@@ -65,10 +85,7 @@ class _HifzToolbarWidgetMobileState extends State<HifzToolbarWidgetMobile> {
                   switchOutCurve: Curves.easeOutCubic,
                   layoutBuilder: (currentChild, previousChildren) => Stack(
                     alignment: transitionAlignment,
-                    children: [
-                      ...previousChildren,
-                      ?currentChild,
-                    ],
+                    children: [...previousChildren, ?currentChild],
                   ),
                   transitionBuilder: (child, animation) => FadeTransition(
                     opacity: animation,
@@ -91,7 +108,9 @@ class _HifzToolbarWidgetMobileState extends State<HifzToolbarWidgetMobile> {
                               width: bubbleSize,
                               height: bubbleSize,
                               decoration: BoxDecoration(
-                                color: AppColors.background.withValues(alpha: 0.96),
+                                color: AppColors.background.withValues(
+                                  alpha: 0.96,
+                                ),
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                   color: AppColors.accentGold,
@@ -99,7 +118,9 @@ class _HifzToolbarWidgetMobileState extends State<HifzToolbarWidgetMobile> {
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.accentGold.withValues(alpha: 0.3),
+                                    color: AppColors.accentGold.withValues(
+                                      alpha: 0.3,
+                                    ),
                                     blurRadius: 9,
                                     spreadRadius: 1,
                                     offset: const Offset(0, 2),
@@ -120,7 +141,9 @@ class _HifzToolbarWidgetMobileState extends State<HifzToolbarWidgetMobile> {
                           key: const ValueKey('expanded_toolbar'),
                           color: Colors.transparent,
                           elevation: 6,
-                          borderRadius: BorderRadius.circular(toolbarHeight / 2),
+                          borderRadius: BorderRadius.circular(
+                            toolbarHeight / 2,
+                          ),
                           child: Container(
                             height: toolbarHeight,
                             padding: EdgeInsets.symmetric(
@@ -128,10 +151,16 @@ class _HifzToolbarWidgetMobileState extends State<HifzToolbarWidgetMobile> {
                               vertical: 3.h,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.background.withValues(alpha: 0.95),
-                              borderRadius: BorderRadius.circular(toolbarHeight / 2),
+                              color: AppColors.background.withValues(
+                                alpha: 0.95,
+                              ),
+                              borderRadius: BorderRadius.circular(
+                                toolbarHeight / 2,
+                              ),
                               border: Border.all(
-                                color: AppColors.accentGold.withValues(alpha: 0.6),
+                                color: AppColors.accentGold.withValues(
+                                  alpha: 0.6,
+                                ),
                                 width: 1.5,
                               ),
                               boxShadow: [
@@ -148,27 +177,35 @@ class _HifzToolbarWidgetMobileState extends State<HifzToolbarWidgetMobile> {
                               children: [
                                 Icon(
                                   Icons.drag_indicator_rounded,
-                                  color: AppColors.textSecondary.withValues(alpha: 0.8),
+                                  color: AppColors.textSecondary.withValues(
+                                    alpha: 0.8,
+                                  ),
                                   size: 20.sp,
                                 ),
                                 SizedBox(width: 6.w),
                                 _HifzTypeChipMobile(
                                   type: HifzMaskingType.fullVerse,
                                   label: l10n.hifzMaskFull,
-                                  isSelected: state.maskingType == HifzMaskingType.fullVerse,
+                                  isSelected:
+                                      state.maskingType ==
+                                      HifzMaskingType.fullVerse,
                                 ),
                                 SizedBox(width: 5.w),
                                 _HifzTypeChipMobile(
                                   type: HifzMaskingType.wordByWord,
                                   label: l10n.hifzMaskWord,
-                                  isSelected: state.maskingType == HifzMaskingType.wordByWord,
+                                  isSelected:
+                                      state.maskingType ==
+                                      HifzMaskingType.wordByWord,
                                 ),
                                 SizedBox(width: 10.w),
                                 _HifzActionIconMobile(
                                   icon: Icons.refresh_rounded,
                                   color: AppColors.accentGold,
                                   onTap: () {
-                                    context.read<HifzBloc>().add(const ClearRevealedItems());
+                                    context.read<HifzBloc>().add(
+                                      const ClearRevealedItems(),
+                                    );
                                   },
                                 ),
                                 SizedBox(width: 3.w),
@@ -184,9 +221,9 @@ class _HifzToolbarWidgetMobileState extends State<HifzToolbarWidgetMobile> {
                                   icon: Icons.close_rounded,
                                   color: Colors.redAccent,
                                   onTap: () {
-                                    context
-                                        .read<HifzBloc>()
-                                        .add(const ToggleHifzMode(enabled: false));
+                                    context.read<HifzBloc>().add(
+                                      const ToggleHifzMode(enabled: false),
+                                    );
                                   },
                                 ),
                               ],
@@ -220,15 +257,8 @@ class _HifzActionIconMobile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16.r),
       child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: 5.w,
-          vertical: 4.h,
-        ),
-        child: Icon(
-          icon,
-          color: color,
-          size: 18.sp,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 4.h),
+        child: Icon(icon, color: color, size: 18.sp),
       ),
     );
   }
@@ -253,10 +283,7 @@ class _HifzTypeChipMobile extends StatelessWidget {
       },
       borderRadius: BorderRadius.circular(20.r),
       child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: 10.w,
-          vertical: 4.h,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.accentGold

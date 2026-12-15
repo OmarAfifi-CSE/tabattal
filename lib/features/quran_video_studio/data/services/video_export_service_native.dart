@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+
 import 'package:ffmpeg_kit_flutter_new_min_gpl/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_min_gpl/return_code.dart';
 import 'package:file_selector/file_selector.dart';
@@ -9,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../../../../core/constants/quran_metadata.dart';
 import '../../../quran_reader/data/models/verse_model.dart';
 import '../../domain/entities/video_enums.dart';
@@ -29,8 +31,8 @@ class VideoExportService implements IVideoExportService {
   VideoExportService({
     CanvasOverlayGenerator? overlayGenerator,
     AudioTimelineService? audioService,
-  })  : _overlayGenerator = overlayGenerator ?? const CanvasOverlayGenerator(),
-        _audioService = audioService ?? AudioTimelineService();
+  }) : _overlayGenerator = overlayGenerator ?? const CanvasOverlayGenerator(),
+       _audioService = audioService ?? AudioTimelineService();
 
   @override
   void cancel() {
@@ -62,10 +64,16 @@ class VideoExportService implements IVideoExportService {
         await previewDir.create(recursive: true);
       }
 
-      final ext = validAudioFiles.first.toLowerCase().endsWith('.m4a') ? 'm4a' : 'mp3';
+      final ext = validAudioFiles.first.toLowerCase().endsWith('.m4a')
+          ? 'm4a'
+          : 'mp3';
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final outputFile = File('${previewDir.path}/preview_timeline_$timestamp.$ext');
-      final concatListFile = File('${previewDir.path}/concat_list_$timestamp.txt');
+      final outputFile = File(
+        '${previewDir.path}/preview_timeline_$timestamp.$ext',
+      );
+      final concatListFile = File(
+        '${previewDir.path}/concat_list_$timestamp.txt',
+      );
 
       final buffer = StringBuffer();
       for (final p in validAudioFiles) {
@@ -79,23 +87,24 @@ class VideoExportService implements IVideoExportService {
 
       final args = [
         '-y',
-        '-f', 'concat',
-        '-safe', '0',
-        '-i', concatInput,
-        '-c', 'copy',
+        '-f',
+        'concat',
+        '-safe',
+        '0',
+        '-i',
+        concatInput,
+        '-c',
+        'copy',
         outputPath,
       ];
 
       final completer = Completer<bool>();
-      await FFmpegKit.executeWithArgumentsAsync(
-        args,
-        (session) async {
-          final returnCode = await session.getReturnCode();
-          if (!completer.isCompleted) {
-            completer.complete(returnCode?.isValueSuccess() ?? false);
-          }
-        },
-      );
+      await FFmpegKit.executeWithArgumentsAsync(args, (session) async {
+        final returnCode = await session.getReturnCode();
+        if (!completer.isCompleted) {
+          completer.complete(returnCode?.isValueSuccess() ?? false);
+        }
+      });
 
       final success = await completer.future.timeout(
         const Duration(seconds: 4),
@@ -106,7 +115,9 @@ class VideoExportService implements IVideoExportService {
         if (await concatListFile.exists()) await concatListFile.delete();
       } catch (_) {}
 
-      if (success && await outputFile.exists() && await outputFile.length() > 0) {
+      if (success &&
+          await outputFile.exists() &&
+          await outputFile.length() > 0) {
         return outputFile.path;
       }
     } catch (_) {}
@@ -128,21 +139,27 @@ class VideoExportService implements IVideoExportService {
     () async {
       try {
         // Phase 1: Downloading & preparing audio (0% -> 10%)
-        controller.add(const VideoRenderProgress(
-          phase: VideoRenderPhase.downloadingAudio,
-          progress: 0.05,
-          statusMessage: 'جاري تجهيز المقاطع الصوتية...',
-        ));
+        controller.add(
+          const VideoRenderProgress(
+            phase: VideoRenderPhase.downloadingAudio,
+            progress: 0.05,
+            statusMessage: 'جاري تجهيز المقاطع الصوتية...',
+          ),
+        );
 
         if (_isCancelled) {
-          controller.add(const VideoRenderProgress(phase: VideoRenderPhase.cancelled));
+          controller.add(
+            const VideoRenderProgress(phase: VideoRenderPhase.cancelled),
+          );
           await controller.close();
           return;
         }
 
         final tempDir = await getTemporaryDirectory();
         final timestamp = DateTime.now().millisecondsSinceEpoch;
-        final sessionDir = Directory('${tempDir.path}/video_session_$timestamp');
+        final sessionDir = Directory(
+          '${tempDir.path}/video_session_$timestamp',
+        );
         if (!await sessionDir.exists()) {
           await sessionDir.create(recursive: true);
         }
@@ -151,16 +168,20 @@ class VideoExportService implements IVideoExportService {
         final audioTasks = <Future<String?>>[];
         for (int i = 0; i < verses.length; i++) {
           final v = verses[i];
-          final audioPath = i < audioFilePaths.length ? audioFilePaths[i] : null;
+          final audioPath = i < audioFilePaths.length
+              ? audioFilePaths[i]
+              : null;
 
           if (audioPath != null && await File(audioPath).exists()) {
             audioTasks.add(Future.value(audioPath));
           } else {
-            audioTasks.add(_audioService.getAyahAudioPath(
-              surahNumber: config.surahNumber,
-              ayahNumber: v.verseNumber,
-              reciterPath: config.reciterPath,
-            ));
+            audioTasks.add(
+              _audioService.getAyahAudioPath(
+                surahNumber: config.surahNumber,
+                ayahNumber: v.verseNumber,
+                reciterPath: config.reciterPath,
+              ),
+            );
           }
         }
 
@@ -173,43 +194,55 @@ class VideoExportService implements IVideoExportService {
         for (int i = 0; i < resolvedAudioResults.length; i++) {
           final p = resolvedAudioResults[i];
           if (p == null || p.isEmpty) {
-            final missingVerse = i < verses.length ? verses[i].verseNumber : i + 1;
-            throw Exception(config.isIndonesian
-                ? 'Audio untuk ayat $missingVerse (Surah ${config.surahNumber}) tidak ditemukan. Periksa koneksi dan coba ekspor lagi.'
-                : (isEnMsg
-                    ? 'Missing audio for verse $missingVerse (Surah ${config.surahNumber}). Check the connection and retry the export.'
-                    : 'تعذّر العثور على صوت الآية $missingVerse (سورة ${config.surahNumber}). تحقق من الاتصال وأعد محاولة التصدير.'));
+            final missingVerse = i < verses.length
+                ? verses[i].verseNumber
+                : i + 1;
+            throw Exception(
+              config.isIndonesian
+                  ? 'Audio untuk ayat $missingVerse (Surah ${config.surahNumber}) tidak ditemukan. Periksa koneksi dan coba ekspor lagi.'
+                  : (isEnMsg
+                        ? 'Missing audio for verse $missingVerse (Surah ${config.surahNumber}). Check the connection and retry the export.'
+                        : 'تعذّر العثور على صوت الآية $missingVerse (سورة ${config.surahNumber}). تحقق من الاتصال وأعد محاولة التصدير.'),
+            );
           }
           resolvedAudioPaths.add(p);
         }
 
         if (_isCancelled) {
-          controller.add(const VideoRenderProgress(phase: VideoRenderPhase.cancelled));
+          controller.add(
+            const VideoRenderProgress(phase: VideoRenderPhase.cancelled),
+          );
           await controller.close();
           return;
         }
 
         final isEn = config.isEnglish;
-        final isLineByLine = config.textDisplayMode == VideoTextDisplayMode.lineByLine;
-        final isCustomVideo = config.backgroundType == VideoBackgroundType.customVideo &&
+        final isLineByLine =
+            config.textDisplayMode == VideoTextDisplayMode.lineByLine;
+        final isCustomVideo =
+            config.backgroundType == VideoBackgroundType.customVideo &&
             config.customVideoPath != null &&
             config.customVideoPath!.isNotEmpty &&
             File(config.customVideoPath!).existsSync();
 
         // Phase 2: Generating HD Base Frame and Transparent Overlays
-        final bool hasMultipleBadges = verses.length > 1 && config.showSurahBadge;
-        final baseFrameBytes = await _overlayGenerator.generateStaticBaseFramePng(
-          config: config,
-          verse: verses.first,
-          includeBackground: !isCustomVideo,
-          includeSurahBadge: !hasMultipleBadges,
-        );
+        final bool hasMultipleBadges =
+            verses.length > 1 && config.showSurahBadge;
+        final baseFrameBytes = await _overlayGenerator
+            .generateStaticBaseFramePng(
+              config: config,
+              verse: verses.first,
+              includeBackground: !isCustomVideo,
+              includeSurahBadge: !hasMultipleBadges,
+            );
         if (baseFrameBytes == null) {
-          throw Exception(config.isIndonesian
-              ? 'Gagal membuat bingkai kartu dasar'
-              : (config.isEnglish
-                  ? 'Failed to create base card frame'
-                  : 'فشل في إنشاء الإطار الأساسي للبطاقة'));
+          throw Exception(
+            config.isIndonesian
+                ? 'Gagal membuat bingkai kartu dasar'
+                : (config.isEnglish
+                      ? 'Failed to create base card frame'
+                      : 'فشل في إنشاء الإطار الأساسي للبطاقة'),
+          );
         }
         final baseFrameFile = File('${sessionDir.path}/base_frame.png');
         await baseFrameFile.writeAsBytes(baseFrameBytes);
@@ -223,7 +256,8 @@ class VideoExportService implements IVideoExportService {
         String bgVideoPath = '';
         if (isCustomVideo) {
           final rawBgPath = config.customVideoPath!;
-          final hasSpecialChars = rawBgPath.codeUnits.any((c) => c > 127) ||
+          final hasSpecialChars =
+              rawBgPath.codeUnits.any((c) => c > 127) ||
               rawBgPath.contains(' ') ||
               rawBgPath.contains("'");
           if (hasSpecialChars) {
@@ -246,14 +280,22 @@ class VideoExportService implements IVideoExportService {
         // Calculate total rendering units (lines or verses) in parallel
         final timingTasks = verses.map((verse) async {
           final i = verses.indexOf(verse);
-          final pageNum = QuranMetadata.getPageNumberForAyah(config.surahNumber, verse.verseNumber);
-          final audioPath = i < resolvedAudioPaths.length ? resolvedAudioPaths[i].replaceAll(r'\', '/') : '';
-          if (i >= verseDurations.length || verseDurations[i] == Duration.zero) {
-            throw Exception(config.isIndonesian
-                ? 'Gagal mengukur durasi audio yang tepat untuk ayat ${verse.verseNumber}'
-                : (config.isEnglish
-                    ? 'Failed to measure exact audio duration for verse ${verse.verseNumber}'
-                    : 'تعذر تحديد المدة الصوتية الدقيقة للآية ${verse.verseNumber}'));
+          final pageNum = QuranMetadata.getPageNumberForAyah(
+            config.surahNumber,
+            verse.verseNumber,
+          );
+          final audioPath = i < resolvedAudioPaths.length
+              ? resolvedAudioPaths[i].replaceAll(r'\', '/')
+              : '';
+          if (i >= verseDurations.length ||
+              verseDurations[i] == Duration.zero) {
+            throw Exception(
+              config.isIndonesian
+                  ? 'Gagal mengukur durasi audio yang tepat untuk ayat ${verse.verseNumber}'
+                  : (config.isEnglish
+                        ? 'Failed to measure exact audio duration for verse ${verse.verseNumber}'
+                        : 'تعذر تحديد المدة الصوتية الدقيقة للآية ${verse.verseNumber}'),
+            );
           }
           final totalDur = verseDurations[i];
           final List<WordTimingSegment> timings;
@@ -339,12 +381,17 @@ class VideoExportService implements IVideoExportService {
         }
 
         totalUnits = unitConfigs.length;
-        final totalDurationSec = unitConfigs.fold<double>(0.0, (sum, u) => sum + (u['durSec'] as double));
+        final totalDurationSec = unitConfigs.fold<double>(
+          0.0,
+          (sum, u) => sum + (u['durSec'] as double),
+        );
 
         final verseStarts = <double>[];
         final verseDurs = <double>[];
         for (int v = 0; v < verses.length; v++) {
-          final verseUnits = unitConfigs.where((u) => u['verseIndex'] == v).toList();
+          final verseUnits = unitConfigs
+              .where((u) => u['verseIndex'] == v)
+              .toList();
           double vDur = 0.0;
           for (final u in verseUnits) {
             vDur += (u['durSec'] as double);
@@ -360,10 +407,8 @@ class VideoExportService implements IVideoExportService {
         final badgeOverlayPaths = <String>[];
         if (hasMultipleBadges) {
           for (int v = 0; v < verses.length; v++) {
-            final badgeBytes = await _overlayGenerator.generateSurahBadgeOverlayPng(
-              config: config,
-              verse: verses[v],
-            );
+            final badgeBytes = await _overlayGenerator
+                .generateSurahBadgeOverlayPng(config: config, verse: verses[v]);
             if (badgeBytes != null) {
               final badgeFile = File('${sessionDir.path}/badge_overlay_$v.png');
               await badgeFile.writeAsBytes(badgeBytes);
@@ -374,13 +419,15 @@ class VideoExportService implements IVideoExportService {
         final effectiveBadgeCount = badgeOverlayPaths.length;
 
         // Phase 2: Generating HD Base Frame and Parallel Full-Frame Transparent Overlays (15% -> 30%)
-        controller.add(VideoRenderProgress(
-          phase: VideoRenderPhase.generatingOverlays,
-          step: VideoProgressStep.creatingBaseFrame,
-          progress: 0.15,
-          totalAyahsCount: verses.length,
-          statusMessage: 'جاري إنشاء الإطار الأساسي للبطاقة...',
-        ));
+        controller.add(
+          VideoRenderProgress(
+            phase: VideoRenderPhase.generatingOverlays,
+            step: VideoProgressStep.creatingBaseFrame,
+            progress: 0.15,
+            totalAyahsCount: verses.length,
+            statusMessage: 'جاري إنشاء الإطار الأساسي للبطاقة...',
+          ),
+        );
 
         // Dynamic Worker Pool scaled to hardware capabilities (up to 16 parallel workers on modern desktop CPUs)
         final overlayPaths = List<String>.filled(totalUnits, '');
@@ -401,24 +448,29 @@ class VideoExportService implements IVideoExportService {
             final timings = unit['timings'] as List<WordTimingSegment>;
             final lineIndex = unit['lineIndex'] as int?;
 
-            final bool separateTafsir = isLineByLine && (config.showTafsir || config.showEnglishTranslation);
-            final overlayCrop = await _overlayGenerator.generateVerseOverlayCrop(
-              verse: verse,
-              projectVerses: verses,
-              config: config,
-              pageNumber: pageNum,
-              translationText: verse.translation,
-              tafsirText: verse.tafsir,
-              wordTimings: timings,
-              overrideLineIndex: lineIndex,
-              renderVerseText: true,
-              renderTafsirAndTranslation: !separateTafsir,
-            );
+            final bool separateTafsir =
+                isLineByLine &&
+                (config.showTafsir || config.showEnglishTranslation);
+            final overlayCrop = await _overlayGenerator
+                .generateVerseOverlayCrop(
+                  verse: verse,
+                  projectVerses: verses,
+                  config: config,
+                  pageNumber: pageNum,
+                  translationText: verse.translation,
+                  tafsirText: verse.tafsir,
+                  wordTimings: timings,
+                  overrideLineIndex: lineIndex,
+                  renderVerseText: true,
+                  renderTafsirAndTranslation: !separateTafsir,
+                );
 
             if (overlayCrop == null) {
-              throw Exception(isEn
-                  ? 'Failed to render text for verse ${verse.verseNumber}'
-                  : 'فشل في رسم نصوص الآية ${verse.verseNumber}');
+              throw Exception(
+                isEn
+                    ? 'Failed to render text for verse ${verse.verseNumber}'
+                    : 'فشل في رسم نصوص الآية ${verse.verseNumber}',
+              );
             }
 
             unit['cropY'] = overlayCrop.cropY;
@@ -429,17 +481,22 @@ class VideoExportService implements IVideoExportService {
             overlayPaths[u] = overlayFile.path.replaceAll(r'\', '/');
 
             completedOverlayUnits++;
-            final overlayProgress = 0.05 + (completedOverlayUnits / totalUnits) * 0.15;
-            controller.add(VideoRenderProgress(
-              phase: VideoRenderPhase.generatingOverlays,
-              step: isLineByLine ? VideoProgressStep.renderingLine : VideoProgressStep.renderingVerse,
-              progress: overlayProgress.clamp(0.05, 0.20),
-              ayahNumber: verse.verseNumber,
-              currentAyahIndex: verseIdx,
-              totalAyahsCount: verses.length,
-              currentLine: isLineByLine ? (unit['currentLine'] as int) : 1,
-              totalLines: isLineByLine ? (unit['lineCount'] as int) : 1,
-            ));
+            final overlayProgress =
+                0.05 + (completedOverlayUnits / totalUnits) * 0.15;
+            controller.add(
+              VideoRenderProgress(
+                phase: VideoRenderPhase.generatingOverlays,
+                step: isLineByLine
+                    ? VideoProgressStep.renderingLine
+                    : VideoProgressStep.renderingVerse,
+                progress: overlayProgress.clamp(0.05, 0.20),
+                ayahNumber: verse.verseNumber,
+                currentAyahIndex: verseIdx,
+                totalAyahsCount: verses.length,
+                currentLine: isLineByLine ? (unit['currentLine'] as int) : 1,
+                totalLines: isLineByLine ? (unit['lineCount'] as int) : 1,
+              ),
+            );
           }
         }
 
@@ -450,21 +507,32 @@ class VideoExportService implements IVideoExportService {
         await Future.wait(workers);
 
         if (_isCancelled) {
-          controller.add(const VideoRenderProgress(phase: VideoRenderPhase.cancelled, step: VideoProgressStep.cancelled));
+          controller.add(
+            const VideoRenderProgress(
+              phase: VideoRenderPhase.cancelled,
+              step: VideoProgressStep.cancelled,
+            ),
+          );
           await controller.close();
           return;
         }
 
         // Generate per-Ayah Tafsir & Translation overlays in lineByLine mode so they remain steady
         // across line transitions and only crossfade at Ayah boundaries.
-        final bool separateTafsir = isLineByLine && (config.showTafsir || config.showEnglishTranslation);
+        final bool separateTafsir =
+            isLineByLine &&
+            (config.showTafsir || config.showEnglishTranslation);
         final tafsirOverlayConfigs = <Map<String, dynamic>>[];
         if (separateTafsir) {
           for (int v = 0; v < verses.length; v++) {
             if (_isCancelled) break;
             final vModel = verses[v];
-            final hasTafsir = config.showTafsir && (vModel.tafsir != null && vModel.tafsir!.isNotEmpty);
-            final hasTrans = config.showEnglishTranslation && (vModel.translation != null && vModel.translation!.isNotEmpty);
+            final hasTafsir =
+                config.showTafsir &&
+                (vModel.tafsir != null && vModel.tafsir!.isNotEmpty);
+            final hasTrans =
+                config.showEnglishTranslation &&
+                (vModel.translation != null && vModel.translation!.isNotEmpty);
             if (!hasTafsir && !hasTrans) continue;
 
             final vTiming = timingResults[v];
@@ -504,11 +572,14 @@ class VideoExportService implements IVideoExportService {
         for (int i = 0; i < resolvedAudioPaths.length; i++) {
           final p = resolvedAudioPaths[i];
           if (p.isNotEmpty && await File(p).exists()) {
-            final hasSpecialChars = p.codeUnits.any((c) => c > 127) ||
+            final hasSpecialChars =
+                p.codeUnits.any((c) => c > 127) ||
                 p.contains(' ') ||
                 p.contains("'");
             if (hasSpecialChars) {
-              final ext = p.contains('.') ? p.substring(p.lastIndexOf('.')) : '.mp3';
+              final ext = p.contains('.')
+                  ? p.substring(p.lastIndexOf('.'))
+                  : '.mp3';
               final safeAudioFile = File('${sessionDir.path}/audio_$i$ext');
               try {
                 await File(p).copy(safeAudioFile.path);
@@ -525,27 +596,68 @@ class VideoExportService implements IVideoExportService {
         final filterChains = <String>[];
         final ffmpegArgs = <String>[
           '-y',
-          '-threads', '0',
-          '-filter_complex_threads', '0',
+          '-threads',
+          '0',
+          '-filter_complex_threads',
+          '0',
         ];
         final totalDurationStr = totalDurationSec.toStringAsFixed(3);
 
         if (isCustomVideo) {
           ffmpegArgs.addAll(['-stream_loop', '-1', '-i', bgVideoPath]);
-          ffmpegArgs.addAll(['-loop', '1', '-t', totalDurationStr, '-framerate', '30', '-i', baseFramePath]);
+          ffmpegArgs.addAll([
+            '-loop',
+            '1',
+            '-t',
+            totalDurationStr,
+            '-framerate',
+            '30',
+            '-i',
+            baseFramePath,
+          ]);
 
           for (int v = 0; v < effectiveBadgeCount; v++) {
-            ffmpegArgs.addAll(['-loop', '1', '-t', totalDurationStr, '-framerate', '30', '-i', badgeOverlayPaths[v]]);
+            ffmpegArgs.addAll([
+              '-loop',
+              '1',
+              '-t',
+              totalDurationStr,
+              '-framerate',
+              '30',
+              '-i',
+              badgeOverlayPaths[v],
+            ]);
           }
 
           for (int t = 0; t < effectiveTafsirCount; t++) {
-            final durSec = (tafsirOverlayConfigs[t]['durSec'] as double).toStringAsFixed(3);
-            ffmpegArgs.addAll(['-loop', '1', '-t', durSec, '-framerate', '30', '-i', tafsirOverlayConfigs[t]['path'] as String]);
+            final durSec = (tafsirOverlayConfigs[t]['durSec'] as double)
+                .toStringAsFixed(3);
+            ffmpegArgs.addAll([
+              '-loop',
+              '1',
+              '-t',
+              durSec,
+              '-framerate',
+              '30',
+              '-i',
+              tafsirOverlayConfigs[t]['path'] as String,
+            ]);
           }
 
           for (int u = 0; u < totalUnits; u++) {
-            final durSec = (unitConfigs[u]['durSec'] as double).toStringAsFixed(3);
-            ffmpegArgs.addAll(['-loop', '1', '-t', durSec, '-framerate', '30', '-i', overlayPaths[u]]);
+            final durSec = (unitConfigs[u]['durSec'] as double).toStringAsFixed(
+              3,
+            );
+            ffmpegArgs.addAll([
+              '-loop',
+              '1',
+              '-t',
+              durSec,
+              '-framerate',
+              '30',
+              '-i',
+              overlayPaths[u],
+            ]);
           }
 
           final dimming = config.backgroundDimming.clamp(0.0, 0.95);
@@ -553,7 +665,9 @@ class VideoExportService implements IVideoExportService {
           final dimmingFilter = dimming > 0.001
               ? ',colorchannelmixer=rr=$rgbMult:gg=$rgbMult:bb=$rgbMult'
               : '';
-          filterChains.add('[0:v]setpts=PTS-STARTPTS,scale=$targetW:$targetH:force_original_aspect_ratio=increase:flags=lanczos,crop=$targetW:$targetH,setsar=1,format=rgba$dimmingFilter[bg]');
+          filterChains.add(
+            '[0:v]setpts=PTS-STARTPTS,scale=$targetW:$targetH:force_original_aspect_ratio=increase:flags=lanczos,crop=$targetW:$targetH,setsar=1,format=rgba$dimmingFilter[bg]',
+          );
           filterChains.add('[bg][1:v]overlay=0:0:format=auto[canvas0]');
           var currentCanvas = 'canvas0';
 
@@ -563,7 +677,9 @@ class VideoExportService implements IVideoExportService {
             final enableExpr = (v == effectiveBadgeCount - 1)
                 ? 'gte(t,${vStart.toStringAsFixed(3)})'
                 : 'gte(t,${vStart.toStringAsFixed(3)})*lt(t,${(vStart + verseDurs[v]).toStringAsFixed(3)})';
-            filterChains.add('[$currentCanvas][${v + 2}:v]overlay=0:0:format=auto:enable=\'$enableExpr\'[$nextBadgeCanvas]');
+            filterChains.add(
+              '[$currentCanvas][${v + 2}:v]overlay=0:0:format=auto:enable=\'$enableExpr\'[$nextBadgeCanvas]',
+            );
             currentCanvas = nextBadgeCanvas;
           }
 
@@ -572,14 +688,21 @@ class VideoExportService implements IVideoExportService {
             final segStart = tafsirOverlayConfigs[t]['startSec'] as double;
             final segEnd = segStart + durSec;
             const fadeDur = 0.30;
-            final safeFade = min(fadeDur, durSec * 0.20).clamp(0.01, max(0.01, durSec));
+            final safeFade = min(
+              fadeDur,
+              durSec * 0.20,
+            ).clamp(0.01, max(0.01, durSec));
             final fadeOutStart = max(0.0, durSec - safeFade);
             final nextTafsirCanvas = 'canvas_tf${t + 1}';
             final cropY = tafsirOverlayConfigs[t]['cropY'] as int? ?? 0;
             final inputIdx = 2 + effectiveBadgeCount + t;
 
-            filterChains.add('[$inputIdx:v]fade=t=in:st=0:d=${safeFade.toStringAsFixed(2)}:alpha=1,fade=t=out:st=${fadeOutStart.toStringAsFixed(2)}:d=${safeFade.toStringAsFixed(2)}:alpha=1,setpts=PTS-STARTPTS+${segStart.toStringAsFixed(3)}/TB[ov_tf$t]');
-            filterChains.add('[$currentCanvas][ov_tf$t]overlay=0:$cropY:format=auto:enable=\'between(t,${segStart.toStringAsFixed(3)},${segEnd.toStringAsFixed(3)})\'[$nextTafsirCanvas]');
+            filterChains.add(
+              '[$inputIdx:v]fade=t=in:st=0:d=${safeFade.toStringAsFixed(2)}:alpha=1,fade=t=out:st=${fadeOutStart.toStringAsFixed(2)}:d=${safeFade.toStringAsFixed(2)}:alpha=1,setpts=PTS-STARTPTS+${segStart.toStringAsFixed(3)}/TB[ov_tf$t]',
+            );
+            filterChains.add(
+              '[$currentCanvas][ov_tf$t]overlay=0:$cropY:format=auto:enable=\'between(t,${segStart.toStringAsFixed(3)},${segEnd.toStringAsFixed(3)})\'[$nextTafsirCanvas]',
+            );
             currentCanvas = nextTafsirCanvas;
           }
 
@@ -591,31 +714,77 @@ class VideoExportService implements IVideoExportService {
             cumStart += durSec;
 
             const fadeDur = 0.30;
-            final safeFade = min(fadeDur, durSec * 0.20).clamp(0.01, max(0.01, durSec));
+            final safeFade = min(
+              fadeDur,
+              durSec * 0.20,
+            ).clamp(0.01, max(0.01, durSec));
             final fadeOutStart = max(0.0, durSec - safeFade);
             final nextCanvas = (u == totalUnits - 1) ? 'v' : 'canvas_t${u + 1}';
             final cropY = unitConfigs[u]['cropY'] as int? ?? 0;
             final inputIdx = 2 + effectiveBadgeCount + effectiveTafsirCount + u;
 
-            filterChains.add('[$inputIdx:v]fade=t=in:st=0:d=${safeFade.toStringAsFixed(2)}:alpha=1,fade=t=out:st=${fadeOutStart.toStringAsFixed(2)}:d=${safeFade.toStringAsFixed(2)}:alpha=1,setpts=PTS-STARTPTS+${segStart.toStringAsFixed(3)}/TB[ov$u]');
-            filterChains.add('[$currentCanvas][ov$u]overlay=0:$cropY:format=auto:enable=\'between(t,${segStart.toStringAsFixed(3)},${segEnd.toStringAsFixed(3)})\'[$nextCanvas]');
+            filterChains.add(
+              '[$inputIdx:v]fade=t=in:st=0:d=${safeFade.toStringAsFixed(2)}:alpha=1,fade=t=out:st=${fadeOutStart.toStringAsFixed(2)}:d=${safeFade.toStringAsFixed(2)}:alpha=1,setpts=PTS-STARTPTS+${segStart.toStringAsFixed(3)}/TB[ov$u]',
+            );
+            filterChains.add(
+              '[$currentCanvas][ov$u]overlay=0:$cropY:format=auto:enable=\'between(t,${segStart.toStringAsFixed(3)},${segEnd.toStringAsFixed(3)})\'[$nextCanvas]',
+            );
             currentCanvas = nextCanvas;
           }
         } else {
-          ffmpegArgs.addAll(['-loop', '1', '-t', totalDurationStr, '-framerate', '30', '-i', baseFramePath]);
+          ffmpegArgs.addAll([
+            '-loop',
+            '1',
+            '-t',
+            totalDurationStr,
+            '-framerate',
+            '30',
+            '-i',
+            baseFramePath,
+          ]);
 
           for (int v = 0; v < effectiveBadgeCount; v++) {
-            ffmpegArgs.addAll(['-loop', '1', '-t', totalDurationStr, '-framerate', '30', '-i', badgeOverlayPaths[v]]);
+            ffmpegArgs.addAll([
+              '-loop',
+              '1',
+              '-t',
+              totalDurationStr,
+              '-framerate',
+              '30',
+              '-i',
+              badgeOverlayPaths[v],
+            ]);
           }
 
           for (int t = 0; t < effectiveTafsirCount; t++) {
-            final durSec = (tafsirOverlayConfigs[t]['durSec'] as double).toStringAsFixed(3);
-            ffmpegArgs.addAll(['-loop', '1', '-t', durSec, '-framerate', '30', '-i', tafsirOverlayConfigs[t]['path'] as String]);
+            final durSec = (tafsirOverlayConfigs[t]['durSec'] as double)
+                .toStringAsFixed(3);
+            ffmpegArgs.addAll([
+              '-loop',
+              '1',
+              '-t',
+              durSec,
+              '-framerate',
+              '30',
+              '-i',
+              tafsirOverlayConfigs[t]['path'] as String,
+            ]);
           }
 
           for (int u = 0; u < totalUnits; u++) {
-            final durSec = (unitConfigs[u]['durSec'] as double).toStringAsFixed(3);
-            ffmpegArgs.addAll(['-loop', '1', '-t', durSec, '-framerate', '30', '-i', overlayPaths[u]]);
+            final durSec = (unitConfigs[u]['durSec'] as double).toStringAsFixed(
+              3,
+            );
+            ffmpegArgs.addAll([
+              '-loop',
+              '1',
+              '-t',
+              durSec,
+              '-framerate',
+              '30',
+              '-i',
+              overlayPaths[u],
+            ]);
           }
 
           var currentCanvas = '0:v';
@@ -626,7 +795,9 @@ class VideoExportService implements IVideoExportService {
             final enableExpr = (v == effectiveBadgeCount - 1)
                 ? 'gte(t,${vStart.toStringAsFixed(3)})'
                 : 'gte(t,${vStart.toStringAsFixed(3)})*lt(t,${(vStart + verseDurs[v]).toStringAsFixed(3)})';
-            filterChains.add('[$currentCanvas][${v + 1}:v]overlay=0:0:format=auto:enable=\'$enableExpr\'[$nextBadgeCanvas]');
+            filterChains.add(
+              '[$currentCanvas][${v + 1}:v]overlay=0:0:format=auto:enable=\'$enableExpr\'[$nextBadgeCanvas]',
+            );
             currentCanvas = nextBadgeCanvas;
           }
 
@@ -635,14 +806,21 @@ class VideoExportService implements IVideoExportService {
             final segStart = tafsirOverlayConfigs[t]['startSec'] as double;
             final segEnd = segStart + durSec;
             const fadeDur = 0.30;
-            final safeFade = min(fadeDur, durSec * 0.20).clamp(0.01, max(0.01, durSec));
+            final safeFade = min(
+              fadeDur,
+              durSec * 0.20,
+            ).clamp(0.01, max(0.01, durSec));
             final fadeOutStart = max(0.0, durSec - safeFade);
             final nextTafsirCanvas = 'canvas_tf${t + 1}';
             final cropY = tafsirOverlayConfigs[t]['cropY'] as int? ?? 0;
             final inputIdx = 1 + effectiveBadgeCount + t;
 
-            filterChains.add('[$inputIdx:v]fade=t=in:st=0:d=${safeFade.toStringAsFixed(2)}:alpha=1,fade=t=out:st=${fadeOutStart.toStringAsFixed(2)}:d=${safeFade.toStringAsFixed(2)}:alpha=1,setpts=PTS-STARTPTS+${segStart.toStringAsFixed(3)}/TB[ov_tf$t]');
-            filterChains.add('[$currentCanvas][ov_tf$t]overlay=0:$cropY:enable=\'between(t,${segStart.toStringAsFixed(3)},${segEnd.toStringAsFixed(3)})\'[$nextTafsirCanvas]');
+            filterChains.add(
+              '[$inputIdx:v]fade=t=in:st=0:d=${safeFade.toStringAsFixed(2)}:alpha=1,fade=t=out:st=${fadeOutStart.toStringAsFixed(2)}:d=${safeFade.toStringAsFixed(2)}:alpha=1,setpts=PTS-STARTPTS+${segStart.toStringAsFixed(3)}/TB[ov_tf$t]',
+            );
+            filterChains.add(
+              '[$currentCanvas][ov_tf$t]overlay=0:$cropY:enable=\'between(t,${segStart.toStringAsFixed(3)},${segEnd.toStringAsFixed(3)})\'[$nextTafsirCanvas]',
+            );
             currentCanvas = nextTafsirCanvas;
           }
 
@@ -654,14 +832,21 @@ class VideoExportService implements IVideoExportService {
             cumStart += durSec;
 
             const fadeDur = 0.30;
-            final safeFade = min(fadeDur, durSec * 0.20).clamp(0.01, max(0.01, durSec));
+            final safeFade = min(
+              fadeDur,
+              durSec * 0.20,
+            ).clamp(0.01, max(0.01, durSec));
             final fadeOutStart = max(0.0, durSec - safeFade);
             final nextCanvas = (u == totalUnits - 1) ? 'v' : 'canvas_t${u + 1}';
             final cropY = unitConfigs[u]['cropY'] as int? ?? 0;
             final inputIdx = 1 + effectiveBadgeCount + effectiveTafsirCount + u;
 
-            filterChains.add('[$inputIdx:v]fade=t=in:st=0:d=${safeFade.toStringAsFixed(2)}:alpha=1,fade=t=out:st=${fadeOutStart.toStringAsFixed(2)}:d=${safeFade.toStringAsFixed(2)}:alpha=1,setpts=PTS-STARTPTS+${segStart.toStringAsFixed(3)}/TB[ov$u]');
-            filterChains.add('[$currentCanvas][ov$u]overlay=0:$cropY:enable=\'between(t,${segStart.toStringAsFixed(3)},${segEnd.toStringAsFixed(3)})\'[$nextCanvas]');
+            filterChains.add(
+              '[$inputIdx:v]fade=t=in:st=0:d=${safeFade.toStringAsFixed(2)}:alpha=1,fade=t=out:st=${fadeOutStart.toStringAsFixed(2)}:d=${safeFade.toStringAsFixed(2)}:alpha=1,setpts=PTS-STARTPTS+${segStart.toStringAsFixed(3)}/TB[ov$u]',
+            );
+            filterChains.add(
+              '[$currentCanvas][ov$u]overlay=0:$cropY:enable=\'between(t,${segStart.toStringAsFixed(3)},${segEnd.toStringAsFixed(3)})\'[$nextCanvas]',
+            );
             currentCanvas = nextCanvas;
           }
         }
@@ -675,14 +860,23 @@ class VideoExportService implements IVideoExportService {
           if (validAudioFiles.length == 1) {
             ffmpegArgs.addAll(['-i', validAudioFiles.first]);
           } else {
-            final audioConcatFile = File('${sessionDir.path}/audio_segments.txt');
+            final audioConcatFile = File(
+              '${sessionDir.path}/audio_segments.txt',
+            );
             final audioBuffer = StringBuffer();
             for (final p in validAudioFiles) {
               audioBuffer.writeln("file '$p'");
             }
             await audioConcatFile.writeAsString(audioBuffer.toString());
             final audioConcatInput = audioConcatFile.path.replaceAll(r'\', '/');
-            ffmpegArgs.addAll(['-f', 'concat', '-safe', '0', '-i', audioConcatInput]);
+            ffmpegArgs.addAll([
+              '-f',
+              'concat',
+              '-safe',
+              '0',
+              '-i',
+              audioConcatInput,
+            ]);
           }
         }
 
@@ -712,26 +906,41 @@ class VideoExportService implements IVideoExportService {
         }
 
         ffmpegArgs.addAll([
-          '-t', totalDurationStr,
-          '-c:v', 'libx264',
-          '-preset', 'veryfast',
-          '-profile:v', 'high',
-          '-level', '4.1',
+          '-t',
+          totalDurationStr,
+          '-c:v',
+          'libx264',
+          '-preset',
+          'veryfast',
+          '-profile:v',
+          'high',
+          '-level',
+          '4.1',
         ]);
         if (!isCustomVideo) {
           ffmpegArgs.addAll(['-tune', 'stillimage']);
         }
         ffmpegArgs.addAll([
-          '-crf', config.videoQuality.crf.toString(),
-          '-pix_fmt', 'yuv420p',
-          '-color_primaries', 'bt709',
-          '-color_trc', 'bt709',
-          '-colorspace', 'bt709',
-          '-color_range', 'tv',
-          '-x264-params', 'colorprim=bt709:transfer=bt709:colormatrix=bt709',
-          '-r', '30',
-          '-threads', '0',
-          '-movflags', '+faststart',
+          '-crf',
+          config.videoQuality.crf.toString(),
+          '-pix_fmt',
+          'yuv420p',
+          '-color_primaries',
+          'bt709',
+          '-color_trc',
+          'bt709',
+          '-colorspace',
+          'bt709',
+          '-color_range',
+          'tv',
+          '-x264-params',
+          'colorprim=bt709:transfer=bt709:colormatrix=bt709',
+          '-r',
+          '30',
+          '-threads',
+          '0',
+          '-movflags',
+          '+faststart',
           renderOutputPath,
         ]);
 
@@ -740,17 +949,19 @@ class VideoExportService implements IVideoExportService {
         double maxMonotonicRenderedSec = 0.0;
         double maxMonotonicProgress = 0.20;
 
-        controller.add(VideoRenderProgress(
-          phase: VideoRenderPhase.encodingVideo,
-          step: VideoProgressStep.serverEncoding,
-          progress: 0.20,
-          ayahNumber: verses.first.verseNumber,
-          currentAyahIndex: 1,
-          totalAyahsCount: verses.length,
-          renderedSeconds: 0.0,
-          totalSeconds: totalDurationSec,
-          speed: null,
-        ));
+        controller.add(
+          VideoRenderProgress(
+            phase: VideoRenderPhase.encodingVideo,
+            step: VideoProgressStep.serverEncoding,
+            progress: 0.20,
+            ayahNumber: verses.first.verseNumber,
+            currentAyahIndex: 1,
+            totalAyahsCount: verses.length,
+            renderedSeconds: 0.0,
+            totalSeconds: totalDurationSec,
+            speed: null,
+          ),
+        );
 
         await FFmpegKit.executeWithArgumentsAsync(
           ffmpegArgs,
@@ -763,14 +974,25 @@ class VideoExportService implements IVideoExportService {
           (statistics) {
             if (_isCancelled) return;
             final currentRenderedMs = max(0, statistics.getTime());
-            final currentRenderedSec = min(currentRenderedMs / 1000.0, totalDurationSec);
-            maxMonotonicRenderedSec = max(maxMonotonicRenderedSec, currentRenderedSec);
+            final currentRenderedSec = min(
+              currentRenderedMs / 1000.0,
+              totalDurationSec,
+            );
+            maxMonotonicRenderedSec = max(
+              maxMonotonicRenderedSec,
+              currentRenderedSec,
+            );
 
-            final ffmpegPercent = (maxMonotonicRenderedSec / totalDurationSec).clamp(0.0, 1.0);
+            final ffmpegPercent = (maxMonotonicRenderedSec / totalDurationSec)
+                .clamp(0.0, 1.0);
             final calculatedProgress = 0.20 + (ffmpegPercent * 0.79);
-            maxMonotonicProgress = max(maxMonotonicProgress, calculatedProgress.clamp(0.20, 0.99));
+            maxMonotonicProgress = max(
+              maxMonotonicProgress,
+              calculatedProgress.clamp(0.20, 0.99),
+            );
 
-            final elapsedRealSec = encodingStopwatch.elapsedMilliseconds / 1000.0;
+            final elapsedRealSec =
+                encodingStopwatch.elapsedMilliseconds / 1000.0;
             final double? realMeasuredSpeed;
             if (elapsedRealSec >= 1.0 && maxMonotonicRenderedSec > 0.1) {
               realMeasuredSpeed = maxMonotonicRenderedSec / elapsedRealSec;
@@ -778,17 +1000,19 @@ class VideoExportService implements IVideoExportService {
               realMeasuredSpeed = null;
             }
 
-            controller.add(VideoRenderProgress(
-              phase: VideoRenderPhase.encodingVideo,
-              step: VideoProgressStep.serverEncoding,
-              progress: maxMonotonicProgress,
-              ayahNumber: verses.first.verseNumber,
-              currentAyahIndex: 1,
-              totalAyahsCount: verses.length,
-              renderedSeconds: maxMonotonicRenderedSec,
-              totalSeconds: totalDurationSec,
-              speed: realMeasuredSpeed,
-            ));
+            controller.add(
+              VideoRenderProgress(
+                phase: VideoRenderPhase.encodingVideo,
+                step: VideoProgressStep.serverEncoding,
+                progress: maxMonotonicProgress,
+                ayahNumber: verses.first.verseNumber,
+                currentAyahIndex: 1,
+                totalAyahsCount: verses.length,
+                renderedSeconds: maxMonotonicRenderedSec,
+                totalSeconds: totalDurationSec,
+                speed: realMeasuredSpeed,
+              ),
+            );
           },
         );
 
@@ -804,35 +1028,47 @@ class VideoExportService implements IVideoExportService {
           throw Exception('تعذر رندر مقطع الفيديو: $logs');
         }
 
-        if (!renderOutputFile.existsSync() || renderOutputFile.lengthSync() < 1024) {
-          throw Exception(isEn ? 'Final video file not found' : 'تعذر العثور على ملف الفيديو النهائي');
+        if (!renderOutputFile.existsSync() ||
+            renderOutputFile.lengthSync() < 1024) {
+          throw Exception(
+            isEn
+                ? 'Final video file not found'
+                : 'تعذر العثور على ملف الفيديو النهائي',
+          );
         }
 
         final surahName = QuranMetadata.getSurahName(config.surahNumber);
         final finalOutputMp4File = File(
-            '${tempDir.path}/Tabattal_${surahName}_${config.startAyah}-${config.endAyah}_$timestamp.mp4');
+          '${tempDir.path}/Tabattal_${surahName}_${config.startAyah}-${config.endAyah}_$timestamp.mp4',
+        );
         await renderOutputFile.copy(finalOutputMp4File.path);
 
-        controller.add(VideoRenderProgress(
-          phase: VideoRenderPhase.completed,
-          progress: 1.0,
-          statusMessage: isEn ? 'Video created successfully!' : 'تم إنشاء مقطع الفيديو بنجاح!',
-          outputPath: finalOutputMp4File.path,
-        ));
+        controller.add(
+          VideoRenderProgress(
+            phase: VideoRenderPhase.completed,
+            progress: 1.0,
+            statusMessage: isEn
+                ? 'Video created successfully!'
+                : 'تم إنشاء مقطع الفيديو بنجاح!',
+            outputPath: finalOutputMp4File.path,
+          ),
+        );
       } catch (e) {
         if (_isCancelled) {
           return;
         }
-        controller.add(VideoRenderProgress(
-          phase: VideoRenderPhase.failed,
-          progress: 0.0,
-          statusMessage: config.isIndonesian
-              ? 'Terjadi kesalahan saat mengekspor video'
-              : (config.isEnglish
-                  ? 'An error occurred while exporting video'
-                  : 'حدث خطأ أثناء تصدير الفيديو'),
-          errorMessage: e.toString().replaceAll('Exception:', '').trim(),
-        ));
+        controller.add(
+          VideoRenderProgress(
+            phase: VideoRenderPhase.failed,
+            progress: 0.0,
+            statusMessage: config.isIndonesian
+                ? 'Terjadi kesalahan saat mengekspor video'
+                : (config.isEnglish
+                      ? 'An error occurred while exporting video'
+                      : 'حدث خطأ أثناء تصدير الفيديو'),
+            errorMessage: e.toString().replaceAll('Exception:', '').trim(),
+          ),
+        );
       } finally {
         await controller.close();
       }
@@ -856,7 +1092,8 @@ class VideoExportService implements IVideoExportService {
       return false;
     }
 
-    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    if (!kIsWeb &&
+        (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       try {
         final cleanSuggestedName = suggestedName.endsWith('.mp4')
             ? suggestedName
@@ -896,7 +1133,9 @@ class VideoExportService implements IVideoExportService {
           await Gal.putVideo(filePath, album: album);
           return true;
         } catch (albumError) {
-          debugPrint('Gal with album error: $albumError, retrying without album');
+          debugPrint(
+            'Gal with album error: $albumError, retrying without album',
+          );
           await Gal.putVideo(filePath);
           return true;
         }

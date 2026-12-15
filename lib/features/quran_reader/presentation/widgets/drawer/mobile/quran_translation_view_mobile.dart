@@ -1,31 +1,30 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../../../l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../../../../core/constants/quran_constants.dart';
+import '../../../../../../core/constants/quran_metadata.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../../../../core/theme/app_text_styles.dart';
 import '../../../../../../core/utils/arabic_text_utils.dart';
-import '../../../../domain/repositories/quran_repository.dart';
-import '../../../../data/datasources/quran_local_data_source.dart';
+import '../../../../../../l10n/app_localizations.dart';
 import '../../../../../quran_audio/presentation/bloc/audio_bloc.dart';
 import '../../../../../quran_audio/presentation/bloc/audio_event.dart';
 import '../../../../../quran_audio/presentation/bloc/audio_state.dart';
-import '../../../../../../core/constants/quran_constants.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../../../../../core/constants/quran_metadata.dart';
 import '../../../../../quran_audio/presentation/widgets/shared/audio_settings_sheet.dart';
-import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import '../../../../data/datasources/quran_local_data_source.dart';
+import '../../../../domain/repositories/quran_repository.dart';
 
 class QuranTranslationViewMobile extends StatefulWidget {
   final int pageNumber;
-  const QuranTranslationViewMobile({
-    super.key,
-    required this.pageNumber,
-  });
+  const QuranTranslationViewMobile({super.key, required this.pageNumber});
 
   @override
-  State<QuranTranslationViewMobile> createState() => _QuranTranslationViewMobileState();
+  State<QuranTranslationViewMobile> createState() =>
+      _QuranTranslationViewMobileState();
 }
 
 class VerseTranslationDataMobile {
@@ -47,7 +46,8 @@ class VerseTranslationDataMobile {
   }) : verseId = surah * 1000 + ayah;
 }
 
-class _QuranTranslationViewMobileState extends State<QuranTranslationViewMobile> {
+class _QuranTranslationViewMobileState
+    extends State<QuranTranslationViewMobile> {
   late final QuranRepository _repository;
   late final QuranLocalDataSource _localDS;
   bool _isLoadingInitial = true;
@@ -85,8 +85,9 @@ class _QuranTranslationViewMobileState extends State<QuranTranslationViewMobile>
 
   Future<void> _loadInitialTranslation(String lang) async {
     final prefs = await SharedPreferences.getInstance();
-    final saved =
-        prefs.getInt('${QuranConstants.preferredTranslationIdKey}_$lang');
+    final saved = prefs.getInt(
+      '${QuranConstants.preferredTranslationIdKey}_$lang',
+    );
     _translationResourceId =
         saved ?? QuranConstants.defaultTranslationIdForLocale(lang);
     if (mounted) {
@@ -276,8 +277,7 @@ class _QuranTranslationViewMobileState extends State<QuranTranslationViewMobile>
     final currentId =
         _translationResourceId ?? QuranConstants.defaultTranslationId;
     final isEn = currentId == QuranConstants.defaultTranslationId;
-    final isId =
-        currentId == QuranConstants.indonesianKemenagTranslationId;
+    final isId = currentId == QuranConstants.indonesianKemenagTranslationId;
 
     return Padding(
       padding: EdgeInsetsDirectional.only(end: 14.w),
@@ -395,9 +395,7 @@ class _QuranTranslationViewMobileState extends State<QuranTranslationViewMobile>
                 fontSize: 22.sp,
               ),
             ),
-            actions: [
-              _buildLanguageSwitcher(),
-            ],
+            actions: [_buildLanguageSwitcher()],
             leading: IconButton(
               icon: Icon(
                 Icons.arrow_back_rounded,
@@ -442,15 +440,16 @@ class _QuranTranslationViewMobileState extends State<QuranTranslationViewMobile>
                   ),
                 )
               : ScrollablePositionedList.separated(
-                  key: ValueKey('translation_list_${_translationResourceId}_$_currentSurahId'),
+                  key: ValueKey(
+                    'translation_list_${_translationResourceId}_$_currentSurahId',
+                  ),
                   itemScrollController: _itemScrollController,
                   itemPositionsListener: _itemPositionsListener,
                   initialScrollIndex: _initialScrollIndex,
                   initialAlignment: 0.01,
                   padding: EdgeInsets.all(16.r),
                   itemCount: _list.length + 1,
-                  separatorBuilder: (context, index) =>
-                      SizedBox(height: 20.h),
+                  separatorBuilder: (context, index) => SizedBox(height: 20.h),
                   itemBuilder: (context, index) {
                     if (index == _list.length) {
                       return _isLoadingMore
@@ -530,15 +529,16 @@ class _QuranTranslationViewMobileState extends State<QuranTranslationViewMobile>
                                         color: AppColors.accentGold.withValues(
                                           alpha: 0.12,
                                         ),
-                                        borderRadius: BorderRadius.circular(8.r),
+                                        borderRadius: BorderRadius.circular(
+                                          8.r,
+                                        ),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Text(
-                                            Localizations.localeOf(
-                                                      context,
-                                                    ).languageCode ==
+                                            Localizations.localeOf(context)
+                                                        .languageCode ==
                                                     'en'
                                                 ? QuranMetadata.getSurahNameEnglish(
                                                     item.surah,
@@ -554,9 +554,8 @@ class _QuranTranslationViewMobileState extends State<QuranTranslationViewMobile>
                                           ),
                                           SizedBox(width: 6.w),
                                           Text(
-                                            Localizations.localeOf(
-                                                      context,
-                                                    ).languageCode ==
+                                            Localizations.localeOf(context)
+                                                        .languageCode ==
                                                     'en'
                                                 ? '(${item.ayah})'
                                                 : '﴿${item.ayah.toArabicDigits}﴾',

@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/reciter_catalog.dart';
 import '../../../../../core/network/audio_download_manager.dart';
 import '../../../../../core/theme/app_colors.dart';
-import '../../../domain/entities/video_enums.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../domain/entities/video_enums.dart';
 import '../shared/video_all_reciters_modal.dart';
 
 class VideoReciterSelectorMobile extends StatefulWidget {
@@ -12,7 +13,8 @@ class VideoReciterSelectorMobile extends StatefulWidget {
   final String? selectedCategory;
   final VideoTextDisplayMode displayMode;
   final int? surahNumber;
-  final void Function(String name, String category, String path) onReciterSelected;
+  final void Function(String name, String category, String path)
+  onReciterSelected;
 
   const VideoReciterSelectorMobile({
     super.key,
@@ -24,13 +26,14 @@ class VideoReciterSelectorMobile extends StatefulWidget {
   });
 
   @override
-  State<VideoReciterSelectorMobile> createState() => _VideoReciterSelectorMobileState();
+  State<VideoReciterSelectorMobile> createState() =>
+      _VideoReciterSelectorMobileState();
 }
 
-class _VideoReciterSelectorMobileState extends State<VideoReciterSelectorMobile> {
+class _VideoReciterSelectorMobileState
+    extends State<VideoReciterSelectorMobile> {
   late String _activeCategory;
   Set<String> _downloadedMp3QuranPaths = const {};
-
 
   Map<String, List<Map<String, String>>> get _recitersByCategory =>
       ReciterCatalog.getVideoRecitersByCategory(
@@ -59,7 +62,8 @@ class _VideoReciterSelectorMobileState extends State<VideoReciterSelectorMobile>
 
   Future<void> _loadDownloadedReciters() async {
     if (widget.surahNumber == null) return;
-    final downloaded = await AudioDownloadManager().getDownloadedSurahReciterPaths(widget.surahNumber!);
+    final downloaded = await AudioDownloadManager()
+        .getDownloadedSurahReciterPaths(widget.surahNumber!);
     if (mounted) {
       setState(() {
         _downloadedMp3QuranPaths = downloaded;
@@ -91,14 +95,20 @@ class _VideoReciterSelectorMobileState extends State<VideoReciterSelectorMobile>
     final currentReciters = _recitersByCategory[_activeCategory] ?? [];
 
     // Fallback if current selected reciter is untimed / filtered out for this surah
-    final isSelectedAvailable = currentReciters.any((r) => r['name'] == widget.selectedReciter);
+    final isSelectedAvailable = currentReciters.any(
+      (r) => r['name'] == widget.selectedReciter,
+    );
     if (!isSelectedAvailable &&
         currentReciters.isNotEmpty &&
         _activeCategory == (widget.selectedCategory ?? _activeCategory)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           final fallback = currentReciters.first;
-          widget.onReciterSelected(fallback['name']!, _activeCategory, fallback['path']!);
+          widget.onReciterSelected(
+            fallback['name']!,
+            _activeCategory,
+            fallback['path']!,
+          );
         }
       });
     }
@@ -161,14 +171,23 @@ class _VideoReciterSelectorMobileState extends State<VideoReciterSelectorMobile>
                   final reciters = _recitersByCategory[cat] ?? [];
                   if (reciters.isEmpty) return;
 
-                  final matchingInCat = reciters.where((r) => r['name'] == widget.selectedReciter).firstOrNull;
+                  final matchingInCat = reciters
+                      .where((r) => r['name'] == widget.selectedReciter)
+                      .firstOrNull;
                   final selected = matchingInCat ?? reciters.first;
-                  widget.onReciterSelected(selected['name']!, cat, selected['path']!);
+                  widget.onReciterSelected(
+                    selected['name']!,
+                    cat,
+                    selected['path']!,
+                  );
                 },
                 borderRadius: BorderRadius.circular(16.r),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 14.w,
+                    vertical: 4.h,
+                  ),
                   decoration: BoxDecoration(
                     color: isCatSelected
                         ? AppColors.accentGold
@@ -186,8 +205,12 @@ class _VideoReciterSelectorMobileState extends State<VideoReciterSelectorMobile>
                       ReciterCatalog.localizeCategory(context, cat),
                       style: TextStyle(
                         fontSize: 11.5.sp,
-                        fontWeight: isCatSelected ? FontWeight.w600 : FontWeight.w500,
-                        color: isCatSelected ? Colors.white : AppColors.textPrimary,
+                        fontWeight: isCatSelected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        color: isCatSelected
+                            ? Colors.white
+                            : AppColors.textPrimary,
                       ),
                     ),
                   ),
@@ -209,8 +232,10 @@ class _VideoReciterSelectorMobileState extends State<VideoReciterSelectorMobile>
             itemBuilder: (context, index) {
               final reciter = currentReciters[index];
               final isSelected = reciter['name'] == widget.selectedReciter;
-              final reciterDisplayName =
-                  ReciterCatalog.localizeReciter(context, reciter['name']!);
+              final reciterDisplayName = ReciterCatalog.localizeReciter(
+                context,
+                reciter['name']!,
+              );
 
               return InkWell(
                 onTap: () {
@@ -223,7 +248,10 @@ class _VideoReciterSelectorMobileState extends State<VideoReciterSelectorMobile>
                 borderRadius: BorderRadius.circular(20.r),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 14.w,
+                    vertical: 6.h,
+                  ),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppColors.accentGold.withValues(alpha: 0.15)
@@ -242,15 +270,21 @@ class _VideoReciterSelectorMobileState extends State<VideoReciterSelectorMobile>
                       Icon(
                         Icons.record_voice_over_rounded,
                         size: 13.sp,
-                        color: isSelected ? AppColors.accentGold : AppColors.textPrimary.withValues(alpha: 0.6),
+                        color: isSelected
+                            ? AppColors.accentGold
+                            : AppColors.textPrimary.withValues(alpha: 0.6),
                       ),
                       SizedBox(width: 6.w),
                       Text(
                         reciterDisplayName,
                         style: TextStyle(
                           fontSize: 11.5.sp,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                          color: isSelected ? AppColors.accentGold : AppColors.textPrimary,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: isSelected
+                              ? AppColors.accentGold
+                              : AppColors.textPrimary,
                         ),
                       ),
                     ],
@@ -264,4 +298,3 @@ class _VideoReciterSelectorMobileState extends State<VideoReciterSelectorMobile>
     );
   }
 }
-

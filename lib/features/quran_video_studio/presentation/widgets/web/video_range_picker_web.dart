@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
@@ -75,8 +76,7 @@ class VideoRangePickerWeb extends StatelessWidget {
                       child: GridView.builder(
                         padding: EdgeInsets.symmetric(vertical: 8.0.h),
                         physics: const BouncingScrollPhysics(),
-                        gridDelegate:
-                            SliverGridDelegateWithFixedCrossAxisCount(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 5,
                           childAspectRatio: 1.3,
                           crossAxisSpacing: 10.w,
@@ -97,14 +97,16 @@ class VideoRangePickerWeb extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? AppColors.accentGold
-                                    : AppColors.accentGold
-                                        .withValues(alpha: 0.08),
+                                    : AppColors.accentGold.withValues(
+                                        alpha: 0.08,
+                                      ),
                                 borderRadius: BorderRadius.circular(12.0.r),
                                 border: Border.all(
                                   color: isSelected
                                       ? AppColors.accentGold
-                                      : AppColors.accentGold
-                                          .withValues(alpha: 0.25),
+                                      : AppColors.accentGold.withValues(
+                                          alpha: 0.25,
+                                        ),
                                   width: 1.w,
                                 ),
                               ),
@@ -166,8 +168,7 @@ class VideoRangePickerWeb extends StatelessWidget {
             ),
             SizedBox(width: 8.0.w),
             Container(
-              padding:
-                  EdgeInsets.symmetric(horizontal: 8.0.w, vertical: 3.0.h),
+              padding: EdgeInsets.symmetric(horizontal: 8.0.w, vertical: 3.0.h),
               decoration: BoxDecoration(
                 color: AppColors.accentGold.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8.0.r),

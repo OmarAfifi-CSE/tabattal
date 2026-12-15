@@ -1,31 +1,33 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../../../l10n/app_localizations.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../../../../core/constants/quran_metadata.dart';
+import '../../../../../../core/error/failures.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../../../../core/theme/app_text_styles.dart';
 import '../../../../../../core/utils/arabic_text_utils.dart';
-import '../../../../domain/repositories/quran_repository.dart';
-import '../../../../data/datasources/quran_local_data_source.dart';
+import '../../../../../../core/widgets/mixed_direction_text.dart';
+import '../../../../../../l10n/app_localizations.dart';
 import '../../../../../quran_audio/presentation/bloc/audio_bloc.dart';
 import '../../../../../quran_audio/presentation/bloc/audio_event.dart';
 import '../../../../../quran_audio/presentation/bloc/audio_state.dart';
-import '../../../../../../core/constants/quran_metadata.dart';
 import '../../../../../quran_audio/presentation/widgets/shared/audio_settings_sheet.dart';
-import '../../shared/tafsir_selector_menu.dart';
+import '../../../../data/datasources/quran_local_data_source.dart';
 import '../../../../domain/entities/download_state.dart';
-import '../../../../../../core/error/failures.dart';
-import '../../../../../../core/widgets/mixed_direction_text.dart';
+import '../../../../domain/repositories/quran_repository.dart';
+import '../../shared/tafsir_selector_menu.dart';
 
 class QuranFullTafsirViewMobile extends StatefulWidget {
   final int pageNumber;
   const QuranFullTafsirViewMobile({super.key, required this.pageNumber});
 
   @override
-  State<QuranFullTafsirViewMobile> createState() => _QuranFullTafsirViewMobileState();
+  State<QuranFullTafsirViewMobile> createState() =>
+      _QuranFullTafsirViewMobileState();
 }
 
 class VerseTafsirDataMobile {
@@ -72,8 +74,9 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
   final ItemPositionsListener _itemPositionsListener =
       ItemPositionsListener.create();
 
-  final Set<int> _downloadedTafsirs =
-      Set.from(TafsirOption.cachedDownloadedIds);
+  final Set<int> _downloadedTafsirs = Set.from(
+    TafsirOption.cachedDownloadedIds,
+  );
 
   late String _noTafsirText;
 
@@ -295,11 +298,12 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
             row['verse_key'] as String: _cleanHtml(row['text'] as String),
       };
 
-      final directAyahs = verses
-          .where((v) => tafsirMap.containsKey(v.verseKey))
-          .map((v) => v.ayah)
-          .toList()
-        ..sort();
+      final directAyahs =
+          verses
+              .where((v) => tafsirMap.containsKey(v.verseKey))
+              .map((v) => v.ayah)
+              .toList()
+            ..sort();
 
       final List<VerseTafsirDataMobile> newItems = [];
 
@@ -545,8 +549,9 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
                 options: TafsirOption.getLocalizedOptions(
                   context,
                   downloadedIds: _downloadedTafsirs,
-                  activeDownloadingId:
-                      _isDownloading ? _tafsirResourceId : null,
+                  activeDownloadingId: _isDownloading
+                      ? _tafsirResourceId
+                      : null,
                   activeDownloadProgress: _downloadProgress,
                 ),
                 onSelected: _changeTafsir,
@@ -631,47 +636,48 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
                                 ],
                               )
                             : (_downloadError != null
-                                ? Padding(
-                                    padding: EdgeInsets.all(24.r),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.error_outline,
-                                          size: 36.r,
-                                          color: Colors.red,
-                                        ),
-                                        SizedBox(height: 12.h),
-                                        Text(
-                                          _downloadError!,
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontSize: 14.sp,
+                                  ? Padding(
+                                      padding: EdgeInsets.all(24.r),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.error_outline,
+                                            size: 36.r,
                                             color: Colors.red,
                                           ),
-                                        ),
-                                        SizedBox(height: 16.h),
-                                        ElevatedButton(
-                                          onPressed: () =>
-                                              _startDownload(_tafsirResourceId),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor:
-                                                AppColors.accentGold,
-                                            foregroundColor: Colors.white,
+                                          SizedBox(height: 12.h),
+                                          Text(
+                                            _downloadError!,
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontSize: 14.sp,
+                                              color: Colors.red,
+                                            ),
                                           ),
-                                          child: Text(l10n.retry),
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                : Text(
-                                    l10n.noLocalData,
-                                    style: TextStyle(
-                                      fontSize: 16.sp,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  )),
+                                          SizedBox(height: 16.h),
+                                          ElevatedButton(
+                                            onPressed: () => _startDownload(
+                                              _tafsirResourceId,
+                                            ),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor:
+                                                  AppColors.accentGold,
+                                              foregroundColor: Colors.white,
+                                            ),
+                                            child: Text(l10n.retry),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  : Text(
+                                      l10n.noLocalData,
+                                      style: TextStyle(
+                                        fontSize: 16.sp,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    )),
                       )
                     : ScrollablePositionedList.separated(
                         itemScrollController: _itemScrollController,
@@ -730,213 +736,213 @@ class _QuranFullTafsirViewMobileState extends State<QuranFullTafsirViewMobile> {
                                   padding: EdgeInsets.all(16.r),
                                   decoration: BoxDecoration(
                                     color: isActive
-                                          ? AppColors.accentGold.withValues(
-                                              alpha: 0.08,
-                                            )
-                                          : AppColors.cardCream,
-                                      borderRadius: BorderRadius.circular(16.r),
-                                      border: Border.all(
-                                        color: isActive
-                                            ? AppColors.accentGold
-                                            : AppColors.borderLight,
-                                        width: isActive ? 2.w : 1.w,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppColors.textPrimary.withValues(
-                                            alpha: 0.04,
-                                          ),
-                                          blurRadius: 8.r,
-                                          offset: const Offset(0, 3),
-                                        ),
-                                      ],
+                                        ? AppColors.accentGold.withValues(
+                                            alpha: 0.08,
+                                          )
+                                        : AppColors.cardCream,
+                                    borderRadius: BorderRadius.circular(16.r),
+                                    border: Border.all(
+                                      color: isActive
+                                          ? AppColors.accentGold
+                                          : AppColors.borderLight,
+                                      width: isActive ? 2.w : 1.w,
                                     ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        // Header row: surah name, ayah number, play button
-                                        Row(
-                                          textDirection: TextDirection.rtl,
-                                          children: [
-                                            Container(
-                                              padding: EdgeInsets.symmetric(
-                                                horizontal: 10.w,
-                                                vertical: 4.h,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.accentGold
-                                                    .withValues(alpha: 0.12),
-                                                borderRadius:
-                                                    BorderRadius.circular(8.r),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Text(
-                                                    isAr
-                                                        ? QuranMetadata.getSurahNameWithTashkeel(
-                                                            item.surah,
-                                                          )
-                                                        : QuranMetadata.getSurahNameEnglish(
-                                                            item.surah,
-                                                          ),
-                                                    style: TextStyle(
-                                                      fontWeight: FontWeight.w600,
-                                                      color: AppColors.accentGold,
-                                                      fontSize: 16.sp,
-                                                    ),
-                                                  ),
-                                                  SizedBox(width: 6.w),
-                                                  Text(
-                                                    isAr
-                                                        ? '﴿${item.ayah.toArabicDigits}﴾'
-                                                        : '(${item.ayah})',
-                                                    style: TextStyle(
-                                                      fontWeight: FontWeight.w600,
-                                                      color: AppColors.accentGold,
-                                                      fontSize: 14.sp,
-                                                      fontFamily: 'Amiri',
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            const Spacer(),
-                                            GestureDetector(
-                                              onTap: () {
-                                                if (audioStatus == 1) {
-                                                  context.read<AudioBloc>().add(
-                                                    const PauseAudio(),
-                                                  );
-                                                } else if (audioStatus == 2) {
-                                                  context.read<AudioBloc>().add(
-                                                    const ResumeAudio(),
-                                                  );
-                                                } else {
-                                                  showAudioSettingsSheet(
-                                                    context,
-                                                    verseId: item.verseId,
-                                                  );
-                                                }
-                                              },
-                                              child: Icon(
-                                                audioStatus == 1
-                                                    ? Icons
-                                                          .pause_circle_filled_rounded
-                                                    : Icons
-                                                          .play_circle_fill_rounded,
-                                                color: AppColors.accentGold,
-                                                size: 32.r,
-                                              ),
-                                            ),
-                                          ],
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.textPrimary.withValues(
+                                          alpha: 0.04,
                                         ),
-                                        SizedBox(height: 14.h),
-                                        // Quranic text
-                                        Text.rich(
-                                          TextSpan(
-                                            children: [
-                                              TextSpan(
-                                                text:
-                                                    '${ArabicTextUtils.removeExtendedUthmaniChars(item.textUthmani)} ',
-                                                style: AppTextStyles.quranText
-                                                    .copyWith(
-                                                      fontSize: 23.sp,
-                                                      height: 1.9,
-                                                      color:
-                                                          AppColors.textPrimary,
-                                                    ),
-                                              ),
-                                              TextSpan(
-                                                text:
-                                                    '﴿${item.ayah.toArabicDigits}﴾',
-                                                style: AppTextStyles.quranText
-                                                    .copyWith(
-                                                      fontFamily: 'Amiri',
-                                                      fontSize: 21.sp,
-                                                      height: 1.9,
-                                                      color:
-                                                          AppColors.textPrimary,
-                                                    ),
-                                              ),
-                                            ],
-                                          ),
-                                          textAlign: TextAlign.right,
-                                          textDirection: TextDirection.rtl,
-                                        ),
-                                        SizedBox(height: 12.h),
-                                        Divider(color: AppColors.divider),
-                                        SizedBox(height: 10.h),
-                                        if (item.groupVerseRange != null) ...[
-                                          Align(
-                                            alignment: isAr
-                                                ? Alignment.centerRight
-                                                : Alignment.centerLeft,
-                                            child: Container(
-                                              margin: EdgeInsets.only(
-                                                bottom: 10.h,
-                                              ),
-                                              padding: EdgeInsets.symmetric(
-                                                horizontal: 10.w,
-                                                vertical: 5.h,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.accentGold
-                                                    .withValues(alpha: 0.12),
-                                                borderRadius:
-                                                    BorderRadius.circular(20.r),
-                                                border: Border.all(
-                                                  color: AppColors.accentGold
-                                                      .withValues(alpha: 0.3),
-                                                  width: 1.w,
-                                                ),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(
-                                                    item.isGroupContinuation
-                                                        ? Icons.link_rounded
-                                                        : Icons
-                                                            .collections_bookmark_rounded,
-                                                    size: 14.r,
+                                        blurRadius: 8.r,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      // Header row: surah name, ayah number, play button
+                                      Row(
+                                        textDirection: TextDirection.rtl,
+                                        children: [
+                                          Container(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 10.w,
+                                              vertical: 4.h,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.accentGold
+                                                  .withValues(alpha: 0.12),
+                                              borderRadius:
+                                                  BorderRadius.circular(8.r),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  isAr
+                                                      ? QuranMetadata.getSurahNameWithTashkeel(
+                                                          item.surah,
+                                                        )
+                                                      : QuranMetadata.getSurahNameEnglish(
+                                                          item.surah,
+                                                        ),
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.w600,
                                                     color: AppColors.accentGold,
+                                                    fontSize: 16.sp,
                                                   ),
-                                                  SizedBox(width: 6.w),
-                                                  Text(
-                                                    item.isGroupContinuation
-                                                        ? (isAr
-                                                            ? 'تابع تفسير الآيات (${ArabicTextUtils.convertEnglishToArabicDigits(item.groupVerseRange!)})'
-                                                            : 'Continuation of Tafsir for Verses (${item.groupVerseRange})')
-                                                        : (isAr
-                                                            ? 'تفسير الآيات (${ArabicTextUtils.convertEnglishToArabicDigits(item.groupVerseRange!)})'
-                                                            : 'Tafsir of Verses (${item.groupVerseRange})'),
-                                                    style: TextStyle(
-                                                      fontSize: 12.sp,
-                                                      fontWeight: FontWeight.w600,
-                                                      color: AppColors.accentGold,
-                                                    ),
+                                                ),
+                                                SizedBox(width: 6.w),
+                                                Text(
+                                                  isAr
+                                                      ? '﴿${item.ayah.toArabicDigits}﴾'
+                                                      : '(${item.ayah})',
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.w600,
+                                                    color: AppColors.accentGold,
+                                                    fontSize: 14.sp,
+                                                    fontFamily: 'Amiri',
                                                   ),
-                                                ],
-                                              ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const Spacer(),
+                                          GestureDetector(
+                                            onTap: () {
+                                              if (audioStatus == 1) {
+                                                context.read<AudioBloc>().add(
+                                                  const PauseAudio(),
+                                                );
+                                              } else if (audioStatus == 2) {
+                                                context.read<AudioBloc>().add(
+                                                  const ResumeAudio(),
+                                                );
+                                              } else {
+                                                showAudioSettingsSheet(
+                                                  context,
+                                                  verseId: item.verseId,
+                                                );
+                                              }
+                                            },
+                                            child: Icon(
+                                              audioStatus == 1
+                                                  ? Icons
+                                                        .pause_circle_filled_rounded
+                                                  : Icons
+                                                        .play_circle_fill_rounded,
+                                              color: AppColors.accentGold,
+                                              size: 32.r,
                                             ),
                                           ),
                                         ],
-                                        // Tafsir text
-                                        MixedDirectionText(
-                                          text: item.tafsirText,
-                                          style: TextStyle(
-                                            fontSize: 17.sp,
-                                            height: 1.7,
-                                            color: AppColors.textPrimary
-                                                .withValues(alpha: 0.82),
+                                      ),
+                                      SizedBox(height: 14.h),
+                                      // Quranic text
+                                      Text.rich(
+                                        TextSpan(
+                                          children: [
+                                            TextSpan(
+                                              text:
+                                                  '${ArabicTextUtils.removeExtendedUthmaniChars(item.textUthmani)} ',
+                                              style: AppTextStyles.quranText
+                                                  .copyWith(
+                                                    fontSize: 23.sp,
+                                                    height: 1.9,
+                                                    color:
+                                                        AppColors.textPrimary,
+                                                  ),
+                                            ),
+                                            TextSpan(
+                                              text:
+                                                  '﴿${item.ayah.toArabicDigits}﴾',
+                                              style: AppTextStyles.quranText
+                                                  .copyWith(
+                                                    fontFamily: 'Amiri',
+                                                    fontSize: 21.sp,
+                                                    height: 1.9,
+                                                    color:
+                                                        AppColors.textPrimary,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                        textAlign: TextAlign.right,
+                                        textDirection: TextDirection.rtl,
+                                      ),
+                                      SizedBox(height: 12.h),
+                                      Divider(color: AppColors.divider),
+                                      SizedBox(height: 10.h),
+                                      if (item.groupVerseRange != null) ...[
+                                        Align(
+                                          alignment: isAr
+                                              ? Alignment.centerRight
+                                              : Alignment.centerLeft,
+                                          child: Container(
+                                            margin: EdgeInsets.only(
+                                              bottom: 10.h,
+                                            ),
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 10.w,
+                                              vertical: 5.h,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.accentGold
+                                                  .withValues(alpha: 0.12),
+                                              borderRadius:
+                                                  BorderRadius.circular(20.r),
+                                              border: Border.all(
+                                                color: AppColors.accentGold
+                                                    .withValues(alpha: 0.3),
+                                                width: 1.w,
+                                              ),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  item.isGroupContinuation
+                                                      ? Icons.link_rounded
+                                                      : Icons
+                                                            .collections_bookmark_rounded,
+                                                  size: 14.r,
+                                                  color: AppColors.accentGold,
+                                                ),
+                                                SizedBox(width: 6.w),
+                                                Text(
+                                                  item.isGroupContinuation
+                                                      ? (isAr
+                                                            ? 'تابع تفسير الآيات (${ArabicTextUtils.convertEnglishToArabicDigits(item.groupVerseRange!)})'
+                                                            : 'Continuation of Tafsir for Verses (${item.groupVerseRange})')
+                                                      : (isAr
+                                                            ? 'تفسير الآيات (${ArabicTextUtils.convertEnglishToArabicDigits(item.groupVerseRange!)})'
+                                                            : 'Tafsir of Verses (${item.groupVerseRange})'),
+                                                  style: TextStyle(
+                                                    fontSize: 12.sp,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: AppColors.accentGold,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                       ],
-                                     ),
-                                   ),
-                               );
+                                      ],
+                                      // Tafsir text
+                                      MixedDirectionText(
+                                        text: item.tafsirText,
+                                        style: TextStyle(
+                                          fontSize: 17.sp,
+                                          height: 1.7,
+                                          color: AppColors.textPrimary
+                                              .withValues(alpha: 0.82),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
                             },
                           );
                         },

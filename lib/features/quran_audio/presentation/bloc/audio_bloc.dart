@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+
+import 'package:audio_service/audio_service.dart';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:audio_service/audio_service.dart';
 
 import '../../../../core/constants/quran_metadata.dart';
 import '../../../../core/constants/reciter_catalog.dart';
@@ -87,16 +88,17 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
   int? get currentPlayingSurah => _currentPlayingSurah;
   int? get currentPlayingAyah => _currentPlayingAyah;
   bool get hasActiveVerseTimings =>
-      _currentSurahTimings != null && _currentSurahTimings!.verseTimings.isNotEmpty;
+      _currentSurahTimings != null &&
+      _currentSurahTimings!.verseTimings.isNotEmpty;
 
   AudioBloc(
     this._audioHandler,
     this._downloadManager,
     this._prefs, {
     SurahAudioTimingService? timingService,
-  })  : _audioPlayer = _audioHandler.player,
-        _timingService = timingService ?? SurahAudioTimingService(),
-        super(AudioIdle()) {
+  }) : _audioPlayer = _audioHandler.player,
+       _timingService = timingService ?? SurahAudioTimingService(),
+       super(AudioIdle()) {
     _currentCategory = _prefs.category;
     _currentReciter = _prefs.reciter;
     _currentRepeatCount = _prefs.repeatCount;
@@ -161,51 +163,71 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     _positionSubscription?.cancel();
 
     // 1. Position Stream: Real-time verse tracking and repeat loop management
-    _positionSubscription = _audioPlayer.positionStream.listen(
-      (pos) {
-        if (_activePlaylistGeneration == 0) return;
-        if (_currentSurahTimings != null && _currentSurahTimings!.verseTimings.isNotEmpty) {
-          final timings = _currentSurahTimings!;
-          final verse = timings.findVerseAt(pos);
-          if (verse == null) return;
+    _positionSubscription = _audioPlayer.positionStream.listen((pos) {
+      if (_activePlaylistGeneration == 0) return;
+      if (_currentSurahTimings != null &&
+          _currentSurahTimings!.verseTimings.isNotEmpty) {
+        final timings = _currentSurahTimings!;
+        final verse = timings.findVerseAt(pos);
+        if (verse == null) return;
 
-          // Active verse transition: notify UI for instant highlight and update media metadata
-          if (_currentPlayingAyah != verse.ayah) {
-            // Guard: While actively seeking to repeat the current verse, ignore transient
-            // positions (e.g. overshooting past end before seek lands, or stale platform broadcasts).
-            if (_isSeekingRepeat && _repeatingAyah != null && _repeatingAyah == _currentPlayingAyah) {
-              return;
-            }
-            _currentPlayingAyah = verse.ayah;
-            _playedCount = 0;
-            add(AudioStateChanged(
+        // Active verse transition: notify UI for instant highlight and update media metadata
+        if (_currentPlayingAyah != verse.ayah) {
+          // Guard: While actively seeking to repeat the current verse, ignore transient
+          // positions (e.g. overshooting past end before seek lands, or stale platform broadcasts).
+          if (_isSeekingRepeat &&
+              _repeatingAyah != null &&
+              _repeatingAyah == _currentPlayingAyah) {
+            return;
+          }
+          _currentPlayingAyah = verse.ayah;
+          _playedCount = 0;
+          add(
+            AudioStateChanged(
               currentVerseId: verse.verseId,
               isPlaying: _audioPlayer.playing,
-            ));
-            unawaited(_updateMediaItem(VerseRef(verse.surah, verse.ayah)));
-          }
+            ),
+          );
+          unawaited(_updateMediaItem(VerseRef(verse.surah, verse.ayah)));
+        }
 
-          // If we were seeking for repeat, once pos arrives back inside the repeating verse, clear the lock.
-          // The echo hold prevents just_audio's local seek-position echo from
-          // releasing the lock while the native pipeline is still landing.
-          if (_isSeekingRepeat && _repeatingAyah != null && verse.ayah == _repeatingAyah) {
-            final offsetFromStart = (pos - verse.start).inMilliseconds;
-            final holdElapsed = DateTime.now().difference(_seekIssuedAt);
-            if (offsetFromStart >= -50 &&
-                offsetFromStart < (verse.duration.inMilliseconds ~/ 2) + 500 &&
-                holdElapsed >= _seekEchoHold) {
-              _isSeekingRepeat = false;
-              _repeatingAyah = null;
-            }
+        // If we were seeking for repeat, once pos arrives back inside the repeating verse, clear the lock.
+        // The echo hold prevents just_audio's local seek-position echo from
+        // releasing the lock while the native pipeline is still landing.
+        if (_isSeekingRepeat &&
+            _repeatingAyah != null &&
+            verse.ayah == _repeatingAyah) {
+          final offsetFromStart = (pos - verse.start).inMilliseconds;
+          final holdElapsed = DateTime.now().difference(_seekIssuedAt);
+          if (offsetFromStart >= -50 &&
+              offsetFromStart < (verse.duration.inMilliseconds ~/ 2) + 500 &&
+              holdElapsed >= _seekEchoHold) {
+            _isSeekingRepeat = false;
+            _repeatingAyah = null;
           }
+        }
 
-          // Repeat count & Play Once management at verse boundary
-          final msRemaining = (verse.end - pos).inMilliseconds;
-          if (msRemaining <= 120 && msRemaining >= -250 && !_isSeekingRepeat) {
-            if (_currentRepeatCount == -1) {
+        // Repeat count & Play Once management at verse boundary
+        final msRemaining = (verse.end - pos).inMilliseconds;
+        if (msRemaining <= 120 && msRemaining >= -250 && !_isSeekingRepeat) {
+          if (_currentRepeatCount == -1) {
+            _isSeekingRepeat = true;
+            _seekIssuedAt = DateTime.now();
+            _repeatingAyah = verse.ayah;
+            _audioPlayer.seek(_safeSeekTarget(verse)).whenComplete(() {
+              Future.delayed(const Duration(milliseconds: 600), () {
+                if (_isSeekingRepeat && _repeatingAyah == verse.ayah) {
+                  _isSeekingRepeat = false;
+                  _repeatingAyah = null;
+                }
+              });
+            });
+          } else if (_currentRepeatCount > 1) {
+            if (_playedCount + 1 < _currentRepeatCount) {
               _isSeekingRepeat = true;
               _seekIssuedAt = DateTime.now();
               _repeatingAyah = verse.ayah;
+              _playedCount++;
               _audioPlayer.seek(_safeSeekTarget(verse)).whenComplete(() {
                 Future.delayed(const Duration(milliseconds: 600), () {
                   if (_isSeekingRepeat && _repeatingAyah == verse.ayah) {
@@ -214,89 +236,84 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
                   }
                 });
               });
-            } else if (_currentRepeatCount > 1) {
-              if (_playedCount + 1 < _currentRepeatCount) {
-                _isSeekingRepeat = true;
-                _seekIssuedAt = DateTime.now();
-                _repeatingAyah = verse.ayah;
-                _playedCount++;
-                _audioPlayer.seek(_safeSeekTarget(verse)).whenComplete(() {
-                  Future.delayed(const Duration(milliseconds: 600), () {
-                    if (_isSeekingRepeat && _repeatingAyah == verse.ayah) {
-                      _isSeekingRepeat = false;
-                      _repeatingAyah = null;
-                    }
-                  });
-                });
-              } else if (_isPlayingOnce) {
-                add(const StopAudio());
-              }
             } else if (_isPlayingOnce) {
               add(const StopAudio());
             }
+          } else if (_isPlayingOnce) {
+            add(const StopAudio());
           }
         }
-      },
-      onError: (_) {},
-    );
+      }
+    }, onError: (_) {});
 
     // 2. Player State Stream: Handles completion and transport play/pause updates
-    _playerStateSubscription = _audioPlayer.playerStateStream.listen(
-      (state) {
-        if (_activePlaylistGeneration == 0) return;
-        if (state.processingState == ProcessingState.completed) {
-          if (_isPlayingOnce) {
-            add(const StopAudio());
-            return;
-          }
+    _playerStateSubscription = _audioPlayer.playerStateStream.listen((state) {
+      if (_activePlaylistGeneration == 0) return;
+      if (state.processingState == ProcessingState.completed) {
+        if (_isPlayingOnce) {
+          add(const StopAudio());
+          return;
+        }
 
-          if (_currentRepeatCount == -1) {
+        if (_currentRepeatCount == -1) {
+          _audioPlayer.seek(Duration.zero).then((_) {
+            _audioPlayer.play();
+          });
+          return;
+        }
+
+        if (_isSingleVersePlayback) {
+          if (_currentRepeatCount > 1 &&
+              _playedCount + 1 < _currentRepeatCount) {
+            _playedCount++;
             _audioPlayer.seek(Duration.zero).then((_) {
               _audioPlayer.play();
             });
             return;
           }
-
-          if (_isSingleVersePlayback) {
-            if (_currentRepeatCount > 1 && _playedCount + 1 < _currentRepeatCount) {
-              _playedCount++;
-              _audioPlayer.seek(Duration.zero).then((_) {
-                _audioPlayer.play();
-              });
-              return;
+          if (_currentPlayingSurah != null && _currentPlayingAyah != null) {
+            final surahLength = QuranMetadata.surahLengthOf(
+              _currentPlayingSurah!,
+            );
+            if (_currentPlayingAyah! < surahLength) {
+              add(
+                PlayVerse(
+                  '',
+                  VerseRef(
+                    _currentPlayingSurah!,
+                    _currentPlayingAyah! + 1,
+                  ).verseId,
+                ),
+              );
+            } else if (_currentPlayingSurah! < 114) {
+              add(
+                PlayVerse('', VerseRef(_currentPlayingSurah! + 1, 1).verseId),
+              );
+            } else {
+              add(const StopAudio());
             }
-            if (_currentPlayingSurah != null && _currentPlayingAyah != null) {
-              final surahLength = QuranMetadata.surahLengthOf(_currentPlayingSurah!);
-              if (_currentPlayingAyah! < surahLength) {
-                add(PlayVerse('', VerseRef(_currentPlayingSurah!, _currentPlayingAyah! + 1).verseId));
-              } else if (_currentPlayingSurah! < 114) {
-                add(PlayVerse('', VerseRef(_currentPlayingSurah! + 1, 1).verseId));
-              } else {
-                add(const StopAudio());
-              }
-            }
-            return;
           }
-
-          if (_currentPlayingSurah != null && _currentPlayingSurah! < 114) {
-            final nextSurah = _currentPlayingSurah! + 1;
-            add(PlayVerse('', VerseRef(nextSurah, 1).verseId));
-          } else {
-            add(const StopAudio());
-          }
-        } else {
-          add(AudioStateChanged(isPlaying: state.playing));
+          return;
         }
-      },
-      onError: (_) {},
-    );
+
+        if (_currentPlayingSurah != null && _currentPlayingSurah! < 114) {
+          final nextSurah = _currentPlayingSurah! + 1;
+          add(PlayVerse('', VerseRef(nextSurah, 1).verseId));
+        } else {
+          add(const StopAudio());
+        }
+      } else {
+        add(AudioStateChanged(isPlaying: state.playing));
+      }
+    }, onError: (_) {});
 
     // 3. Playback event stream error handling
     _playbackEventSubscription = _audioPlayer.playbackEventStream.listen(
       null,
       onError: (Object e, StackTrace stackTrace) async {
         final errStr = e.toString().toLowerCase();
-        final isMissingFile = errStr.contains('filenotfound') ||
+        final isMissingFile =
+            errStr.contains('filenotfound') ||
             errStr.contains('enoent') ||
             errStr.contains('no such file');
         if (isMissingFile && _currentPlayingSurah != null) {
@@ -334,12 +351,9 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     );
 
     // 4. Native platform error stream (just_audio async errors)
-    _errorStreamSubscription = _audioPlayer.errorStream.listen(
-      (e) {
-        add(AudioPlatformError(e));
-      },
-      onError: (_) {},
-    );
+    _errorStreamSubscription = _audioPlayer.errorStream.listen((e) {
+      add(AudioPlatformError(e));
+    }, onError: (_) {});
   }
 
   Future<void> _onPlayVerse(PlayVerse event, Emitter<AudioState> emit) async {
@@ -349,16 +363,19 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
 
     // Case 1: Same surah already active — sub-millisecond instant seek
     if (_currentPlayingSurah == verse.surah && _activePlaylistGeneration > 0) {
-      final bool isLocalFileGone = !kIsWeb &&
+      final bool isLocalFileGone =
+          !kIsWeb &&
           _currentAudioPath != null &&
           !_currentAudioPath!.startsWith('http') &&
           !File(_currentAudioPath!).existsSync();
 
       if (!isLocalFileGone) {
         try {
-          if (_currentSurahTimings != null && _currentSurahTimings!.verseTimings.isNotEmpty) {
+          if (_currentSurahTimings != null &&
+              _currentSurahTimings!.verseTimings.isNotEmpty) {
             final targetVerse =
-                _currentSurahTimings!.getVerse(verse.ayah) ?? _currentSurahTimings!.verseTimings.first;
+                _currentSurahTimings!.getVerse(verse.ayah) ??
+                _currentSurahTimings!.verseTimings.first;
             _currentPlayingAyah = targetVerse.ayah;
             _playedCount = 0;
             _isSeekingRepeat = true;
@@ -431,13 +448,13 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       if ((localPath == null || localPath.isEmpty) &&
           timings != null &&
           timings.audioUrl.isNotEmpty) {
-        final cachedStreamingPath =
-            await _downloadManager.getOrPrecacheStreamingSurah(
-          category: _currentCategory,
-          reciterKey: _currentReciter,
-          surahNumber: verse.surah,
-          remoteUrl: timings.audioUrl,
-        );
+        final cachedStreamingPath = await _downloadManager
+            .getOrPrecacheStreamingSurah(
+              category: _currentCategory,
+              reciterKey: _currentReciter,
+              surahNumber: verse.surah,
+              remoteUrl: timings.audioUrl,
+            );
         if (cachedStreamingPath != null && cachedStreamingPath.isNotEmpty) {
           localPath = cachedStreamingPath;
         }
@@ -478,10 +495,12 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
         audioPath = localPath;
         _isSingleVersePlayback = false;
         if (!isTimingUnavailable) {
-          final targetVerse = timings.getVerse(verse.ayah) ?? timings.verseTimings.first;
+          final targetVerse =
+              timings.getVerse(verse.ayah) ?? timings.verseTimings.first;
           initialPosition = _safeSeekTarget(targetVerse);
           targetAyah = targetVerse.ayah;
-          isStartOfSurah = targetAyah == 1 || targetVerse == timings.verseTimings.first;
+          isStartOfSurah =
+              targetAyah == 1 || targetVerse == timings.verseTimings.first;
         } else {
           initialPosition = Duration.zero;
           targetAyah = 1;
@@ -496,10 +515,12 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
         audioPath = timings.audioUrl;
         _isSingleVersePlayback = false;
         if (!isTimingUnavailable) {
-          final targetVerse = timings.getVerse(verse.ayah) ?? timings.verseTimings.first;
+          final targetVerse =
+              timings.getVerse(verse.ayah) ?? timings.verseTimings.first;
           initialPosition = _safeSeekTarget(targetVerse);
           targetAyah = targetVerse.ayah;
-          isStartOfSurah = targetAyah == 1 || targetVerse == timings.verseTimings.first;
+          isStartOfSurah =
+              targetAyah == 1 || targetVerse == timings.verseTimings.first;
         } else {
           initialPosition = Duration.zero;
           targetAyah = 1;
@@ -529,8 +550,8 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       // cut out, and repeat from the beginning.
       final Duration? effectiveInitialPosition =
           (!isStartOfSurah && initialPosition > Duration.zero)
-              ? initialPosition
-              : null;
+          ? initialPosition
+          : null;
 
       // HARDENED DEFENSE: Stop previous playback before binding a new audio source.
       // Calling pause() instead of stop() leaves WinRT MediaPlayer / IMFMediaSource
@@ -562,10 +583,12 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       _repeatingAyah = targetAyah;
       _activePlaylistGeneration = myGen;
 
-      emit(AudioPlaying(
-        VerseRef(verse.surah, targetAyah).verseId,
-        isTimingUnavailable: isTimingUnavailable,
-      ));
+      emit(
+        AudioPlaying(
+          VerseRef(verse.surah, targetAyah).verseId,
+          isTimingUnavailable: isTimingUnavailable,
+        ),
+      );
       unawaited(_updateMediaItem(VerseRef(verse.surah, targetAyah)));
       unawaited(_audioPlayer.play());
       Future.delayed(const Duration(milliseconds: 600), () {
@@ -578,13 +601,17 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       });
     } on PlayerException catch (e) {
       if (_playlistGeneration != myGen) return;
-      final defaultKey = _isNetworkError(e) ? "audioErrorNoInternet" : "audioErrorFileNotFound";
+      final defaultKey = _isNetworkError(e)
+          ? "audioErrorNoInternet"
+          : "audioErrorFileNotFound";
       await _handleAudioError(e, emit, defaultErrorKey: defaultKey);
     } on PlayerInterruptedException catch (_) {
       // Handled cleanly when a newer request interrupts
     } catch (e) {
       if (_playlistGeneration != myGen) return;
-      final defaultKey = _isNetworkError(e) ? "audioErrorNoInternet" : "audioErrorPlayback";
+      final defaultKey = _isNetworkError(e)
+          ? "audioErrorNoInternet"
+          : "audioErrorPlayback";
       await _handleAudioError(e, emit, defaultErrorKey: defaultKey);
     }
   }
@@ -594,14 +621,19 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     Emitter<AudioState> emit,
   ) async {
     if (event.verseIds.isEmpty) return;
-    final startVerseId = event.verseIds[event.startIndex.clamp(0, event.verseIds.length - 1)];
+    final startVerseId =
+        event.verseIds[event.startIndex.clamp(0, event.verseIds.length - 1)];
     add(PlayVerse('', startVerseId));
   }
 
   Future<void> _onPauseAudio(PauseAudio event, Emitter<AudioState> emit) async {
     await _audioPlayer.pause();
     if (_currentPlayingSurah != null && _currentPlayingAyah != null) {
-      emit(AudioPaused(VerseRef(_currentPlayingSurah!, _currentPlayingAyah!).verseId));
+      emit(
+        AudioPaused(
+          VerseRef(_currentPlayingSurah!, _currentPlayingAyah!).verseId,
+        ),
+      );
     } else {
       emit(AudioIdle());
     }
@@ -613,10 +645,12 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
   ) async {
     _audioPlayer.play();
     if (_currentPlayingSurah != null && _currentPlayingAyah != null) {
-      emit(AudioPlaying(
-        VerseRef(_currentPlayingSurah!, _currentPlayingAyah!).verseId,
-        isTimingUnavailable: !hasActiveVerseTimings,
-      ));
+      emit(
+        AudioPlaying(
+          VerseRef(_currentPlayingSurah!, _currentPlayingAyah!).verseId,
+          isTimingUnavailable: !hasActiveVerseTimings,
+        ),
+      );
     }
   }
 
@@ -642,7 +676,8 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     if (_currentPlayingSurah == null || _currentPlayingAyah == null) return;
     final surahLength = QuranMetadata.surahLengthOf(_currentPlayingSurah!);
 
-    if (_currentSurahTimings != null && _currentSurahTimings!.verseTimings.isNotEmpty) {
+    if (_currentSurahTimings != null &&
+        _currentSurahTimings!.verseTimings.isNotEmpty) {
       if (_currentPlayingAyah! < surahLength) {
         final nextAyah = _currentPlayingAyah! + 1;
         final nextVerse = _currentSurahTimings!.getVerse(nextAyah);
@@ -653,7 +688,9 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
           _seekIssuedAt = DateTime.now();
           _repeatingAyah = nextAyah;
           emit(AudioPlaying(nextVerse.verseId));
-          unawaited(_updateMediaItem(VerseRef(_currentPlayingSurah!, nextAyah)));
+          unawaited(
+            _updateMediaItem(VerseRef(_currentPlayingSurah!, nextAyah)),
+          );
           try {
             await _audioPlayer.seek(_safeSeekTarget(nextVerse));
             if (!_audioPlayer.playing) unawaited(_audioPlayer.play());
@@ -682,7 +719,12 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
           await _audioPlayer.seek(newPos);
           return;
         } catch (_) {
-          add(PlayVerse('', VerseRef(_currentPlayingSurah!, _currentPlayingAyah ?? 1).verseId));
+          add(
+            PlayVerse(
+              '',
+              VerseRef(_currentPlayingSurah!, _currentPlayingAyah ?? 1).verseId,
+            ),
+          );
           return;
         }
       }
@@ -699,7 +741,8 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
   ) async {
     if (_currentPlayingSurah == null || _currentPlayingAyah == null) return;
 
-    if (_currentSurahTimings != null && _currentSurahTimings!.verseTimings.isNotEmpty) {
+    if (_currentSurahTimings != null &&
+        _currentSurahTimings!.verseTimings.isNotEmpty) {
       if (_currentPlayingAyah! > 1) {
         final prevAyah = _currentPlayingAyah! - 1;
         final prevVerse = _currentSurahTimings!.getVerse(prevAyah);
@@ -710,7 +753,9 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
           _seekIssuedAt = DateTime.now();
           _repeatingAyah = prevAyah;
           emit(AudioPlaying(prevVerse.verseId));
-          unawaited(_updateMediaItem(VerseRef(_currentPlayingSurah!, prevAyah)));
+          unawaited(
+            _updateMediaItem(VerseRef(_currentPlayingSurah!, prevAyah)),
+          );
           try {
             await _audioPlayer.seek(_safeSeekTarget(prevVerse));
             if (!_audioPlayer.playing) unawaited(_audioPlayer.play());
@@ -751,7 +796,12 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
           await _audioPlayer.seek(Duration.zero);
           return;
         } catch (_) {
-          add(PlayVerse('', VerseRef(_currentPlayingSurah!, _currentPlayingAyah ?? 1).verseId));
+          add(
+            PlayVerse(
+              '',
+              VerseRef(_currentPlayingSurah!, _currentPlayingAyah ?? 1).verseId,
+            ),
+          );
           return;
         }
       }
@@ -788,7 +838,8 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       return;
     }
 
-    final verseId = event.currentVerseId ??
+    final verseId =
+        event.currentVerseId ??
         (_currentPlayingSurah != null && _currentPlayingAyah != null
             ? VerseRef(_currentPlayingSurah!, _currentPlayingAyah!).verseId
             : null);
@@ -801,10 +852,7 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     }
 
     if (event.isPlaying) {
-      emit(AudioPlaying(
-        verseId,
-        isTimingUnavailable: !hasActiveVerseTimings,
-      ));
+      emit(AudioPlaying(verseId, isTimingUnavailable: !hasActiveVerseTimings));
     } else {
       if (_audioPlayer.processingState == ProcessingState.completed) {
         _activePlaylistGeneration = 0;
@@ -821,7 +869,8 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
 
   void _onChangeReciter(ChangeReciter event, Emitter<AudioState> emit) {
     final hasChanged =
-        _currentCategory != event.categoryName || _currentReciter != event.reciterName;
+        _currentCategory != event.categoryName ||
+        _currentReciter != event.reciterName;
     _currentCategory = event.categoryName;
     _currentReciter = event.reciterName;
     _prefs.saveCategory(event.categoryName);
@@ -838,7 +887,8 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       _repeatingAyah = null;
       _activePlaylistGeneration = 0;
 
-      if (event.restartPlayback && (state is AudioPlaying || state is AudioPaused)) {
+      if (event.restartPlayback &&
+          (state is AudioPlaying || state is AudioPaused)) {
         if (prevSurah != null && prevAyah != null) {
           final targetVerseId = VerseRef(prevSurah, prevAyah).verseId;
           add(PlayVerse('', targetVerseId));
@@ -854,18 +904,21 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     _currentRepeatCount = event.repeatCount;
     await _prefs.saveRepeatCount(event.repeatCount);
     if (_currentRepeatCount == -1 &&
-        (_currentSurahTimings == null || _currentSurahTimings!.verseTimings.isEmpty)) {
+        (_currentSurahTimings == null ||
+            _currentSurahTimings!.verseTimings.isEmpty)) {
       await _audioPlayer.setLoopMode(LoopMode.one);
     } else {
       await _audioPlayer.setLoopMode(LoopMode.off);
     }
     if (_currentPlayingSurah != null && _currentPlayingAyah != null) {
-      final verseId = VerseRef(_currentPlayingSurah!, _currentPlayingAyah!).verseId;
+      final verseId = VerseRef(
+        _currentPlayingSurah!,
+        _currentPlayingAyah!,
+      ).verseId;
       if (state is AudioPlaying) {
-        emit(AudioPlaying(
-          verseId,
-          isTimingUnavailable: !hasActiveVerseTimings,
-        ));
+        emit(
+          AudioPlaying(verseId, isTimingUnavailable: !hasActiveVerseTimings),
+        );
       }
       if (state is AudioPaused) emit(AudioPaused(verseId));
     }
@@ -897,7 +950,8 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     if (state is! AudioPlaying && state is! AudioLoading) return;
     final e = event.error;
     final errStr = e.toString().toLowerCase();
-    final isMissingFile = errStr.contains('filenotfound') ||
+    final isMissingFile =
+        errStr.contains('filenotfound') ||
         errStr.contains('enoent') ||
         errStr.contains('no such file');
     if (isMissingFile && _currentPlayingSurah != null) {
@@ -910,7 +964,11 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     if (_isNetworkError(e)) {
       await _handleAudioError(e, emit, defaultErrorKey: "audioErrorNoInternet");
     } else {
-      await _handleAudioError(e, emit, defaultErrorKey: "audioErrorFileNotFound");
+      await _handleAudioError(
+        e,
+        emit,
+        defaultErrorKey: "audioErrorFileNotFound",
+      );
     }
   }
 
@@ -922,7 +980,8 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       _currentCategory,
       _currentReciter,
     );
-    final isUntimed = !hasActiveVerseTimings ||
+    final isUntimed =
+        !hasActiveVerseTimings ||
         ReciterCatalog.globallyUntimedReciterPaths.contains(reciterPath) ||
         !ReciterCatalog.hasTimingForSurah(reciterPath, verse.surah);
 
@@ -933,11 +992,11 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
 
     final String title = isAr
         ? (isUntimed
-            ? surahName
-            : '$surahName • آية ${verse.ayah.toArabicDigits}')
+              ? surahName
+              : '$surahName • آية ${verse.ayah.toArabicDigits}')
         : (isUntimed
-            ? 'Surah $surahName'
-            : 'Surah $surahName • $ayahLabel ${verse.ayah}');
+              ? 'Surah $surahName'
+              : 'Surah $surahName • $ayahLabel ${verse.ayah}');
 
     try {
       final artUri = await _getArtUri();
@@ -946,7 +1005,10 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
         MediaItem(
           id: verse.verseId.toString(),
           title: title,
-          artist: ReciterLocalization.localizeForLocale(langCode, _currentReciter),
+          artist: ReciterLocalization.localizeForLocale(
+            langCode,
+            _currentReciter,
+          ),
           duration: _audioPlayer.duration,
           artUri: artUri,
         ),
@@ -1022,11 +1084,12 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
   }) async {
     final VerseRef? stoppedVerse =
         _currentPlayingSurah != null && _currentPlayingAyah != null
-            ? VerseRef(_currentPlayingSurah!, _currentPlayingAyah!)
-            : null;
+        ? VerseRef(_currentPlayingSurah!, _currentPlayingAyah!)
+        : null;
 
     final errStr = error.toString().toLowerCase();
-    final isMissingFile = errStr.contains('filenotfound') ||
+    final isMissingFile =
+        errStr.contains('filenotfound') ||
         errStr.contains('enoent') ||
         errStr.contains('no such file');
     if (isMissingFile && stoppedVerse != null) {
@@ -1039,7 +1102,8 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       _currentCategory,
       _currentReciter,
     );
-    final isUntimed = !hasActiveVerseTimings ||
+    final isUntimed =
+        !hasActiveVerseTimings ||
         ReciterCatalog.globallyUntimedReciterPaths.contains(reciterPath) ||
         (stoppedVerse != null &&
             !ReciterCatalog.hasTimingForSurah(reciterPath, stoppedVerse.surah));
@@ -1071,26 +1135,26 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
 
         final title = isAr
             ? (isUntimed
-                ? '$surahName (توقفت)'
-                : '$surahName • آية $ayahStr (توقفت)')
+                  ? '$surahName (توقفت)'
+                  : '$surahName • آية $ayahStr (توقفت)')
             : (isId
-                ? (isUntimed
-                    ? 'Surah $surahName (Terhenti)'
-                    : 'Surah $surahName • $ayahLabel $ayahStr (Terhenti)')
-                : (isUntimed
-                    ? 'Surah $surahName (Stopped)'
-                    : 'Surah $surahName • $ayahLabel $ayahStr (Stopped)'));
+                  ? (isUntimed
+                        ? 'Surah $surahName (Terhenti)'
+                        : 'Surah $surahName • $ayahLabel $ayahStr (Terhenti)')
+                  : (isUntimed
+                        ? 'Surah $surahName (Stopped)'
+                        : 'Surah $surahName • $ayahLabel $ayahStr (Stopped)'));
         final subtitle = isAr
             ? (isUntimed
-                ? 'يلزم الإنترنت لتشغيل السور غير المحملة'
-                : 'يلزم الإنترنت لتشغيل الآيات غير المحملة')
+                  ? 'يلزم الإنترنت لتشغيل السور غير المحملة'
+                  : 'يلزم الإنترنت لتشغيل الآيات غير المحملة')
             : (isId
-                ? (isUntimed
-                    ? 'Memerlukan internet untuk memutar surah yang belum diunduh'
-                    : 'Memerlukan internet untuk memutar ayat yang belum diunduh')
-                : (isUntimed
-                    ? 'Internet required for non-downloaded surahs'
-                    : 'Internet required for non-downloaded ayahs'));
+                  ? (isUntimed
+                        ? 'Memerlukan internet untuk memutar surah yang belum diunduh'
+                        : 'Memerlukan internet untuk memutar ayat yang belum diunduh')
+                  : (isUntimed
+                        ? 'Internet required for non-downloaded surahs'
+                        : 'Internet required for non-downloaded ayahs'));
 
         await _audioHandler.showStoppedNotification(
           title: title,
@@ -1143,15 +1207,22 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
             _currentSurahTimings = timings;
             _currentAudioPath = timings.audioUrl;
             final source = _createAudioSource(timings.audioUrl);
-            final Duration? effectivePos = (currentPos > Duration.zero) ? currentPos : null;
-            await _audioPlayer.setAudioSource(source, initialPosition: effectivePos);
+            final Duration? effectivePos = (currentPos > Duration.zero)
+                ? currentPos
+                : null;
+            await _audioPlayer.setAudioSource(
+              source,
+              initialPosition: effectivePos,
+            );
             if (isPlaying) {
               unawaited(_audioPlayer.play());
             }
-            emit(AudioPlaying(
-              VerseRef(event.surahNumber, targetAyah).verseId,
-              isTimingUnavailable: !hasActiveVerseTimings,
-            ));
+            emit(
+              AudioPlaying(
+                VerseRef(event.surahNumber, targetAyah).verseId,
+                isTimingUnavailable: !hasActiveVerseTimings,
+              ),
+            );
             return;
           }
         } catch (_) {}
@@ -1180,15 +1251,22 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
 
           _currentAudioPath = localPath;
           final source = _createAudioSource(localPath);
-          final Duration? effectivePos = (currentPos > Duration.zero) ? currentPos : null;
-          await _audioPlayer.setAudioSource(source, initialPosition: effectivePos);
+          final Duration? effectivePos = (currentPos > Duration.zero)
+              ? currentPos
+              : null;
+          await _audioPlayer.setAudioSource(
+            source,
+            initialPosition: effectivePos,
+          );
           if (isPlaying) {
             unawaited(_audioPlayer.play());
           }
-          emit(AudioPlaying(
-            VerseRef(event.surahNumber, targetAyah).verseId,
-            isTimingUnavailable: !hasActiveVerseTimings,
-          ));
+          emit(
+            AudioPlaying(
+              VerseRef(event.surahNumber, targetAyah).verseId,
+              isTimingUnavailable: !hasActiveVerseTimings,
+            ),
+          );
         }
       }
     }

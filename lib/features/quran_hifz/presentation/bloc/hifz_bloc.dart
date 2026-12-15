@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import 'hifz_event.dart';
 import 'hifz_state.dart';
 
@@ -11,33 +12,31 @@ class HifzBloc extends Bloc<HifzEvent, HifzState> {
     on<ClearRevealedItems>(_onClearRevealedItems);
   }
 
-  void _onToggleHifzMode(
-    ToggleHifzMode event,
-    Emitter<HifzState> emit,
-  ) {
+  void _onToggleHifzMode(ToggleHifzMode event, Emitter<HifzState> emit) {
     final nextActive = event.enabled ?? !state.isHifzModeActive;
-    emit(state.copyWith(
-      isHifzModeActive: nextActive,
-      revealedVerseKeys: const {},
-      revealedWordKeys: const {},
-    ));
+    emit(
+      state.copyWith(
+        isHifzModeActive: nextActive,
+        revealedVerseKeys: const {},
+        revealedWordKeys: const {},
+      ),
+    );
   }
 
   void _onSetHifzMaskingType(
     SetHifzMaskingType event,
     Emitter<HifzState> emit,
   ) {
-    emit(state.copyWith(
-      maskingType: event.maskingType,
-      revealedVerseKeys: const {},
-      revealedWordKeys: const {},
-    ));
+    emit(
+      state.copyWith(
+        maskingType: event.maskingType,
+        revealedVerseKeys: const {},
+        revealedWordKeys: const {},
+      ),
+    );
   }
 
-  void _onToggleVerseReveal(
-    ToggleVerseReveal event,
-    Emitter<HifzState> emit,
-  ) {
+  void _onToggleVerseReveal(ToggleVerseReveal event, Emitter<HifzState> emit) {
     final updated = Set<String>.from(state.revealedVerseKeys);
     if (updated.contains(event.verseKey)) {
       updated.remove(event.verseKey);
@@ -47,10 +46,7 @@ class HifzBloc extends Bloc<HifzEvent, HifzState> {
     emit(state.copyWith(revealedVerseKeys: updated));
   }
 
-  void _onToggleWordReveal(
-    ToggleWordReveal event,
-    Emitter<HifzState> emit,
-  ) {
+  void _onToggleWordReveal(ToggleWordReveal event, Emitter<HifzState> emit) {
     final updated = Set<String>.from(state.revealedWordKeys);
     if (updated.contains(event.wordKey)) {
       updated.remove(event.wordKey);
@@ -64,9 +60,8 @@ class HifzBloc extends Bloc<HifzEvent, HifzState> {
     ClearRevealedItems event,
     Emitter<HifzState> emit,
   ) {
-    emit(state.copyWith(
-      revealedVerseKeys: const {},
-      revealedWordKeys: const {},
-    ));
+    emit(
+      state.copyWith(revealedVerseKeys: const {}, revealedWordKeys: const {}),
+    );
   }
 }

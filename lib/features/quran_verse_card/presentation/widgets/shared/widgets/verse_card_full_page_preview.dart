@@ -1,7 +1,8 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../../l10n/app_localizations.dart';
 import '../models/verse_card_theme.dart';
 
@@ -36,10 +37,7 @@ class VerseCardFullPagePreview extends StatelessWidget {
           borderRadius: BorderRadius.circular(16.r),
           border: Border.all(color: theme.borderColor, width: 1.5),
         ),
-        padding: EdgeInsets.symmetric(
-          horizontal: 14.w,
-          vertical: 16.h,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 16.h),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,

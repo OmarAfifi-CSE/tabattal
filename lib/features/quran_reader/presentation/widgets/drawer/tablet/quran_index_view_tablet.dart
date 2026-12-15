@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../../../core/utils/arabic_text_utils.dart';
-import '../../../../../../l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../../core/constants/quran_metadata.dart';
 import '../../../../../../core/theme/app_colors.dart';
+import '../../../../../../core/utils/arabic_text_utils.dart';
+import '../../../../../../l10n/app_localizations.dart';
 
 class QuranIndexViewTablet extends StatefulWidget {
   final int initialIndex;
@@ -19,9 +20,36 @@ class _QuranIndexViewTabletState extends State<QuranIndexViewTablet>
   late final TabController _tabController;
 
   static const List<int> _juzStartPages = [
-    1, 22, 42, 62, 82, 102, 122, 142, 162, 182,
-    202, 222, 242, 262, 282, 302, 322, 342, 362, 382,
-    402, 422, 442, 462, 482, 502, 522, 542, 562, 582,
+    1,
+    22,
+    42,
+    62,
+    82,
+    102,
+    122,
+    142,
+    162,
+    182,
+    202,
+    222,
+    242,
+    262,
+    282,
+    302,
+    322,
+    342,
+    362,
+    382,
+    402,
+    422,
+    442,
+    462,
+    482,
+    502,
+    522,
+    542,
+    562,
+    582,
   ];
 
   @override
@@ -240,15 +268,11 @@ class _IndexSurahTile extends StatelessWidget {
   }
 }
 
-
 class _JuzListTab extends StatefulWidget {
   final List<int> juzStartPages;
   final ValueChanged<int> onSelectPage;
 
-  const _JuzListTab({
-    required this.juzStartPages,
-    required this.onSelectPage,
-  });
+  const _JuzListTab({required this.juzStartPages, required this.onSelectPage});
 
   @override
   State<_JuzListTab> createState() => _JuzListTabState();

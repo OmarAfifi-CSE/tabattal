@@ -1,11 +1,13 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../../l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../../core/theme/mushaf_theme.dart';
 import '../../../../../core/bloc/locale/locale_cubit.dart';
 import '../../../../../core/theme/app_colors.dart';
-import '../../../../../../core/theme/mushaf_theme.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/settings_bloc.dart';
 import '../../bloc/settings_event.dart';
 import '../../bloc/settings_state.dart';
@@ -60,10 +62,7 @@ void showThemeAndLanguageModalWeb(BuildContext context) {
 class ThemeAndLanguageSheetWeb extends StatelessWidget {
   final bool isDialog;
 
-  const ThemeAndLanguageSheetWeb({
-    super.key,
-    this.isDialog = false,
-  });
+  const ThemeAndLanguageSheetWeb({super.key, this.isDialog = false});
 
   String _getThemeName(BuildContext context, String id) {
     final l10n = AppLocalizations.of(context)!;
@@ -188,7 +187,9 @@ class ThemeAndLanguageSheetWeb extends StatelessWidget {
                             color: AppColors.accentGold.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(14.r),
                             border: Border.all(
-                              color: AppColors.accentGold.withValues(alpha: 0.25),
+                              color: AppColors.accentGold.withValues(
+                                alpha: 0.25,
+                              ),
                               width: 1.w,
                             ),
                           ),
@@ -202,7 +203,9 @@ class ThemeAndLanguageSheetWeb extends StatelessWidget {
                                   isLandscape: isLandscape,
                                   onTap: () {
                                     if (currentLang != 'ar') {
-                                      context.read<LocaleCubit>().setLocale('ar');
+                                      context.read<LocaleCubit>().setLocale(
+                                        'ar',
+                                      );
                                     }
                                   },
                                 ),
@@ -216,7 +219,9 @@ class ThemeAndLanguageSheetWeb extends StatelessWidget {
                                   isLandscape: isLandscape,
                                   onTap: () {
                                     if (currentLang != 'en') {
-                                      context.read<LocaleCubit>().setLocale('en');
+                                      context.read<LocaleCubit>().setLocale(
+                                        'en',
+                                      );
                                     }
                                   },
                                 ),
@@ -230,7 +235,9 @@ class ThemeAndLanguageSheetWeb extends StatelessWidget {
                                   isLandscape: isLandscape,
                                   onTap: () {
                                     if (currentLang != 'id') {
-                                      context.read<LocaleCubit>().setLocale('id');
+                                      context.read<LocaleCubit>().setLocale(
+                                        'id',
+                                      );
                                     }
                                   },
                                 ),
@@ -285,10 +292,10 @@ class ThemeAndLanguageSheetWeb extends StatelessWidget {
                           activeThumbColor: AppColors.accentGold,
                           onChanged: (val) {
                             context.read<SettingsBloc>().add(
-                                  ToggleThemeMode(
-                                    val ? ThemeMode.dark : ThemeMode.light,
-                                  ),
-                                );
+                              ToggleThemeMode(
+                                val ? ThemeMode.dark : ThemeMode.light,
+                              ),
+                            );
                           },
                         ),
                       ],
@@ -326,8 +333,8 @@ class ThemeAndLanguageSheetWeb extends StatelessWidget {
                       return GestureDetector(
                         onTap: () {
                           context.read<SettingsBloc>().add(
-                                ChangeMushafTheme(theme.id),
-                              );
+                            ChangeMushafTheme(theme.id),
+                          );
                         },
                         behavior: HitTestBehavior.opaque,
                         child: Column(
@@ -343,15 +350,17 @@ class ThemeAndLanguageSheetWeb extends StatelessWidget {
                                     border: Border.all(
                                       color: isSelected
                                           ? theme.goldColor
-                                          : AppColors.accentGold
-                                              .withValues(alpha: 0.25),
+                                          : AppColors.accentGold.withValues(
+                                              alpha: 0.25,
+                                            ),
                                       width: (isSelected ? 2.5 : 1.0).w,
                                     ),
                                     boxShadow: isSelected
                                         ? [
                                             BoxShadow(
-                                              color: theme.goldColor
-                                                   .withValues(alpha: 0.4),
+                                              color: theme.goldColor.withValues(
+                                                alpha: 0.4,
+                                              ),
                                               blurRadius: 8.r,
                                               spreadRadius: 1.r,
                                             ),
@@ -515,4 +524,3 @@ class ThemeAndLanguageDrawerIconWeb extends StatelessWidget {
     );
   }
 }
-

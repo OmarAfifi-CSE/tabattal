@@ -1,33 +1,33 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../../l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../../../core/constants/quran_metadata.dart';
+import '../../../../../core/services/quran_font_service.dart';
 import '../../../../../core/theme/app_text_styles.dart';
+import '../../../../../core/theme/mushaf_theme.dart';
 import '../../../../../core/utils/arabic_text_utils.dart';
-import '../../../data/models/verse_model.dart';
-import '../../bloc/quran_bloc.dart';
-import '../../bloc/quran_page_cache.dart';
-import '../../bloc/quran_state.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../../../../quran_audio/presentation/bloc/audio_bloc.dart';
 import '../../../../quran_audio/presentation/bloc/audio_state.dart';
 import '../../../../quran_bookmarks/presentation/bloc/bookmark_bloc.dart';
 import '../../../../quran_bookmarks/presentation/bloc/bookmark_state.dart';
-import '../../../domain/repositories/quran_repository.dart';
-import 'quran_page_frame_mobile.dart';
-import 'verse_action_menu_mobile.dart';
-import '../../../../../core/constants/quran_metadata.dart';
-import 'surah_header_widget_mobile.dart';
-import '../../../../settings/presentation/bloc/settings_bloc.dart';
-import '../../../../../core/theme/mushaf_theme.dart';
 import '../../../../quran_hifz/presentation/bloc/hifz_bloc.dart';
 import '../../../../quran_hifz/presentation/bloc/hifz_event.dart';
 import '../../../../quran_hifz/presentation/bloc/hifz_state.dart';
-import '../../../../../core/services/quran_font_service.dart';
+import '../../../../settings/presentation/bloc/settings_bloc.dart';
+import '../../../data/models/verse_model.dart';
+import '../../../domain/repositories/quran_repository.dart';
+import '../../bloc/quran_bloc.dart';
+import '../../bloc/quran_page_cache.dart';
+import '../../bloc/quran_state.dart';
+import 'quran_page_frame_mobile.dart';
+import 'surah_header_widget_mobile.dart';
+import 'verse_action_menu_mobile.dart';
 
 // ---------------------------------------------------------------------------
 // Widget
@@ -105,10 +105,7 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
       duration: const Duration(milliseconds: 1000),
     );
     _bookmarkFadeAnimation = Tween<double>(begin: 0.04, end: 0.24).animate(
-      CurvedAnimation(
-        parent: _bookmarkFadeController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _bookmarkFadeController, curve: Curves.easeInOut),
     );
     if (kIsWeb) {
       QuranFontService.ensurePageFontLoaded(widget.pageNumber).then((_) {
@@ -584,7 +581,8 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
       }
     }
 
-    final wordMargin = (hifzState.isHifzModeActive &&
+    final wordMargin =
+        (hifzState.isHifzModeActive &&
             hifzState.maskingType != HifzMaskingType.fullVerse)
         ? EdgeInsets.symmetric(horizontal: 1.5.w)
         : EdgeInsets.zero;
@@ -1046,8 +1044,9 @@ class _QuranPageWidgetMobileState extends State<QuranPageWidgetMobile>
                               : (audioState is AudioPaused
                                     ? audioState.currentVerseId
                                     : null);
-                          final hasActiveTimings =
-                              context.read<AudioBloc>().hasActiveVerseTimings;
+                          final hasActiveTimings = context
+                              .read<AudioBloc>()
+                              .hasActiveVerseTimings;
                           if (hasActiveTimings &&
                               activeAudioVerseId != null &&
                               _verseKeyToIntIdMap.containsValue(

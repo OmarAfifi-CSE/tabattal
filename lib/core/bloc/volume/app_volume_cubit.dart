@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:just_audio/just_audio.dart';
+
 import '../../services/audio_preferences_service.dart';
 import 'app_volume_state.dart';
 
@@ -7,10 +8,9 @@ class AppVolumeCubit extends Cubit<AppVolumeState> {
   final AudioPreferencesService _audioPrefs;
   final Set<AudioPlayer> _registeredPlayers = {};
 
-  AppVolumeCubit({
-    required AudioPreferencesService audioPrefs,
-  })  : _audioPrefs = audioPrefs,
-        super(AppVolumeState.initial(initialVolume: audioPrefs.volume));
+  AppVolumeCubit({required AudioPreferencesService audioPrefs})
+    : _audioPrefs = audioPrefs,
+      super(AppVolumeState.initial(initialVolume: audioPrefs.volume));
 
   /// Registers an active [AudioPlayer] instance to receive volume changes.
   /// Immediately synchronizes the player to the current application volume.
@@ -35,11 +35,13 @@ class AppVolumeCubit extends Cubit<AppVolumeState> {
     final isMuted = clamped == 0.0;
     final lastNonZero = clamped > 0.0 ? clamped : state.lastNonZeroVolume;
 
-    emit(state.copyWith(
-      volume: clamped,
-      isMuted: isMuted,
-      lastNonZeroVolume: lastNonZero,
-    ));
+    emit(
+      state.copyWith(
+        volume: clamped,
+        isMuted: isMuted,
+        lastNonZeroVolume: lastNonZero,
+      ),
+    );
 
     final playersSnapshot = List<AudioPlayer>.of(_registeredPlayers);
     for (final player in playersSnapshot) {
@@ -56,7 +58,9 @@ class AppVolumeCubit extends Cubit<AppVolumeState> {
   /// Toggles between mute (0.0) and the previous non-zero volume.
   Future<void> toggleMute() async {
     if (state.isMuted || state.volume == 0.0) {
-      final restore = state.lastNonZeroVolume > 0.0 ? state.lastNonZeroVolume : 1.0;
+      final restore = state.lastNonZeroVolume > 0.0
+          ? state.lastNonZeroVolume
+          : 1.0;
       await setVolume(restore);
     } else {
       await setVolume(0.0);

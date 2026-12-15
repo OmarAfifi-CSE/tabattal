@@ -1,12 +1,14 @@
 import 'dart:io';
 import 'dart:ui' as ui;
+
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:file_selector/file_selector.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../../../../../../core/constants/quran_metadata.dart';
 import '../../../../../../l10n/app_localizations.dart';
 import '../helpers/verse_card_text_utils.dart';
@@ -25,8 +27,9 @@ class VerseCardImageExporter {
     ui.Picture? picture;
     ui.Image? finalImage;
     try {
-      final boundary = repaintKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
+      final boundary =
+          repaintKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
       if (boundary == null) return null;
 
       final double width = boundary.size.width;
@@ -91,8 +94,10 @@ class VerseCardImageExporter {
   }) async {
     final langCode = Localizations.localeOf(context).languageCode;
     final isAr = langCode == 'ar';
-    final surahName =
-        QuranMetadata.getSurahNameForLocale(langCode, surahNumber);
+    final surahName = QuranMetadata.getSurahNameForLocale(
+      langCode,
+      surahNumber,
+    );
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     final fileName = startAyah == endAyah
         ? 'Verse_${surahNumber}_${startAyah}_$timestamp.png'
@@ -141,11 +146,7 @@ class VerseCardImageExporter {
           await SharePlus.instance.share(
             ShareParams(
               files: [
-                XFile(
-                  normalizedPath,
-                  mimeType: 'image/png',
-                  name: fileName,
-                ),
+                XFile(normalizedPath, mimeType: 'image/png', name: fileName),
               ],
             ),
           );
@@ -156,10 +157,7 @@ class VerseCardImageExporter {
             ? '﴿ $fallbackText ﴾ — سورة $surahName'
             : '( $fallbackText ) — Surah $surahName';
         await SharePlus.instance.share(
-          ShareParams(
-            title: shareTitle,
-            text: shareText,
-          ),
+          ShareParams(title: shareTitle, text: shareText),
         );
       }
     }
@@ -188,7 +186,8 @@ class VerseCardImageExporter {
       );
     }
 
-    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    if (!kIsWeb &&
+        (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       try {
         final saveLocation = await getSaveLocation(
           suggestedName: '$fileName.png',
@@ -254,8 +253,10 @@ class VerseCardImageExporter {
   }) {
     final langCode = Localizations.localeOf(context).languageCode;
     final isAr = langCode == 'ar';
-    final surahName =
-        QuranMetadata.getSurahNameForLocale(langCode, surahNumber);
+    final surahName = QuranMetadata.getSurahNameForLocale(
+      langCode,
+      surahNumber,
+    );
     final l10n = AppLocalizations.of(context)!;
 
     final rangeText = startAyah == endAyah

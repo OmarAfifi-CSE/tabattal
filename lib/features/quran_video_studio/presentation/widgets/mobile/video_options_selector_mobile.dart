@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
-import '../../../domain/entities/video_project_config.dart';
 import '../../../domain/entities/video_enums.dart';
+import '../../../domain/entities/video_project_config.dart';
 
 class VideoOptionsSelectorMobile extends StatelessWidget {
   final VideoProjectConfig config;
@@ -16,7 +17,8 @@ class VideoOptionsSelectorMobile extends StatelessWidget {
     bool? showTafsir,
     bool? showEnglishTranslation,
     bool? showAudioWaveform,
-  }) onToggleOption;
+  })
+  onToggleOption;
 
   const VideoOptionsSelectorMobile({
     super.key,
@@ -67,7 +69,10 @@ class VideoOptionsSelectorMobile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10.r),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
-                    padding: EdgeInsets.symmetric(vertical: 5.h, horizontal: 4.w),
+                    padding: EdgeInsets.symmetric(
+                      vertical: 5.h,
+                      horizontal: 4.w,
+                    ),
                     decoration: BoxDecoration(
                       color: isSelected
                           ? AppColors.accentGold.withValues(alpha: 0.15)
@@ -86,7 +91,9 @@ class VideoOptionsSelectorMobile extends StatelessWidget {
                         Icon(
                           icon,
                           size: 15.sp,
-                          color: isSelected ? AppColors.accentGold : AppColors.textSecondary,
+                          color: isSelected
+                              ? AppColors.accentGold
+                              : AppColors.textSecondary,
                         ),
                         SizedBox(height: 2.h),
                         FittedBox(
@@ -95,8 +102,12 @@ class VideoOptionsSelectorMobile extends StatelessWidget {
                             label,
                             style: TextStyle(
                               fontSize: 11.sp,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                              color: isSelected ? AppColors.accentGold : AppColors.textPrimary,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? AppColors.accentGold
+                                  : AppColors.textPrimary,
                             ),
                           ),
                         ),
@@ -153,7 +164,9 @@ class VideoOptionsSelectorMobile extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12.5.sp,
                             fontWeight: FontWeight.w600,
-                            color: isSelected ? AppColors.accentGold : AppColors.textPrimary,
+                            color: isSelected
+                                ? AppColors.accentGold
+                                : AppColors.textPrimary,
                             height: 1.1,
                           ),
                         ),
@@ -164,8 +177,12 @@ class VideoOptionsSelectorMobile extends StatelessWidget {
                               : l10n.videoQualityFast,
                           style: TextStyle(
                             fontSize: 9.5.sp,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                            color: isSelected ? AppColors.accentGold : AppColors.textSecondary,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: isSelected
+                                ? AppColors.accentGold
+                                : AppColors.textSecondary,
                             height: 1.1,
                           ),
                         ),
@@ -258,11 +275,7 @@ class VideoOptionsSelectorMobile extends StatelessWidget {
           Expanded(
             child: Row(
               children: [
-                Icon(
-                  icon,
-                  size: 16.sp,
-                  color: AppColors.accentGold,
-                ),
+                Icon(icon, size: 16.sp, color: AppColors.accentGold),
                 SizedBox(width: 8.w),
                 Expanded(
                   child: Text(

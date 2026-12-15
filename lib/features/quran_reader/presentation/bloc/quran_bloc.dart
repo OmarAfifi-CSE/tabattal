@@ -1,10 +1,11 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../domain/repositories/quran_repository.dart';
+
 import '../../../../core/constants/quran_constants.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/download_state.dart';
+import '../../domain/repositories/quran_repository.dart';
 import 'quran_event.dart';
 import 'quran_page_cache.dart';
 import 'quran_state.dart';
@@ -94,8 +95,7 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
         savedId = 16;
       }
     } else {
-      if (localeSpecificId == null ||
-          [169, 168, 817, 33].contains(savedId)) {
+      if (localeSpecificId == null || [169, 168, 817, 33].contains(savedId)) {
         savedId = 16;
       }
     }
@@ -136,8 +136,8 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
       (tafsir) {
         final isDownloading =
             _activeDownloadingResourceId != null || (progress < 1.0);
-        final downloadingId = _activeDownloadingResourceId ??
-            (progress < 1.0 ? currentId : null);
+        final downloadingId =
+            _activeDownloadingResourceId ?? (progress < 1.0 ? currentId : null);
         final downloadProgress = _activeDownloadingResourceId == currentId
             ? (_activeDownloadProgress ?? progress)
             : (progress < 1.0 ? progress : (_activeDownloadProgress ?? 0.0));
@@ -180,8 +180,8 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
         final progress = progressResult.getOrNull() ?? 0.0;
         final isDownloading =
             _activeDownloadingResourceId != null || (progress < 1.0);
-        final downloadingId = _activeDownloadingResourceId ??
-            (progress < 1.0 ? currentId : null);
+        final downloadingId =
+            _activeDownloadingResourceId ?? (progress < 1.0 ? currentId : null);
         final downloadProgress = _activeDownloadingResourceId == currentId
             ? (_activeDownloadProgress ?? progress)
             : (progress < 1.0 ? progress : (_activeDownloadProgress ?? 0.0));
@@ -281,7 +281,8 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
     Emitter<QuranState> emit,
   ) async {
     emit(QuranOverlayLoading());
-    final effectiveResourceId = event.resourceId ??
+    final effectiveResourceId =
+        event.resourceId ??
         (event.languageCode != null
             ? QuranConstants.defaultTranslationIdForLocale(event.languageCode!)
             : QuranConstants.defaultTranslationId);

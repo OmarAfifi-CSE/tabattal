@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../l10n/app_localizations.dart';
 
 /// Represents a single verse reference range (e.g., Surah 2, Ayah 153 to 157).
@@ -8,7 +9,7 @@ class VerseRange {
   final int endAyah;
 
   const VerseRange(this.surah, this.startAyah, [int? endAyah])
-      : endAyah = endAyah ?? startAyah;
+    : endAyah = endAyah ?? startAyah;
 
   /// Parse a string like "2:153-157" or "2:201"
   factory VerseRange.parse(String spec) {
@@ -269,9 +270,7 @@ class QuranTopics {
           nameAr: 'سيدنا يوسف عليه السلام',
           nameEn: 'Prophet Joseph (PBUH)',
           nameId: 'Nabi Yusuf AS',
-          verseRanges: [
-            VerseRange(12, 4, 101),
-          ],
+          verseRanges: [VerseRange(12, 4, 101)],
         ),
         QuranSubTopic(
           id: 'musa',
@@ -327,10 +326,7 @@ class QuranTopics {
           nameAr: 'سيدنا أيوب عليه السلام',
           nameEn: 'Prophet Job (PBUH)',
           nameId: 'Nabi Ayyub AS',
-          verseRanges: [
-            VerseRange(21, 83, 84),
-            VerseRange(38, 41, 44),
-          ],
+          verseRanges: [VerseRange(21, 83, 84), VerseRange(38, 41, 44)],
         ),
         QuranSubTopic(
           id: 'yunus',

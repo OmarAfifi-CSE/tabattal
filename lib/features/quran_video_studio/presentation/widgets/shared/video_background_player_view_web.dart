@@ -1,6 +1,8 @@
 import 'dart:js_interop';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:web/web.dart' as web;
+
 import '../../../../../core/theme/app_colors.dart';
 
 /// High-performance Web video background player that renders a native HTML5 `<video>`
@@ -229,10 +231,12 @@ class _VideoBackgroundPlayerViewWebState
             _videoElement!.pause();
           } catch (_) {}
         }
-      } else if (oldWidget.seekSignal != widget.seekSignal && widget.seekPosition != null) {
+      } else if (oldWidget.seekSignal != widget.seekSignal &&
+          widget.seekPosition != null) {
         final videoDuration = _videoElement!.duration;
         if (!videoDuration.isNaN && videoDuration > 0) {
-          final targetSec = (widget.seekPosition!.inMilliseconds / 1000.0) % videoDuration;
+          final targetSec =
+              (widget.seekPosition!.inMilliseconds / 1000.0) % videoDuration;
           _videoElement!.currentTime = targetSec;
           if (widget.isPlaying) {
             try {
@@ -249,7 +253,8 @@ class _VideoBackgroundPlayerViewWebState
           oldWidget.currentPosition != widget.currentPosition) {
         final videoDuration = _videoElement!.duration;
         if (!videoDuration.isNaN && videoDuration > 0) {
-          final targetSec = (widget.currentPosition!.inMilliseconds / 1000.0) % videoDuration;
+          final targetSec =
+              (widget.currentPosition!.inMilliseconds / 1000.0) % videoDuration;
           final diffSec = (_videoElement!.currentTime - targetSec).abs();
           if (diffSec > 1.0) {
             _videoElement!.currentTime = targetSec;
@@ -334,7 +339,10 @@ class _VideoBackgroundPlayerViewWebState
             Center(
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 24),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.75),
                   borderRadius: BorderRadius.circular(12),

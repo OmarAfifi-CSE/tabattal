@@ -1,8 +1,7 @@
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../core/services/desktop_window_service.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../data/services/custom_image_service.dart';
@@ -66,7 +65,10 @@ class CustomBackgroundModal extends StatefulWidget {
         ),
         insetPadding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth.w, maxHeight: maxHeight.h),
+          constraints: BoxConstraints(
+            maxWidth: maxWidth.w,
+            maxHeight: maxHeight.h,
+          ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(24.r),
             child: CustomBackgroundModal(
@@ -109,11 +111,7 @@ class _CustomBackgroundModalState extends State<CustomBackgroundModal> {
       if (!mounted) return;
       if (path != null) {
         Navigator.pop(context);
-        if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-          try {
-            await windowManager.focus();
-          } catch (_) {}
-        }
+        DesktopWindowService.focus();
         WidgetsBinding.instance.addPostFrameCallback((_) {
           widget.onImageSelected(path);
         });
@@ -149,11 +147,7 @@ class _CustomBackgroundModalState extends State<CustomBackgroundModal> {
       final path = await CustomImageService.downloadImageFromUrl(url);
       if (!mounted) return;
       Navigator.pop(context);
-      if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-        try {
-          await windowManager.focus();
-        } catch (_) {}
-      }
+      DesktopWindowService.focus();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         widget.onImageSelected(path);
       });
@@ -193,182 +187,72 @@ class _CustomBackgroundModalState extends State<CustomBackgroundModal> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-            // Drag Handle
-            if (!widget.isDialog)
-              Center(
-                child: Container(
-                  width: 36.w,
-                  height: 4.h,
+              // Drag Handle
+              if (!widget.isDialog)
+                Center(
+                  child: Container(
+                    width: 36.w,
+                    height: 4.h,
+                    margin: EdgeInsets.only(bottom: 12.h),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentGold.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(2.r),
+                    ),
+                  ),
+                ),
+
+              // Header Row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    l10n.videoStudioCustomPhotoTitle,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                    splashRadius: 20,
+                  ),
+                ],
+              ),
+              SizedBox(height: 4.h),
+              const Divider(height: 1),
+              SizedBox(height: 16.h),
+
+              if (_errorMessage != null) ...[
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 8.h,
+                  ),
                   margin: EdgeInsets.only(bottom: 12.h),
                   decoration: BoxDecoration(
-                    color: AppColors.accentGold.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2.r),
-                  ),
-                ),
-              ),
-
-            // Header Row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  l10n.videoStudioCustomPhotoTitle,
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
-                  splashRadius: 20,
-                ),
-              ],
-            ),
-            SizedBox(height: 4.h),
-            const Divider(height: 1),
-            SizedBox(height: 16.h),
-
-            if (_errorMessage != null) ...[
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-                margin: EdgeInsets.only(bottom: 12.h),
-                decoration: BoxDecoration(
-                  color: errorColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10.r),
-                  border: Border.all(
-                    color: errorColor.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      color: errorColor,
-                      size: 18.sp,
-                    ),
-                    SizedBox(width: 8.w),
-                    Expanded(
-                      child: Text(
-                        _errorMessage!,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: errorColor,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-
-            if (_isLoading) ...[
-              Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20.h),
-                  child: Column(
-                    children: [
-                      CircularProgressIndicator(color: AppColors.accentGold),
-                      SizedBox(height: 10.h),
-                      Text(
-                        l10n.videoStudioLoadingImage,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ] else ...[
-              // Option 1: Pick from Gallery
-              _buildOptionTile(
-                icon: Icons.photo_library_outlined,
-                title: l10n.videoStudioChooseImageGallery,
-                subtitle: l10n.videoStudioChooseImageGallerySub,
-                onTap: _handlePickGallery,
-              ),
-              SizedBox(height: 10.h),
-
-              // Option 2: Image URL
-              _buildOptionTile(
-                icon: Icons.link_rounded,
-                title: l10n.videoStudioImageUrl,
-                subtitle: l10n.videoStudioImageUrlSub,
-                onTap: () {
-                  setState(() {
-                    _isUrlInputExpanded = !_isUrlInputExpanded;
-                    _errorMessage = null;
-                  });
-                },
-              ),
-
-              if (_isUrlInputExpanded) ...[
-                SizedBox(height: 10.h),
-                Container(
-                  padding: EdgeInsets.all(12.w),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceCream,
-                    borderRadius: BorderRadius.circular(12.r),
+                    color: errorColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10.r),
                     border: Border.all(
-                      color: AppColors.accentGold.withValues(alpha: 0.3),
+                      color: errorColor.withValues(alpha: 0.3),
                     ),
                   ),
-                  child: Column(
+                  child: Row(
                     children: [
-                      TextField(
-                        controller: _urlController,
-                        textAlignVertical: TextAlignVertical.center,
-                        keyboardType: TextInputType.url,
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: AppColors.textPrimary,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'https://example.com/image.jpg',
-                          hintTextDirection: TextDirection.ltr,
-                          hintStyle: TextStyle(
-                            fontSize: 11.5.sp,
-                            color: AppColors.textSecondary.withValues(alpha: 0.6),
-                          ),
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 12.w,
-                            vertical: 10.h,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8.r),
-                            borderSide: BorderSide(
-                              color: AppColors.divider,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8.r),
-                            borderSide: BorderSide(
-                              color: AppColors.accentGold,
-                            ),
-                          ),
-                        ),
+                      Icon(
+                        Icons.error_outline_rounded,
+                        color: errorColor,
+                        size: 18.sp,
                       ),
-                      SizedBox(height: 10.h),
-                      ElevatedButton.icon(
-                        onPressed: _handleDownloadUrl,
-                        icon: Icon(Icons.download_rounded, size: 18.r),
-                        label: Text(l10n.videoStudioApplyImage),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.accentGold,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 20.w,
-                            vertical: 8.h,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10.r),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: errorColor,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -377,52 +261,161 @@ class _CustomBackgroundModalState extends State<CustomBackgroundModal> {
                 ),
               ],
 
-              // Option 3: Remove custom image if active
-              if (widget.currentImagePath != null) ...[
-                SizedBox(height: 14.h),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-                      try {
-                        windowManager.focus();
-                      } catch (_) {}
-                    }
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      widget.onImageRemoved?.call();
+              if (_isLoading) ...[
+                Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20.h),
+                    child: Column(
+                      children: [
+                        CircularProgressIndicator(color: AppColors.accentGold),
+                        SizedBox(height: 10.h),
+                        Text(
+                          l10n.videoStudioLoadingImage,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ] else ...[
+                // Option 1: Pick from Gallery
+                _buildOptionTile(
+                  icon: Icons.photo_library_outlined,
+                  title: l10n.videoStudioChooseImageGallery,
+                  subtitle: l10n.videoStudioChooseImageGallerySub,
+                  onTap: _handlePickGallery,
+                ),
+                SizedBox(height: 10.h),
+
+                // Option 2: Image URL
+                _buildOptionTile(
+                  icon: Icons.link_rounded,
+                  title: l10n.videoStudioImageUrl,
+                  subtitle: l10n.videoStudioImageUrlSub,
+                  onTap: () {
+                    setState(() {
+                      _isUrlInputExpanded = !_isUrlInputExpanded;
+                      _errorMessage = null;
                     });
                   },
-                  icon: Icon(
-                    Icons.delete_outline_rounded,
-                    size: 18.sp,
-                    color: errorColor,
-                  ),
-                  label: Text(
-                    l10n.videoStudioRemoveCustomImage,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      color: errorColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(
-                      color: errorColor.withValues(alpha: 0.4),
-                    ),
-                    padding: EdgeInsets.symmetric(vertical: 10.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
                 ),
+
+                if (_isUrlInputExpanded) ...[
+                  SizedBox(height: 10.h),
+                  Container(
+                    padding: EdgeInsets.all(12.w),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceCream,
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(
+                        color: AppColors.accentGold.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        TextField(
+                          controller: _urlController,
+                          textAlignVertical: TextAlignVertical.center,
+                          keyboardType: TextInputType.url,
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: AppColors.textPrimary,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'https://example.com/image.jpg',
+                            hintTextDirection: TextDirection.ltr,
+                            hintStyle: TextStyle(
+                              fontSize: 11.5.sp,
+                              color: AppColors.textSecondary.withValues(
+                                alpha: 0.6,
+                              ),
+                            ),
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 12.w,
+                              vertical: 10.h,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8.r),
+                              borderSide: BorderSide(color: AppColors.divider),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8.r),
+                              borderSide: BorderSide(
+                                color: AppColors.accentGold,
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 10.h),
+                        ElevatedButton.icon(
+                          onPressed: _handleDownloadUrl,
+                          icon: Icon(Icons.download_rounded, size: 18.r),
+                          label: Text(l10n.videoStudioApplyImage),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.accentGold,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 20.w,
+                              vertical: 8.h,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10.r),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                // Option 3: Remove custom image if active
+                if (widget.currentImagePath != null) ...[
+                  SizedBox(height: 14.h),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      DesktopWindowService.focus();
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        widget.onImageRemoved?.call();
+                      });
+                    },
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18.sp,
+                      color: errorColor,
+                    ),
+                    label: Text(
+                      l10n.videoStudioRemoveCustomImage,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        color: errorColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(
+                        color: errorColor.withValues(alpha: 0.4),
+                      ),
+                      padding: EdgeInsets.symmetric(vertical: 10.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ],
-          ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildOptionTile({
     required IconData icon,
@@ -451,11 +444,7 @@ class _CustomBackgroundModalState extends State<CustomBackgroundModal> {
                 color: AppColors.accentGold.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                color: AppColors.accentGold,
-                size: 20.sp,
-              ),
+              child: Icon(icon, color: AppColors.accentGold, size: 20.sp),
             ),
             SizedBox(width: 12.w),
             Expanded(

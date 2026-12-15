@@ -1,8 +1,10 @@
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../l10n/app_localizations.dart';
@@ -30,8 +32,10 @@ class TafsirOption {
   static final Set<int> _cachedDownloadedIds = {16};
   static final Map<int, double> _cachedProgressMap = {16: 1.0};
 
-  static Set<int> get cachedDownloadedIds => Set.unmodifiable(_cachedDownloadedIds);
-  static Map<int, double> get cachedProgressMap => Map.unmodifiable(_cachedProgressMap);
+  static Set<int> get cachedDownloadedIds =>
+      Set.unmodifiable(_cachedDownloadedIds);
+  static Map<int, double> get cachedProgressMap =>
+      Map.unmodifiable(_cachedProgressMap);
 
   static void markDownloaded(int id) {
     _cachedDownloadedIds.add(id);
@@ -102,15 +106,18 @@ class TafsirOption {
       final id = item.$1;
       final name = item.$2;
       final langBadge = item.$3;
-      final isDownloaded = id == 16 ||
+      final isDownloaded =
+          id == 16 ||
           _cachedDownloadedIds.contains(id) ||
           downloadedIds.contains(id) ||
-          (_cachedProgressMap[id] != null && _cachedProgressMap[id]! >= 0.995) ||
+          (_cachedProgressMap[id] != null &&
+              _cachedProgressMap[id]! >= 0.995) ||
           (progressMap != null &&
               progressMap.containsKey(id) &&
               progressMap[id]! >= 0.995);
 
-      final isDownloading = !isDownloaded &&
+      final isDownloading =
+          !isDownloaded &&
           ((activeDownloadingId == id) ||
               (progressMap != null &&
                   progressMap.containsKey(id) &&
@@ -208,7 +215,8 @@ class TafsirSelectorMenu extends StatelessWidget {
     final maxH = maxHeight ?? math.min(220.0, options.length * itemH);
     final langCode = Localizations.localeOf(context).languageCode;
     final isAr = langCode == 'ar';
-    final effectiveWidth = menuWidth ?? (isAr ? 120.0 : (langCode == 'id' ? 225.0 : 210.0));
+    final effectiveWidth =
+        menuWidth ?? (isAr ? 120.0 : (langCode == 'id' ? 225.0 : 210.0));
 
     QuranBloc? quranBloc;
     try {
@@ -231,9 +239,7 @@ class TafsirSelectorMenu extends StatelessWidget {
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12.r),
-        side: BorderSide(
-          color: AppColors.accentGold.withValues(alpha: 0.2),
-        ),
+        side: BorderSide(color: AppColors.accentGold.withValues(alpha: 0.2)),
       ),
       clipBehavior: Clip.hardEdge,
       onSelected: onSelected,
@@ -260,7 +266,8 @@ class TafsirSelectorMenu extends StatelessWidget {
           ),
         ),
       ],
-      child: trigger ??
+      child:
+          trigger ??
           Padding(
             padding: EdgeInsets.all(8.0.r),
             child: Icon(
@@ -333,7 +340,8 @@ class _TafsirMenuScrollableContentState
     double offset = 0;
     final totalHeight = widget.options.length * widget.itemHeight;
     if (index != -1 && totalHeight > widget.maxHeight) {
-      offset = (index * widget.itemHeight) -
+      offset =
+          (index * widget.itemHeight) -
           (widget.maxHeight / 2) +
           (widget.itemHeight / 2);
       if (offset < 0) offset = 0;
@@ -356,7 +364,8 @@ class _TafsirMenuScrollableContentState
     } else if (listenable is ValueListenable<Map<int, double>>) {
       final map = listenable.value;
       _liveProgressMap.addAll(map);
-      if (_activeDownloadingId != null && map.containsKey(_activeDownloadingId)) {
+      if (_activeDownloadingId != null &&
+          map.containsKey(_activeDownloadingId)) {
         _activeDownloadProgress = map[_activeDownloadingId];
       }
     }
@@ -470,8 +479,7 @@ class _TafsirMenuScrollableContentState
                           children: [
                             if (isSelected)
                               Padding(
-                                padding:
-                                    EdgeInsetsDirectional.only(end: 6.w),
+                                padding: EdgeInsetsDirectional.only(end: 6.w),
                                 child: Icon(
                                   Icons.check_rounded,
                                   color: AppColors.accentGold,
@@ -486,10 +494,14 @@ class _TafsirMenuScrollableContentState
                                   vertical: 1.h,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.accentGold.withValues(alpha: 0.14),
+                                  color: AppColors.accentGold.withValues(
+                                    alpha: 0.14,
+                                  ),
                                   borderRadius: BorderRadius.circular(4.r),
                                   border: Border.all(
-                                    color: AppColors.accentGold.withValues(alpha: 0.35),
+                                    color: AppColors.accentGold.withValues(
+                                      alpha: 0.35,
+                                    ),
                                     width: 0.8.w,
                                   ),
                                 ),

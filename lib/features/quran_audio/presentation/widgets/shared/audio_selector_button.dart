@@ -1,6 +1,8 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 
 /// A reusable, styled selector dropdown button with auto-scroll and centering
@@ -51,9 +53,7 @@ class AudioSelectorButton<T> extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceCream,
         borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(
-          color: AppColors.accentGold.withValues(alpha: 0.4),
-        ),
+        border: Border.all(color: AppColors.accentGold.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
@@ -151,7 +151,6 @@ class AudioSelectorButton<T> extends StatelessWidget {
   }
 }
 
-
 class _PopupMenuScrollableContent<T> extends StatefulWidget {
   final List<T> items;
   final T value;
@@ -185,7 +184,8 @@ class _PopupMenuScrollableContentState<T>
     double offset = 0;
     final totalHeight = widget.items.length * widget.itemHeight;
     if (index != -1 && totalHeight > widget.maxHeight) {
-      offset = (index * widget.itemHeight) -
+      offset =
+          (index * widget.itemHeight) -
           (widget.maxHeight / 2) +
           (widget.itemHeight / 2);
       if (offset < 0) offset = 0;

@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../../../core/bloc/volume/app_volume_cubit.dart';
@@ -15,11 +16,9 @@ import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/arabic_text_utils.dart';
 import '../../../../../core/utils/responsive_layout.dart';
 import '../../../../../l10n/app_localizations.dart';
-import '../../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../../quran_audio/presentation/bloc/audio_bloc.dart';
 import '../../../../quran_audio/presentation/bloc/audio_event.dart';
 import '../../../../quran_reader/data/models/verse_model.dart';
-
 import '../../../../quran_video_studio/data/repositories/video_studio_repository_impl.dart';
 import '../../../../quran_video_studio/data/services/video_export_service.dart';
 import '../../../../quran_video_studio/domain/entities/video_enums.dart';
@@ -27,26 +26,25 @@ import '../../../../quran_video_studio/domain/entities/video_project_config.dart
 import '../../../../quran_video_studio/presentation/bloc/video_studio_bloc.dart';
 import '../../../../quran_video_studio/presentation/bloc/video_studio_event.dart';
 import '../../../../quran_video_studio/presentation/bloc/video_studio_state.dart';
-import '../../../../quran_video_studio/presentation/widgets/web/video_aspect_ratio_bar_web.dart';
+import '../../../../quran_video_studio/presentation/utils/video_studio_error_helper.dart';
 import '../../../../quran_video_studio/presentation/widgets/shared/video_background_player_view.dart';
-import '../../../../quran_video_studio/presentation/widgets/web/video_background_selector_web.dart';
 import '../../../../quran_video_studio/presentation/widgets/shared/video_export_progress_dialog.dart';
 import '../../../../quran_video_studio/presentation/widgets/shared/video_frame_painter.dart';
 import '../../../../quran_video_studio/presentation/widgets/shared/video_fullscreen_preview_modal.dart';
+import '../../../../quran_video_studio/presentation/widgets/shared/video_timeline_scrubber.dart';
+import '../../../../quran_video_studio/presentation/widgets/web/video_aspect_ratio_bar_web.dart';
+import '../../../../quran_video_studio/presentation/widgets/web/video_background_selector_web.dart';
 import '../../../../quran_video_studio/presentation/widgets/web/video_options_selector_web.dart';
 import '../../../../quran_video_studio/presentation/widgets/web/video_range_picker_web.dart';
 import '../../../../quran_video_studio/presentation/widgets/web/video_reciter_selector_web.dart';
 import '../../../../quran_video_studio/presentation/widgets/web/video_theme_selector_web.dart';
-import '../../../../quran_video_studio/presentation/widgets/shared/video_timeline_scrubber.dart';
-import '../../../../quran_video_studio/presentation/utils/video_studio_error_helper.dart';
-
+import '../../../../settings/presentation/bloc/settings_bloc.dart';
+import '../mobile/verse_card_generator_sheet_mobile.dart';
 import '../shared/helpers/verse_card_text_utils.dart';
 import '../shared/services/verse_card_image_exporter.dart';
 import '../shared/widgets/verse_card_content_preview.dart';
 import '../shared/widgets/verse_card_full_page_preview.dart';
 import '../shared/widgets/verse_card_text_preview.dart';
-
-import '../mobile/verse_card_generator_sheet_mobile.dart';
 
 // Re-export models for external consumers
 export '../shared/models/verse_card_theme.dart';
@@ -98,7 +96,10 @@ void showVerseCardGeneratorModalWeb(
         vertical: (isLandscape ? 10.0 : 18.0).h,
       ),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxDialogW, maxHeight: maxDialogH),
+        constraints: BoxConstraints(
+          maxWidth: maxDialogW,
+          maxHeight: maxDialogH,
+        ),
         child: VerseCardGeneratorSheetWeb(
           verse: verse,
           tafsirText: tafsirText,
@@ -154,13 +155,13 @@ class VerseCardGeneratorSheetWeb extends StatelessWidget {
           ),
           appVolumeCubit: volumeCubit,
         )..add(
-            VideoStudioInitRequested(
-              surahNumber: surahNum,
-              startAyah: verse.verseNumber,
-              endAyah: verse.verseNumber,
-              verses: initialVerses ?? [verse],
-            ),
-          );
+          VideoStudioInitRequested(
+            surahNumber: surahNum,
+            startAyah: verse.verseNumber,
+            endAyah: verse.verseNumber,
+            verses: initialVerses ?? [verse],
+          ),
+        );
       },
       child: _VerseCardGeneratorSheetWebContent(
         verse: verse,
@@ -260,7 +261,10 @@ class _VerseCardGeneratorSheetWebContentState
           .map((w) => w.code.isNotEmpty ? w.code : w.textUthmani)
           .join(' ');
       _qcfSpans = [
-        TextSpan(text: codeText, style: TextStyle(fontFamily: fontFamily)),
+        TextSpan(
+          text: codeText,
+          style: TextStyle(fontFamily: fontFamily),
+        ),
       ];
       _isLoadingText = false;
     } else {
@@ -281,8 +285,9 @@ class _VerseCardGeneratorSheetWebContentState
     try {
       final settingsState = context.read<SettingsBloc>().state;
       final activeThemeId = settingsState.effectiveMushafTheme.id;
-      final idx =
-          VerseCardTheme.themes.indexWhere((t) => t.id == activeThemeId);
+      final idx = VerseCardTheme.themes.indexWhere(
+        (t) => t.id == activeThemeId,
+      );
       return idx != -1 ? idx : 0;
     } catch (_) {
       return 0;
@@ -546,10 +551,7 @@ class _VerseCardGeneratorSheetWebContentState
 
       for (int ayah = safeStart; ayah <= safeEnd; ayah++) {
         final rootAyah = directAyahs.isNotEmpty
-            ? directAyahs.lastWhere(
-                (a) => a <= ayah,
-                orElse: () => ayah,
-              )
+            ? directAyahs.lastWhere((a) => a <= ayah, orElse: () => ayah)
             : ayah;
 
         final verseTafsir = tafsirMap[rootAyah] ?? '';
@@ -630,10 +632,7 @@ class _VerseCardGeneratorSheetWebContentState
 
       for (int ayah = safeStart; ayah <= safeEnd; ayah++) {
         final rootAyah = directAyahs.isNotEmpty
-            ? directAyahs.lastWhere(
-                (a) => a <= ayah,
-                orElse: () => ayah,
-              )
+            ? directAyahs.lastWhere((a) => a <= ayah, orElse: () => ayah)
             : ayah;
 
         final verseTranslation = translationMap[rootAyah] ?? '';
@@ -731,8 +730,8 @@ class _VerseCardGeneratorSheetWebContentState
     } catch (e) {
       if (mounted) {
         setState(() {
-          _statusMessage =
-              AppLocalizations.of(context)!.verseCardShareError(e.toString());
+          _statusMessage = AppLocalizations.of(context)!
+              .verseCardShareError(e.toString());
           _isSuccessStatus = false;
         });
       }
@@ -777,8 +776,8 @@ class _VerseCardGeneratorSheetWebContentState
     } catch (e) {
       if (mounted) {
         setState(() {
-          _statusMessage =
-              AppLocalizations.of(context)!.verseCardSaveError(e.toString());
+          _statusMessage = AppLocalizations.of(context)!
+              .verseCardSaveError(e.toString());
           _isSuccessStatus = false;
         });
       }
@@ -836,70 +835,75 @@ class _VerseCardGeneratorSheetWebContentState
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) {
-          context.read<VideoStudioBloc>().add(const VideoStudioPlaybackPaused());
+          context.read<VideoStudioBloc>().add(
+            const VideoStudioPlaybackPaused(),
+          );
         }
       },
       child: BlocConsumer<VideoStudioBloc, VideoStudioState>(
-      listener: (context, videoState) async {
-        if (videoState.errorMessage != null && videoState.errorMessage!.isNotEmpty) {
-          if (_isExportDialogOpen) {
-            _dismissExportDialog();
-          }
-          if (mounted && _selectedFormat == ShareFormat.video) {
-            setState(() {
-              _statusMessage = VideoStudioErrorHelper.getLocalizedError(
-                context,
-                videoState.errorMessage,
-              );
-              _isSuccessStatus = false;
-            });
-          }
-        } else if (videoState.exportProgress.isRendering && !_isExportDialogOpen) {
-          _showExportDialog(context, context.read<VideoStudioBloc>());
-        } else if (videoState.exportProgress.isCompleted &&
-            videoState.exportProgress.outputPath != null &&
-            videoState.exportProgress.outputPath!.isNotEmpty) {
-          final outputPath = videoState.exportProgress.outputPath!;
-          if (_isExportDialogOpen) {
-            _dismissExportDialog();
-          }
+        listener: (context, videoState) async {
+          if (videoState.errorMessage != null &&
+              videoState.errorMessage!.isNotEmpty) {
+            if (_isExportDialogOpen) {
+              _dismissExportDialog();
+            }
+            if (mounted && _selectedFormat == ShareFormat.video) {
+              setState(() {
+                _statusMessage = VideoStudioErrorHelper.getLocalizedError(
+                  context,
+                  videoState.errorMessage,
+                );
+                _isSuccessStatus = false;
+              });
+            }
+          } else if (videoState.exportProgress.isRendering &&
+              !_isExportDialogOpen) {
+            _showExportDialog(context, context.read<VideoStudioBloc>());
+          } else if (videoState.exportProgress.isCompleted &&
+              videoState.exportProgress.outputPath != null &&
+              videoState.exportProgress.outputPath!.isNotEmpty) {
+            final outputPath = videoState.exportProgress.outputPath!;
+            if (_isExportDialogOpen) {
+              _dismissExportDialog();
+            }
 
-          if (_lastCompletedOutputPath != outputPath) {
-            _lastCompletedOutputPath = outputPath;
-            if (videoState.pendingExportAction == VideoExportAction.share) {
-              await VideoExportService.shareOutput(
-                filePath: outputPath,
-              );
-            } else {
-              final surahName = QuranMetadata.getSurahName(_surahNumber);
-              final suggestedName = 'Tabattal_${surahName}_$_startAyah-$_endAyah.mp4';
-              final saved = await VideoExportService.saveVideo(
-                filePath: outputPath,
-                suggestedName: suggestedName,
-              );
-              if (mounted && saved != null) {
-                setState(() {
-                  _statusMessage = saved
-                      ? l10n.videoStudioDownloadedSuccess
-                      : l10n.videoStudioDownloadedError;
-                  _isSuccessStatus = saved;
-                });
+            if (_lastCompletedOutputPath != outputPath) {
+              _lastCompletedOutputPath = outputPath;
+              if (videoState.pendingExportAction == VideoExportAction.share) {
+                await VideoExportService.shareOutput(filePath: outputPath);
+              } else {
+                final surahName = QuranMetadata.getSurahName(_surahNumber);
+                final suggestedName =
+                    'Tabattal_${surahName}_$_startAyah-$_endAyah.mp4';
+                final saved = await VideoExportService.saveVideo(
+                  filePath: outputPath,
+                  suggestedName: suggestedName,
+                );
+                if (mounted && saved != null) {
+                  setState(() {
+                    _statusMessage = saved
+                        ? l10n.videoStudioDownloadedSuccess
+                        : l10n.videoStudioDownloadedError;
+                    _isSuccessStatus = saved;
+                  });
+                }
               }
             }
           }
-        }
-      },
-      builder: (context, videoState) {
-        final isLandscape = screenW > screenH;
+        },
+        builder: (context, videoState) {
+          final isLandscape = screenW > screenH;
 
-        return Directionality(
-          textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
+          return Directionality(
+            textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: maxSheetHeight),
               child: Container(
                 decoration: BoxDecoration(
                   color: AppColors.cardCream,
-                  borderRadius: BorderRadius.circular(isLandscape ? 16.0 : 20.r),
+                  borderRadius: BorderRadius.circular(
+                    isLandscape ? 16.0 : 20.r,
+                  ),
                 ),
                 padding: EdgeInsets.fromLTRB(
                   isLandscape ? 18.0 : 22.w,
@@ -928,10 +932,11 @@ class _VerseCardGeneratorSheetWebContentState
                                 ],
                               );
                             },
-                            transitionBuilder: (child, animation) => FadeTransition(
-                              opacity: animation,
-                              child: child,
-                            ),
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                                  opacity: animation,
+                                  child: child,
+                                ),
                             child: Align(
                               alignment: AlignmentDirectional.centerStart,
                               key: ValueKey(_selectedFormat),
@@ -950,133 +955,167 @@ class _VerseCardGeneratorSheetWebContentState
                         ),
                         IconButton(
                           onPressed: () {
-                            context.read<VideoStudioBloc>().add(const VideoStudioPlaybackPaused());
+                            context.read<VideoStudioBloc>().add(
+                              const VideoStudioPlaybackPaused(),
+                            );
                             Navigator.pop(context);
                           },
-                          icon: Icon(Icons.close_rounded, size: isLandscape ? 22.0 : 26.sp),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: isLandscape ? 22.0 : 26.sp,
+                          ),
                           splashRadius: 20,
                         ),
                       ],
                     ),
-                  const Divider(height: 1),
-                  SizedBox(height: isLandscape ? 8.0 : 12.h),
+                    const Divider(height: 1),
+                    SizedBox(height: isLandscape ? 8.0 : 12.h),
 
-                  if (isLandscape)
-                    Expanded(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Left Column: Preview area + Video Player Controls
-                          Expanded(
-                            flex: 6,
-                            child: Center(
-                              child: SingleChildScrollView(
-                                physics: const BouncingScrollPhysics(),
-                                child: _buildPreviewArea(videoState, isLandscape: true),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 14.0),
-                          Container(
-                            width: 1,
-                            color: AppColors.divider,
-                            margin: const EdgeInsets.symmetric(vertical: 4),
-                          ),
-                          const SizedBox(width: 14.0),
-                          // Right Column: Format Selector + Dynamic Options + Action Buttons
-                          Expanded(
-                            flex: 5,
-                            child: Column(
-                              children: [
-                                Expanded(
-                                  child: SingleChildScrollView(
-                                    controller: _scrollController,
-                                    physics: const BouncingScrollPhysics(),
-                                    child: Column(
-                                      children: [
-                                        _VerseCardFormatSelectorWeb(
-                                          selectedFormat: _selectedFormat,
-                                          onFormatChanged: (newFormat) {
-                                            if (_selectedFormat != newFormat) {
-                                              if (_selectedFormat == ShareFormat.video) {
-                                                context
-                                                    .read<VideoStudioBloc>()
-                                                    .add(const VideoStudioPlaybackReset());
-                                              }
-                                              setState(() {
-                                                _selectedFormat = newFormat;
-                                                _statusMessage = null;
-                                              });
-                                              if (newFormat == ShareFormat.fullPage) {
-                                                _loadFullPageData();
-                                              }
-                                            }
-                                          },
-                                        ),
-                                        AnimatedSize(
-                                          duration: const Duration(milliseconds: 280),
-                                          curve: Curves.easeInOutCubic,
-                                          alignment: Alignment.topCenter,
-                                          child: AnimatedSwitcher(
-                                            duration: const Duration(milliseconds: 240),
-                                            reverseDuration: const Duration(milliseconds: 160),
-                                            switchInCurve: Curves.easeOutCubic,
-                                            switchOutCurve: Curves.easeInCubic,
-                                            child: _buildOptionsArea(videoState),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                    if (isLandscape)
+                      Expanded(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Left Column: Preview area + Video Player Controls
+                            Expanded(
+                              flex: 6,
+                              child: Center(
+                                child: SingleChildScrollView(
+                                  physics: const BouncingScrollPhysics(),
+                                  child: _buildPreviewArea(
+                                    videoState,
+                                    isLandscape: true,
                                   ),
                                 ),
-                                SizedBox(height: isLandscape ? 16.0 : 20.0),
-                                _VerseCardActionButtonsWeb(
-                                  selectedFormat: _selectedFormat,
-                                  isSharing: _isSharing,
-                                  isSaving: _isSaving,
-                                  isExportingVideo: videoState.exportProgress.isRendering || videoState.isPreparingAudio,
-                                  onShare: _shareCard,
-                                  onSave: _saveCardImage,
-                                  onCopyText: () => _copyTextToClipboard(context),
-                                  onShareVideo: () {
-                                    _lastCompletedOutputPath = null;
-                                    final bloc = context.read<VideoStudioBloc>();
-                                    _showExportDialog(context, bloc);
-                                    bloc.add(
-                                      const VideoStudioExportStarted(
-                                        action: VideoExportAction.share,
-                                      ),
-                                    );
-                                  },
-                                  onSaveVideo: () {
-                                    _lastCompletedOutputPath = null;
-                                    final bloc = context.read<VideoStudioBloc>();
-                                    _showExportDialog(context, bloc);
-                                    bloc.add(
-                                      const VideoStudioExportStarted(
-                                        action: VideoExportAction.saveToGallery,
-                                      ),
-                                    );
-                                  },
-                                   statusMessage: _statusMessage ??
-                                       (_selectedFormat == ShareFormat.video &&
-                                               videoState.errorMessage != null &&
-                                               videoState.errorMessage!.isNotEmpty
-                                           ? VideoStudioErrorHelper.getLocalizedError(
-                                               context,
-                                               videoState.errorMessage,
-                                             )
-                                           : null),
-                                   isSuccessStatus: _statusMessage != null ? _isSuccessStatus : false,
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    ...[
+                            const SizedBox(width: 14.0),
+                            Container(
+                              width: 1,
+                              color: AppColors.divider,
+                              margin: const EdgeInsets.symmetric(vertical: 4),
+                            ),
+                            const SizedBox(width: 14.0),
+                            // Right Column: Format Selector + Dynamic Options + Action Buttons
+                            Expanded(
+                              flex: 5,
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                    child: SingleChildScrollView(
+                                      controller: _scrollController,
+                                      physics: const BouncingScrollPhysics(),
+                                      child: Column(
+                                        children: [
+                                          _VerseCardFormatSelectorWeb(
+                                            selectedFormat: _selectedFormat,
+                                            onFormatChanged: (newFormat) {
+                                              if (_selectedFormat !=
+                                                  newFormat) {
+                                                if (_selectedFormat ==
+                                                    ShareFormat.video) {
+                                                  context
+                                                      .read<VideoStudioBloc>()
+                                                      .add(
+                                                        const VideoStudioPlaybackReset(),
+                                                      );
+                                                }
+                                                setState(() {
+                                                  _selectedFormat = newFormat;
+                                                  _statusMessage = null;
+                                                });
+                                                if (newFormat ==
+                                                    ShareFormat.fullPage) {
+                                                  _loadFullPageData();
+                                                }
+                                              }
+                                            },
+                                          ),
+                                          AnimatedSize(
+                                            duration: const Duration(
+                                              milliseconds: 280,
+                                            ),
+                                            curve: Curves.easeInOutCubic,
+                                            alignment: Alignment.topCenter,
+                                            child: AnimatedSwitcher(
+                                              duration: const Duration(
+                                                milliseconds: 240,
+                                              ),
+                                              reverseDuration: const Duration(
+                                                milliseconds: 160,
+                                              ),
+                                              switchInCurve:
+                                                  Curves.easeOutCubic,
+                                              switchOutCurve:
+                                                  Curves.easeInCubic,
+                                              child: _buildOptionsArea(
+                                                videoState,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(height: isLandscape ? 16.0 : 20.0),
+                                  _VerseCardActionButtonsWeb(
+                                    selectedFormat: _selectedFormat,
+                                    isSharing: _isSharing,
+                                    isSaving: _isSaving,
+                                    isExportingVideo:
+                                        videoState.exportProgress.isRendering ||
+                                        videoState.isPreparingAudio,
+                                    onShare: _shareCard,
+                                    onSave: _saveCardImage,
+                                    onCopyText: () =>
+                                        _copyTextToClipboard(context),
+                                    onShareVideo: () {
+                                      _lastCompletedOutputPath = null;
+                                      final bloc = context
+                                          .read<VideoStudioBloc>();
+                                      _showExportDialog(context, bloc);
+                                      bloc.add(
+                                        const VideoStudioExportStarted(
+                                          action: VideoExportAction.share,
+                                        ),
+                                      );
+                                    },
+                                    onSaveVideo: () {
+                                      _lastCompletedOutputPath = null;
+                                      final bloc = context
+                                          .read<VideoStudioBloc>();
+                                      _showExportDialog(context, bloc);
+                                      bloc.add(
+                                        const VideoStudioExportStarted(
+                                          action:
+                                              VideoExportAction.saveToGallery,
+                                        ),
+                                      );
+                                    },
+                                    statusMessage:
+                                        _statusMessage ??
+                                        (_selectedFormat == ShareFormat.video &&
+                                                videoState.errorMessage !=
+                                                    null &&
+                                                videoState
+                                                    .errorMessage!
+                                                    .isNotEmpty
+                                            ? VideoStudioErrorHelper.getLocalizedError(
+                                                context,
+                                                videoState.errorMessage,
+                                              )
+                                            : null),
+                                    isSuccessStatus: _statusMessage != null
+                                        ? _isSuccessStatus
+                                        : false,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else ...[
                       Flexible(
                         child: SingleChildScrollView(
                           controller: _scrollController,
@@ -1090,25 +1129,31 @@ class _VerseCardGeneratorSheetWebContentState
                                 alignment: Alignment.topCenter,
                                 child: AnimatedSwitcher(
                                   duration: const Duration(milliseconds: 240),
-                                  reverseDuration: const Duration(milliseconds: 160),
+                                  reverseDuration: const Duration(
+                                    milliseconds: 160,
+                                  ),
                                   switchInCurve: Curves.easeOutCubic,
                                   switchOutCurve: Curves.easeInCubic,
-                                  layoutBuilder: (currentChild, previousChildren) {
-                                    return Stack(
-                                      alignment: Alignment.topCenter,
-                                      children: <Widget>[
-                                        ...previousChildren,
-                                        ?currentChild,
-                                      ],
-                                    );
-                                  },
+                                  layoutBuilder:
+                                      (currentChild, previousChildren) {
+                                        return Stack(
+                                          alignment: Alignment.topCenter,
+                                          children: <Widget>[
+                                            ...previousChildren,
+                                            ?currentChild,
+                                          ],
+                                        );
+                                      },
                                   transitionBuilder: (child, animation) {
                                     return FadeTransition(
                                       opacity: animation,
                                       child: child,
                                     );
                                   },
-                                  child: _buildPreviewArea(videoState, isLandscape: false),
+                                  child: _buildPreviewArea(
+                                    videoState,
+                                    isLandscape: false,
+                                  ),
                                 ),
                               ),
                               SizedBox(height: 16.h),
@@ -1119,9 +1164,9 @@ class _VerseCardGeneratorSheetWebContentState
                                 onFormatChanged: (newFormat) {
                                   if (_selectedFormat != newFormat) {
                                     if (_selectedFormat == ShareFormat.video) {
-                                      context
-                                          .read<VideoStudioBloc>()
-                                          .add(const VideoStudioPlaybackReset());
+                                      context.read<VideoStudioBloc>().add(
+                                        const VideoStudioPlaybackReset(),
+                                      );
                                     }
                                     setState(() {
                                       _selectedFormat = newFormat;
@@ -1141,18 +1186,21 @@ class _VerseCardGeneratorSheetWebContentState
                                 alignment: Alignment.topCenter,
                                 child: AnimatedSwitcher(
                                   duration: const Duration(milliseconds: 240),
-                                  reverseDuration: const Duration(milliseconds: 160),
+                                  reverseDuration: const Duration(
+                                    milliseconds: 160,
+                                  ),
                                   switchInCurve: Curves.easeOutCubic,
                                   switchOutCurve: Curves.easeInCubic,
-                                  layoutBuilder: (currentChild, previousChildren) {
-                                    return Stack(
-                                      alignment: Alignment.topCenter,
-                                      children: <Widget>[
-                                        ...previousChildren,
-                                        ?currentChild,
-                                      ],
-                                    );
-                                  },
+                                  layoutBuilder:
+                                      (currentChild, previousChildren) {
+                                        return Stack(
+                                          alignment: Alignment.topCenter,
+                                          children: <Widget>[
+                                            ...previousChildren,
+                                            ?currentChild,
+                                          ],
+                                        );
+                                      },
                                   transitionBuilder: (child, animation) {
                                     return FadeTransition(
                                       opacity: animation,
@@ -1173,7 +1221,9 @@ class _VerseCardGeneratorSheetWebContentState
                         selectedFormat: _selectedFormat,
                         isSharing: _isSharing,
                         isSaving: _isSaving,
-                        isExportingVideo: videoState.exportProgress.isRendering || videoState.isPreparingAudio,
+                        isExportingVideo:
+                            videoState.exportProgress.isRendering ||
+                            videoState.isPreparingAudio,
                         onShare: _shareCard,
                         onSave: _saveCardImage,
                         onCopyText: () => _copyTextToClipboard(context),
@@ -1197,7 +1247,8 @@ class _VerseCardGeneratorSheetWebContentState
                             ),
                           );
                         },
-                        statusMessage: _statusMessage ??
+                        statusMessage:
+                            _statusMessage ??
                             (_selectedFormat == ShareFormat.video &&
                                     videoState.errorMessage != null &&
                                     videoState.errorMessage!.isNotEmpty
@@ -1206,20 +1257,25 @@ class _VerseCardGeneratorSheetWebContentState
                                     videoState.errorMessage,
                                   )
                                 : null),
-                        isSuccessStatus: _statusMessage != null ? _isSuccessStatus : false,
+                        isSuccessStatus: _statusMessage != null
+                            ? _isSuccessStatus
+                            : false,
                       ),
                     ],
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
-    ),
-  );
-}
+          );
+        },
+      ),
+    );
+  }
 
-  Widget _buildPreviewArea(VideoStudioState videoState, {bool isLandscape = false}) {
+  Widget _buildPreviewArea(
+    VideoStudioState videoState, {
+    bool isLandscape = false,
+  }) {
     switch (_selectedFormat) {
       case ShareFormat.video:
         return KeyedSubtree(
@@ -1228,14 +1284,14 @@ class _VerseCardGeneratorSheetWebContentState
             state: videoState,
             isLandscape: isLandscape,
             onTogglePlay: () {
-              context
-                  .read<VideoStudioBloc>()
-                  .add(const VideoStudioPlaybackToggled());
+              context.read<VideoStudioBloc>().add(
+                const VideoStudioPlaybackToggled(),
+              );
             },
             onVerseIndexChanged: (index) {
-              context
-                  .read<VideoStudioBloc>()
-                  .add(VideoStudioActiveVerseIndexChanged(index));
+              context.read<VideoStudioBloc>().add(
+                VideoStudioActiveVerseIndexChanged(index),
+              );
             },
             onOpenFullscreen: () {
               VideoFullscreenPreviewModal.show(context);
@@ -1338,30 +1394,30 @@ class _VerseCardGeneratorSheetWebContentState
               selectedRatio: config.aspectRatio,
               onRatioSelected: (ratio) {
                 _clearStatusBanner();
-                context
-                    .read<VideoStudioBloc>()
-                    .add(VideoStudioAspectRatioChanged(ratio));
+                context.read<VideoStudioBloc>().add(
+                  VideoStudioAspectRatioChanged(ratio),
+                );
               },
             ),
             VideoBackgroundSelectorWeb(
               config: config,
               onCustomImageChanged: (path) {
                 _clearStatusBanner();
-                context
-                    .read<VideoStudioBloc>()
-                    .add(VideoStudioCustomImageSelected(path));
+                context.read<VideoStudioBloc>().add(
+                  VideoStudioCustomImageSelected(path),
+                );
               },
               onCustomVideoChanged: (path) {
                 _clearStatusBanner();
-                context
-                    .read<VideoStudioBloc>()
-                    .add(VideoStudioCustomVideoSelected(path));
+                context.read<VideoStudioBloc>().add(
+                  VideoStudioCustomVideoSelected(path),
+                );
               },
               onDimmingChanged: (val) {
                 _clearStatusBanner();
-                context
-                    .read<VideoStudioBloc>()
-                    .add(VideoStudioDimmingChanged(val));
+                context.read<VideoStudioBloc>().add(
+                  VideoStudioDimmingChanged(val),
+                );
               },
             ),
             SizedBox(height: isLandscape ? 12.0 : 14.0),
@@ -1383,9 +1439,9 @@ class _VerseCardGeneratorSheetWebContentState
                             selectedPreset: config.themePreset,
                             onThemeSelected: (theme) {
                               _clearStatusBanner();
-                              context
-                                  .read<VideoStudioBloc>()
-                                  .add(VideoStudioThemeChanged(theme));
+                              context.read<VideoStudioBloc>().add(
+                                VideoStudioThemeChanged(theme),
+                              );
                             },
                           ),
                         )
@@ -1412,11 +1468,11 @@ class _VerseCardGeneratorSheetWebContentState
                   _endAyah = newEnd;
                 });
                 context.read<VideoStudioBloc>().add(
-                      VideoStudioVerseRangeChanged(
-                        startAyah: start,
-                        endAyah: newEnd,
-                      ),
-                    );
+                  VideoStudioVerseRangeChanged(
+                    startAyah: start,
+                    endAyah: newEnd,
+                  ),
+                );
                 if (_selectedFormat != ShareFormat.video) {
                   _loadAllVerseData();
                 }
@@ -1433,11 +1489,11 @@ class _VerseCardGeneratorSheetWebContentState
                   _endAyah = end;
                 });
                 context.read<VideoStudioBloc>().add(
-                      VideoStudioVerseRangeChanged(
-                        startAyah: newStart,
-                        endAyah: end,
-                      ),
-                    );
+                  VideoStudioVerseRangeChanged(
+                    startAyah: newStart,
+                    endAyah: end,
+                  ),
+                );
                 if (_selectedFormat != ShareFormat.video) {
                   _loadAllVerseData();
                 }
@@ -1452,12 +1508,12 @@ class _VerseCardGeneratorSheetWebContentState
               onReciterSelected: (name, category, path) {
                 _clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
-                      VideoStudioReciterChanged(
-                        reciterName: name,
-                        reciterCategory: category,
-                        reciterPath: path,
-                      ),
-                    );
+                  VideoStudioReciterChanged(
+                    reciterName: name,
+                    reciterCategory: category,
+                    reciterPath: path,
+                  ),
+                );
               },
             ),
             SizedBox(height: isLandscape ? 12.0 : 14.0),
@@ -1465,26 +1521,27 @@ class _VerseCardGeneratorSheetWebContentState
               config: config,
               onDisplayModeChanged: (mode) {
                 _clearStatusBanner();
-                context
-                    .read<VideoStudioBloc>()
-                    .add(VideoStudioTextDisplayModeChanged(mode));
+                context.read<VideoStudioBloc>().add(
+                  VideoStudioTextDisplayModeChanged(mode),
+                );
               },
               onQualityChanged: (quality) {
                 _clearStatusBanner();
-                context
-                    .read<VideoStudioBloc>()
-                    .add(VideoStudioQualityChanged(quality));
-              },
-              onToggleOption: ({
-                showSurahBadge,
-                showReciterName,
-                showCardFrame,
-                showTafsir,
-                showEnglishTranslation,
-                showAudioWaveform,
-              }) {
-                _clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
+                  VideoStudioQualityChanged(quality),
+                );
+              },
+              onToggleOption:
+                  ({
+                    showSurahBadge,
+                    showReciterName,
+                    showCardFrame,
+                    showTafsir,
+                    showEnglishTranslation,
+                    showAudioWaveform,
+                  }) {
+                    _clearStatusBanner();
+                    context.read<VideoStudioBloc>().add(
                       VideoStudioOptionToggled(
                         showSurahBadge: showSurahBadge,
                         showReciterName: showReciterName,
@@ -1494,7 +1551,7 @@ class _VerseCardGeneratorSheetWebContentState
                         showAudioWaveform: showAudioWaveform,
                       ),
                     );
-              },
+                  },
             ),
           ],
         );
@@ -1846,7 +1903,8 @@ class _VerseCardThemeSelectorWeb extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             itemCount: VerseCardTheme.themes.length,
-            separatorBuilder: (_, _) => SizedBox(width: isLandscape ? 8.0 : 10.0),
+            separatorBuilder: (_, _) =>
+                SizedBox(width: isLandscape ? 8.0 : 10.0),
             itemBuilder: (context, index) {
               final t = VerseCardTheme.themes[index];
               final isSelected = index == selectedThemeIndex;
@@ -1865,13 +1923,17 @@ class _VerseCardThemeSelectorWeb extends StatelessWidget {
                       color: t.backgroundColor,
                       borderRadius: BorderRadius.circular(12.0),
                       border: Border.all(
-                        color: isSelected ? AppColors.accentGold : t.borderColor,
+                        color: isSelected
+                            ? AppColors.accentGold
+                            : t.borderColor,
                         width: isSelected ? 2.0 : 1.0,
                       ),
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: AppColors.accentGold.withValues(alpha: 0.3),
+                                color: AppColors.accentGold.withValues(
+                                  alpha: 0.3,
+                                ),
                                 blurRadius: 6,
                               ),
                             ]
@@ -1950,7 +2012,10 @@ class _VerseCardRangePickerWeb extends StatelessWidget {
             borderRadius: BorderRadius.circular(20.0),
           ),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420.0, maxHeight: 480.0),
+            constraints: const BoxConstraints(
+              maxWidth: 420.0,
+              maxHeight: 480.0,
+            ),
             child: Directionality(
               textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
               child: Padding(
@@ -1983,11 +2048,11 @@ class _VerseCardRangePickerWeb extends StatelessWidget {
                         physics: const BouncingScrollPhysics(),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 5,
-                          childAspectRatio: 1.3,
-                          crossAxisSpacing: 10.0,
-                          mainAxisSpacing: 10.0,
-                        ),
+                              crossAxisCount: 5,
+                              childAspectRatio: 1.3,
+                              crossAxisSpacing: 10.0,
+                              mainAxisSpacing: 10.0,
+                            ),
                         itemCount: options.length,
                         itemBuilder: (context, index) {
                           final ayah = options[index];
@@ -2003,14 +2068,16 @@ class _VerseCardRangePickerWeb extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? AppColors.accentGold
-                                    : AppColors.accentGold
-                                        .withValues(alpha: 0.08),
+                                    : AppColors.accentGold.withValues(
+                                        alpha: 0.08,
+                                      ),
                                 borderRadius: BorderRadius.circular(12.0),
                                 border: Border.all(
                                   color: isSelected
                                       ? AppColors.accentGold
-                                      : AppColors.accentGold
-                                          .withValues(alpha: 0.25),
+                                      : AppColors.accentGold.withValues(
+                                          alpha: 0.25,
+                                        ),
                                   width: 1,
                                 ),
                               ),
@@ -2395,10 +2462,12 @@ class _VerseCardActionButtonsWeb extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.accentGold,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        AppColors.accentGold.withValues(alpha: 0.85),
-                    disabledForegroundColor:
-                        Colors.white.withValues(alpha: 0.9),
+                    disabledBackgroundColor: AppColors.accentGold.withValues(
+                      alpha: 0.85,
+                    ),
+                    disabledForegroundColor: Colors.white.withValues(
+                      alpha: 0.9,
+                    ),
                     minimumSize: buttonMinSize,
                     padding: buttonPadding,
                     shape: buttonShape,
@@ -2410,10 +2479,7 @@ class _VerseCardActionButtonsWeb extends StatelessWidget {
                           color: Colors.white,
                         )
                       : Icon(Icons.download_rounded, size: iconSize),
-                  label: Text(
-                    l10n.videoStudioDownloadVideo,
-                    style: labelStyle,
-                  ),
+                  label: Text(l10n.videoStudioDownloadVideo, style: labelStyle),
                 ),
               ),
             ],
@@ -2429,10 +2495,12 @@ class _VerseCardActionButtonsWeb extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.accentGold,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        AppColors.accentGold.withValues(alpha: 0.85),
-                    disabledForegroundColor:
-                        Colors.white.withValues(alpha: 0.9),
+                    disabledBackgroundColor: AppColors.accentGold.withValues(
+                      alpha: 0.85,
+                    ),
+                    disabledForegroundColor: Colors.white.withValues(
+                      alpha: 0.9,
+                    ),
                     minimumSize: buttonMinSize,
                     padding: buttonPadding,
                     shape: buttonShape,
@@ -2444,10 +2512,7 @@ class _VerseCardActionButtonsWeb extends StatelessWidget {
                           color: Colors.white,
                         )
                       : Icon(Icons.share_rounded, size: iconSize),
-                  label: Text(
-                    l10n.verseCardShareImage,
-                    style: labelStyle,
-                  ),
+                  label: Text(l10n.verseCardShareImage, style: labelStyle),
                 ),
               ),
               SizedBox(width: buttonSpacing),
@@ -2456,8 +2521,9 @@ class _VerseCardActionButtonsWeb extends StatelessWidget {
                   onPressed: (isSaving || isSharing) ? null : onSave,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.accentGold,
-                    disabledForegroundColor:
-                        AppColors.accentGold.withValues(alpha: 0.85),
+                    disabledForegroundColor: AppColors.accentGold.withValues(
+                      alpha: 0.85,
+                    ),
                     side: BorderSide(
                       color: AppColors.accentGold.withValues(
                         alpha: (isSaving || isSharing) ? 0.85 : 1.0,
@@ -2474,10 +2540,7 @@ class _VerseCardActionButtonsWeb extends StatelessWidget {
                           color: AppColors.accentGold,
                         )
                       : Icon(Icons.download_rounded, size: iconSize),
-                  label: Text(
-                    l10n.verseCardSaveImage,
-                    style: labelStyle,
-                  ),
+                  label: Text(l10n.verseCardSaveImage, style: labelStyle),
                 ),
               ),
             ],
@@ -2497,10 +2560,7 @@ class _VerseCardActionButtonsWeb extends StatelessWidget {
                 elevation: 2,
               ),
               icon: Icon(Icons.copy_rounded, size: iconSize),
-              label: Text(
-                l10n.verseCardCopyText,
-                style: labelStyle,
-              ),
+              label: Text(l10n.verseCardCopyText, style: labelStyle),
             ),
           );
       }
@@ -2641,7 +2701,9 @@ class _VideoPreviewViewportWeb extends StatelessWidget {
                   aspectRatio: config.aspectRatio.ratio,
                   child: Container(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(isLandscape ? 12.0 : 16.r),
+                      borderRadius: BorderRadius.circular(
+                        isLandscape ? 12.0 : 16.r,
+                      ),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.16),
@@ -2658,7 +2720,9 @@ class _VideoPreviewViewportWeb extends StatelessWidget {
                       ],
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(isLandscape ? 12.0 : 16.r),
+                      borderRadius: BorderRadius.circular(
+                        isLandscape ? 12.0 : 16.r,
+                      ),
                       child: Directionality(
                         textDirection: TextDirection.ltr,
                         child: Stack(
@@ -2668,9 +2732,14 @@ class _VideoPreviewViewportWeb extends StatelessWidget {
                             Positioned.fill(
                               child: RepaintBoundary(
                                 child: CustomPaint(
-                                  key: ValueKey('preview_base_bg_${verse?.verseNumber}_${config.themePreset.id}_${config.aspectRatio.name}'),
+                                  key: ValueKey(
+                                    'preview_base_bg_${verse?.verseNumber}_${config.themePreset.id}_${config.aspectRatio.name}',
+                                  ),
                                   painter: VideoStaticFramePainter(
-                                    config: config.copyWith(backgroundType: VideoBackgroundType.gradient),
+                                    config: config.copyWith(
+                                      backgroundType:
+                                          VideoBackgroundType.gradient,
+                                    ),
                                     verse: verse,
                                     includeBackground: true,
                                   ),
@@ -2678,14 +2747,17 @@ class _VideoPreviewViewportWeb extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (config.backgroundType == VideoBackgroundType.customVideo &&
+                            if (config.backgroundType ==
+                                    VideoBackgroundType.customVideo &&
                                 config.customVideoPath != null &&
                                 config.customVideoPath!.isNotEmpty)
                               Positioned.fill(
                                 child: RepaintBoundary(
                                   child: IgnorePointer(
                                     child: VideoBackgroundPlayerView(
-                                      key: ValueKey('web_custom_video_bg_${config.customVideoPath}'),
+                                      key: ValueKey(
+                                        'web_custom_video_bg_${config.customVideoPath}',
+                                      ),
                                       videoPath: config.customVideoPath!,
                                       isPlaying: state.isPlaying,
                                       dimming: config.backgroundDimming,
@@ -2702,7 +2774,9 @@ class _VideoPreviewViewportWeb extends StatelessWidget {
                                   painter: VideoStaticFramePainter(
                                     config: config,
                                     verse: verse,
-                                    includeBackground: config.backgroundType != VideoBackgroundType.customVideo,
+                                    includeBackground:
+                                        config.backgroundType !=
+                                        VideoBackgroundType.customVideo,
                                   ),
                                 ),
                               ),
@@ -2710,13 +2784,21 @@ class _VideoPreviewViewportWeb extends StatelessWidget {
                             Positioned.fill(
                               child: RepaintBoundary(
                                 child: StreamBuilder<Duration>(
-                                  stream: context.read<VideoStudioBloc>().playbackPositionStream,
-                                  initialData: context.read<VideoStudioBloc>().currentVersePosition,
+                                  stream: context
+                                      .read<VideoStudioBloc>()
+                                      .playbackPositionStream,
+                                  initialData: context
+                                      .read<VideoStudioBloc>()
+                                      .currentVersePosition,
                                   builder: (context, snapshot) {
-                                    final bloc = context.read<VideoStudioBloc>();
+                                    final bloc = context
+                                        .read<VideoStudioBloc>();
                                     final liveState = bloc.state;
-                                    final position = snapshot.data ?? bloc.currentVersePosition;
-                                    final activeVerse = liveState.currentVerse ?? verse;
+                                    final position =
+                                        snapshot.data ??
+                                        bloc.currentVersePosition;
+                                    final activeVerse =
+                                        liveState.currentVerse ?? verse;
                                     return CustomPaint(
                                       painter: VideoDynamicContentPainter(
                                         verse: activeVerse,
@@ -2724,13 +2806,21 @@ class _VideoPreviewViewportWeb extends StatelessWidget {
                                         config: liveState.config,
                                         pageNumber: pageNumber,
                                         tafsirText: activeVerse?.tafsir,
-                                        translationText: activeVerse?.translation,
-                                        playbackPositionMs: position.inMilliseconds,
-                                        totalDurationMs: liveState.currentVerseIndex < liveState.verseDurations.length
-                                            ? liveState.verseDurations[liveState.currentVerseIndex].inMilliseconds
+                                        translationText:
+                                            activeVerse?.translation,
+                                        playbackPositionMs:
+                                            position.inMilliseconds,
+                                        totalDurationMs:
+                                            liveState.currentVerseIndex <
+                                                liveState.verseDurations.length
+                                            ? liveState
+                                                  .verseDurations[liveState
+                                                      .currentVerseIndex]
+                                                  .inMilliseconds
                                             : null,
                                         isPlaying: liveState.isPlaying,
-                                        wordTimings: liveState.currentVerseWordTimings,
+                                        wordTimings:
+                                            liveState.currentVerseWordTimings,
                                       ),
                                     );
                                   },
@@ -2763,179 +2853,197 @@ class _VideoPreviewViewportWeb extends StatelessWidget {
                   horizontal: isLandscape ? 12.0 : 14.w,
                   vertical: isLandscape ? 6.0 : 8.h,
                 ),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.04),
-                borderRadius: BorderRadius.circular(isLandscape ? 14.0 : 20.r),
-                border: Border.all(
-                  color: AppColors.accentGold.withValues(alpha: 0.20),
-                  width: 1,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  borderRadius: BorderRadius.circular(
+                    isLandscape ? 14.0 : 20.r,
+                  ),
+                  border: Border.all(
+                    color: AppColors.accentGold.withValues(alpha: 0.20),
+                    width: 1,
+                  ),
                 ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Real-time Video Playback Timeline Scrubber
-                  if (state.totalVideoDuration > Duration.zero)
-                    VideoTimelineScrubber(
-                      state: state,
-                      isLandscape: isLandscape,
-                    ),
-
-                  // Verse indicator / step text
-                  if (totalVerses > 0)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: isLandscape ? 2.0 : 4.h),
-                      child: Text(
-                        config.startAyah == config.endAyah
-                            ? l10n.videoStudioAyahOfSurah(
-                                config.startAyah,
-                                config.startAyah,
-                                QuranMetadata.getSurahNameForLocale(
-                                  Localizations.localeOf(context).languageCode,
-                                  config.surahNumber,
-                                ),
-                              )
-                            : l10n.videoStudioAyahOfSurah(
-                                verse?.verseNumber ?? (config.startAyah + currentIndex),
-                                config.endAyah,
-                                QuranMetadata.getSurahNameForLocale(
-                                  Localizations.localeOf(context).languageCode,
-                                  config.surahNumber,
-                                ),
-                              ),
-                        style: TextStyle(
-                          fontSize: isLandscape ? 9.5 : 10.5.sp,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Real-time Video Playback Timeline Scrubber
+                    if (state.totalVideoDuration > Duration.zero)
+                      VideoTimelineScrubber(
+                        state: state,
+                        isLandscape: isLandscape,
                       ),
-                    ),
 
-                  // Playback Controls Row (Reset on Start, Prev/Play/Next in Center, Fullscreen on End)
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // 1. Reset / Replay Button (Start edge)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: IconButton(
-                          onPressed: () {
-                            context
-                                .read<VideoStudioBloc>()
-                                .add(const VideoStudioPlaybackReset());
-                          },
-                          icon: const Icon(Icons.replay_rounded),
-                          iconSize: isLandscape ? 18.0 : 20.sp,
-                          color: AppColors.accentGold,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          tooltip: l10n.videoStudioReplayFromStart,
+                    // Verse indicator / step text
+                    if (totalVerses > 0)
+                      Padding(
+                        padding: EdgeInsets.only(
+                          bottom: isLandscape ? 2.0 : 4.h,
+                        ),
+                        child: Text(
+                          config.startAyah == config.endAyah
+                              ? l10n.videoStudioAyahOfSurah(
+                                  config.startAyah,
+                                  config.startAyah,
+                                  QuranMetadata.getSurahNameForLocale(
+                                    Localizations.localeOf(context)
+                                        .languageCode,
+                                    config.surahNumber,
+                                  ),
+                                )
+                              : l10n.videoStudioAyahOfSurah(
+                                  verse?.verseNumber ??
+                                      (config.startAyah + currentIndex),
+                                  config.endAyah,
+                                  QuranMetadata.getSurahNameForLocale(
+                                    Localizations.localeOf(context)
+                                        .languageCode,
+                                    config.surahNumber,
+                                  ),
+                                ),
+                          style: TextStyle(
+                            fontSize: isLandscape ? 9.5 : 10.5.sp,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
 
-                      // 2. Center Controls in LTR
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            IconButton(
-                              onPressed: currentIndex > 0 && onVerseIndexChanged != null
-                                  ? () => onVerseIndexChanged!(currentIndex - 1)
-                                  : null,
-                              icon: const Icon(Icons.skip_previous_rounded),
-                              iconSize: isLandscape ? 20.0 : 22.sp,
-                              color: AppColors.accentGold,
-                              disabledColor: AppColors.textSecondary.withValues(alpha: 0.3),
-                              padding: EdgeInsets.zero,
-                              constraints: BoxConstraints.tightFor(
-                                width: isLandscape ? 32.0 : 36.w,
-                                height: isLandscape ? 32.0 : 36.h,
-                              ),
-                              splashRadius: isLandscape ? 16.0 : 18.r,
-                            ),
-                            SizedBox(width: isLandscape ? 10.0 : 14.w),
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: onTogglePlay,
-                              child: Container(
-                                width: isLandscape ? 36.0 : 44.r,
-                                height: isLandscape ? 36.0 : 44.r,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.accentGold,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.accentGold.withValues(alpha: 0.35),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: state.isPreparingAudio
-                                    ? Center(
-                                        child: SizedBox(
-                                          width: isLandscape ? 16.0 : 20.r,
-                                          height: isLandscape ? 16.0 : 20.r,
-                                          child: const CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      )
-                                    : Icon(
-                                        state.isPlaying
-                                            ? Icons.pause_rounded
-                                            : Icons.play_arrow_rounded,
-                                        color: Colors.white,
-                                        size: isLandscape ? 22.0 : 26.sp,
-                                      ),
-                              ),
-                            ),
-                            SizedBox(width: isLandscape ? 10.0 : 14.w),
-                            IconButton(
-                              onPressed: currentIndex < totalVerses - 1 && onVerseIndexChanged != null
-                                  ? () => onVerseIndexChanged!(currentIndex + 1)
-                                  : null,
-                              icon: const Icon(Icons.skip_next_rounded),
-                              iconSize: isLandscape ? 20.0 : 22.sp,
-                              color: AppColors.accentGold,
-                              disabledColor: AppColors.textSecondary.withValues(alpha: 0.3),
-                              padding: EdgeInsets.zero,
-                              constraints: BoxConstraints.tightFor(
-                                width: isLandscape ? 32.0 : 36.w,
-                                height: isLandscape ? 32.0 : 36.h,
-                              ),
-                              splashRadius: isLandscape ? 16.0 : 18.r,
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // 3. Fullscreen Button (End edge)
-                      if (onOpenFullscreen != null)
+                    // Playback Controls Row (Reset on Start, Prev/Play/Next in Center, Fullscreen on End)
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // 1. Reset / Replay Button (Start edge)
                         Align(
-                          alignment: AlignmentDirectional.centerEnd,
+                          alignment: AlignmentDirectional.centerStart,
                           child: IconButton(
-                            onPressed: onOpenFullscreen,
-                            icon: const Icon(Icons.fullscreen_rounded),
-                            iconSize: isLandscape ? 19.0 : 22.sp,
+                            onPressed: () {
+                              context.read<VideoStudioBloc>().add(
+                                const VideoStudioPlaybackReset(),
+                              );
+                            },
+                            icon: const Icon(Icons.replay_rounded),
+                            iconSize: isLandscape ? 18.0 : 20.sp,
                             color: AppColors.accentGold,
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
-                            tooltip: l10n.videoStudioFullscreenPreview,
+                            tooltip: l10n.videoStudioReplayFromStart,
                           ),
                         ),
-                    ],
-                  ),
-                ],
+
+                        // 2. Center Controls in LTR
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                onPressed:
+                                    currentIndex > 0 &&
+                                        onVerseIndexChanged != null
+                                    ? () =>
+                                          onVerseIndexChanged!(currentIndex - 1)
+                                    : null,
+                                icon: const Icon(Icons.skip_previous_rounded),
+                                iconSize: isLandscape ? 20.0 : 22.sp,
+                                color: AppColors.accentGold,
+                                disabledColor: AppColors.textSecondary
+                                    .withValues(alpha: 0.3),
+                                padding: EdgeInsets.zero,
+                                constraints: BoxConstraints.tightFor(
+                                  width: isLandscape ? 32.0 : 36.w,
+                                  height: isLandscape ? 32.0 : 36.h,
+                                ),
+                                splashRadius: isLandscape ? 16.0 : 18.r,
+                              ),
+                              SizedBox(width: isLandscape ? 10.0 : 14.w),
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: onTogglePlay,
+                                child: Container(
+                                  width: isLandscape ? 36.0 : 44.r,
+                                  height: isLandscape ? 36.0 : 44.r,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColors.accentGold,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.accentGold.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: state.isPreparingAudio
+                                      ? Center(
+                                          child: SizedBox(
+                                            width: isLandscape ? 16.0 : 20.r,
+                                            height: isLandscape ? 16.0 : 20.r,
+                                            child:
+                                                const CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color: Colors.white,
+                                                ),
+                                          ),
+                                        )
+                                      : Icon(
+                                          state.isPlaying
+                                              ? Icons.pause_rounded
+                                              : Icons.play_arrow_rounded,
+                                          color: Colors.white,
+                                          size: isLandscape ? 22.0 : 26.sp,
+                                        ),
+                                ),
+                              ),
+                              SizedBox(width: isLandscape ? 10.0 : 14.w),
+                              IconButton(
+                                onPressed:
+                                    currentIndex < totalVerses - 1 &&
+                                        onVerseIndexChanged != null
+                                    ? () =>
+                                          onVerseIndexChanged!(currentIndex + 1)
+                                    : null,
+                                icon: const Icon(Icons.skip_next_rounded),
+                                iconSize: isLandscape ? 20.0 : 22.sp,
+                                color: AppColors.accentGold,
+                                disabledColor: AppColors.textSecondary
+                                    .withValues(alpha: 0.3),
+                                padding: EdgeInsets.zero,
+                                constraints: BoxConstraints.tightFor(
+                                  width: isLandscape ? 32.0 : 36.w,
+                                  height: isLandscape ? 32.0 : 36.h,
+                                ),
+                                splashRadius: isLandscape ? 16.0 : 18.r,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // 3. Fullscreen Button (End edge)
+                        if (onOpenFullscreen != null)
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: IconButton(
+                              onPressed: onOpenFullscreen,
+                              icon: const Icon(Icons.fullscreen_rounded),
+                              iconSize: isLandscape ? 19.0 : 22.sp,
+                              color: AppColors.accentGold,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              tooltip: l10n.videoStudioFullscreenPreview,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
-}
+        ],
+      ),
+    );
+  }
 }

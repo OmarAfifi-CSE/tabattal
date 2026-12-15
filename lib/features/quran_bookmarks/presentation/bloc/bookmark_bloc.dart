@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../domain/repositories/bookmark_repository.dart';
 import 'bookmark_event.dart';
 import 'bookmark_state.dart';

@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/reciter_catalog.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
@@ -11,7 +12,8 @@ class VideoAllRecitersModal extends StatefulWidget {
   final String initialCategory;
   final String selectedReciter;
   final bool isEn;
-  final void Function(String name, String category, String path) onReciterSelected;
+  final void Function(String name, String category, String path)
+  onReciterSelected;
   final double maxHeightFactor;
   final bool isDialog;
 
@@ -33,7 +35,8 @@ class VideoAllRecitersModal extends StatefulWidget {
     required String initialCategory,
     required String selectedReciter,
     required bool isEn,
-    required void Function(String name, String category, String path) onReciterSelected,
+    required void Function(String name, String category, String path)
+    onReciterSelected,
     double maxHeightFactor = 0.82,
   }) {
     return showModalBottomSheet(
@@ -64,7 +67,8 @@ class VideoAllRecitersModal extends StatefulWidget {
     required String initialCategory,
     required String selectedReciter,
     required bool isEn,
-    required void Function(String name, String category, String path) onReciterSelected,
+    required void Function(String name, String category, String path)
+    onReciterSelected,
     double maxWidth = 500,
     double maxHeight = 560,
   }) {
@@ -77,7 +81,10 @@ class VideoAllRecitersModal extends StatefulWidget {
             borderRadius: BorderRadius.circular(20.0.r),
           ),
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth.w, maxHeight: maxHeight.h),
+            constraints: BoxConstraints(
+              maxWidth: maxWidth.w,
+              maxHeight: maxHeight.h,
+            ),
             child: VideoAllRecitersModal(
               recitersByCategory: recitersByCategory,
               initialCategory: initialCategory,
@@ -146,8 +153,9 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
       return;
     }
 
-    final matching =
-        reciters.where((r) => r['name'] == _currentReciter).firstOrNull;
+    final matching = reciters
+        .where((r) => r['name'] == _currentReciter)
+        .firstOrNull;
     final selected = matching ?? reciters.first;
 
     setState(() {
@@ -259,7 +267,9 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                   isDense: true,
                   hintText: isAr
                       ? 'ابحث عن قارئ...'
-                      : (langCode == 'id' ? 'Cari nama qari...' : 'Search reciters...'),
+                      : (langCode == 'id'
+                            ? 'Cari nama qari...'
+                            : 'Search reciters...'),
                   hintStyle: TextStyle(
                     fontSize: 12.5.sp,
                     color: AppColors.textPrimary.withValues(alpha: 0.45),
@@ -284,8 +294,10 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                         )
                       : null,
                   border: InputBorder.none,
-                  contentPadding:
-                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 10.h,
+                  ),
                 ),
               ),
             ),
@@ -296,14 +308,23 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
               isScrollable: true,
               tabAlignment: TabAlignment.start,
               labelColor: AppColors.accentGold,
-              unselectedLabelColor:
-                  AppColors.textPrimary.withValues(alpha: 0.6),
+              unselectedLabelColor: AppColors.textPrimary.withValues(
+                alpha: 0.6,
+              ),
               indicatorColor: AppColors.accentGold,
-              labelStyle:
-                  TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+              labelStyle: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+              ),
               tabs: _categories
-                  .map((cat) => Tab(
-                      text: ReciterCatalog.localizeCategoryForLocale(langCode, cat)))
+                  .map(
+                    (cat) => Tab(
+                      text: ReciterCatalog.localizeCategoryForLocale(
+                        langCode,
+                        cat,
+                      ),
+                    ),
+                  )
                   .toList(),
             ),
 
@@ -319,8 +340,8 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                     if (normQuery.isEmpty) return true;
                     final name = item['name'] ?? '';
                     final normName = _normalizeArabic(name);
-                    final enName =
-                        ReciterCatalog.getReciterNameEnglish(name).toLowerCase();
+                    final enName = ReciterCatalog.getReciterNameEnglish(name)
+                        .toLowerCase();
                     return normName.contains(normQuery) ||
                         enName.contains(_searchQuery.toLowerCase()) ||
                         name.toLowerCase().contains(_searchQuery.toLowerCase());
@@ -336,20 +357,22 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                             Icon(
                               Icons.search_off_rounded,
                               size: 36.sp,
-                              color:
-                                  AppColors.textPrimary.withValues(alpha: 0.3),
+                              color: AppColors.textPrimary.withValues(
+                                alpha: 0.3,
+                              ),
                             ),
                             SizedBox(height: 8.h),
                             Text(
                               isAr
                                   ? 'لا توجد نتائج مطابقة'
                                   : (langCode == 'id'
-                                      ? 'Tidak ada hasil yang cocok'
-                                      : 'No reciters found'),
+                                        ? 'Tidak ada hasil yang cocok'
+                                        : 'No reciters found'),
                               style: TextStyle(
                                 fontSize: 13.sp,
-                                color: AppColors.textPrimary
-                                    .withValues(alpha: 0.6),
+                                color: AppColors.textPrimary.withValues(
+                                  alpha: 0.6,
+                                ),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -366,10 +389,14 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (subCtx, idx) {
                       final item = filteredReciters[idx];
-                      final isSelected = item['name'] == _currentReciter &&
+                      final isSelected =
+                          item['name'] == _currentReciter &&
                           _currentCategory == cat;
                       final reciterDisplayName =
-                          ReciterCatalog.localizeReciterForLocale(langCode, item['name']!);
+                          ReciterCatalog.localizeReciterForLocale(
+                            langCode,
+                            item['name']!,
+                          );
 
                       return ListTile(
                         leading: Icon(
@@ -383,16 +410,19 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                           reciterDisplayName,
                           style: TextStyle(
                             fontSize: 14.sp,
-                            fontWeight:
-                                isSelected ? FontWeight.w600 : FontWeight.w500,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                             color: isSelected
                                 ? AppColors.accentGold
                                 : AppColors.textPrimary,
                           ),
                         ),
                         trailing: isSelected
-                            ? Icon(Icons.check_circle_rounded,
-                                color: AppColors.accentGold)
+                            ? Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColors.accentGold,
+                              )
                             : null,
                         onTap: () {
                           setState(() {
@@ -400,7 +430,10 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                             _currentReciter = item['name']!;
                           });
                           widget.onReciterSelected(
-                              item['name']!, cat, item['path']!);
+                            item['name']!,
+                            cat,
+                            item['path']!,
+                          );
                           Navigator.pop(context);
                         },
                       );

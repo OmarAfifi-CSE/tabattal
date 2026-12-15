@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tabattal/core/bloc/locale/locale_cubit.dart';
 import 'package:tabattal/core/error/either.dart';
@@ -16,19 +15,19 @@ import 'package:tabattal/features/quran_audio/presentation/bloc/audio_state.dart
 import 'package:tabattal/features/quran_bookmarks/domain/repositories/bookmark_repository.dart';
 import 'package:tabattal/features/quran_bookmarks/presentation/bloc/bookmark_bloc.dart';
 import 'package:tabattal/features/quran_bookmarks/presentation/bloc/bookmark_event.dart';
+import 'package:tabattal/features/quran_bookmarks/presentation/widgets/web/quran_bookmarks_view_web.dart';
 import 'package:tabattal/features/quran_hifz/presentation/bloc/hifz_bloc.dart';
 import 'package:tabattal/features/quran_hifz/presentation/bloc/hifz_event.dart';
+import 'package:tabattal/features/quran_reader/data/models/verse_model.dart';
+import 'package:tabattal/features/quran_reader/domain/repositories/quran_repository.dart';
 import 'package:tabattal/features/quran_reader/presentation/bloc/quran_bloc.dart';
 import 'package:tabattal/features/quran_reader/presentation/bloc/quran_page_cache.dart';
 import 'package:tabattal/features/quran_reader/presentation/bloc/quran_state.dart';
-import 'package:tabattal/features/quran_reader/data/models/verse_model.dart';
-import 'package:tabattal/features/quran_reader/domain/repositories/quran_repository.dart';
 import 'package:tabattal/features/quran_reader/presentation/screens/web/quran_web_screen.dart';
 import 'package:tabattal/features/quran_reader/presentation/widgets/drawer/web/quran_drawer_web.dart';
 import 'package:tabattal/features/quran_reader/presentation/widgets/drawer/web/quran_index_view_web.dart';
 import 'package:tabattal/features/quran_search/data/models/search_verse_model.dart';
 import 'package:tabattal/features/quran_search/presentation/screens/web/quran_search_screen_web.dart';
-import 'package:tabattal/features/quran_bookmarks/presentation/widgets/web/quran_bookmarks_view_web.dart';
 import 'package:tabattal/features/quran_verse_card/presentation/widgets/web/verse_card_generator_sheet_web.dart';
 import 'package:tabattal/features/quran_video_studio/presentation/widgets/web/video_background_selector_web.dart';
 import 'package:tabattal/features/quran_video_studio/presentation/widgets/web/video_range_picker_web.dart';
@@ -69,10 +68,13 @@ class FullMockQuranRepository extends Fake implements QuranRepository {
   }
 
   @override
-  Future<Either<Failure, int>> getPageForVerse(String verseKey) async => const Right(1);
+  Future<Either<Failure, int>> getPageForVerse(String verseKey) async =>
+      const Right(1);
 
   @override
-  Future<Either<Failure, List<SearchVerseModel>>> searchQuran(String query) async {
+  Future<Either<Failure, List<SearchVerseModel>>> searchQuran(
+    String query,
+  ) async {
     return Right([
       SearchVerseModel(
         id: 1,
@@ -86,7 +88,9 @@ class FullMockQuranRepository extends Fake implements QuranRepository {
     ]);
   }
 
-  Future<Either<Failure, List<VerseModel>>> getVersesForSurah(int surahNumber) async {
+  Future<Either<Failure, List<VerseModel>>> getVersesForSurah(
+    int surahNumber,
+  ) async {
     final verses = List.generate(7, (i) {
       return VerseModel(
         id: i + 1,
@@ -102,7 +106,11 @@ class FullMockQuranRepository extends Fake implements QuranRepository {
     return Right(verses);
   }
 
-  Future<Either<Failure, List<VerseModel>>> getVersesForRange(int surahNumber, int startAyah, int endAyah) async {
+  Future<Either<Failure, List<VerseModel>>> getVersesForRange(
+    int surahNumber,
+    int startAyah,
+    int endAyah,
+  ) async {
     final count = (endAyah - startAyah + 1).clamp(1, 15);
     final verses = List.generate(count, (i) {
       final ayah = startAyah + i;
@@ -138,7 +146,8 @@ class FullMockBookmarkRepository extends Fake implements BookmarkRepository {
   }
 }
 
-class FullMockAudioPreferencesService extends Fake implements AudioPreferencesService {
+class FullMockAudioPreferencesService extends Fake
+    implements AudioPreferencesService {
   @override
   int get lastReadPage => 1;
 
@@ -193,14 +202,14 @@ void main() {
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('com.ryanheise.just_audio.methods'),
-      (methodCall) async => <String, dynamic>{'duration': 4000000},
-    );
+          const MethodChannel('com.ryanheise.just_audio.methods'),
+          (methodCall) async => <String, dynamic>{'duration': 4000000},
+        );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (methodCall) async => '.',
-    );
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (methodCall) async => '.',
+        );
 
     // Pre-populate page cache for pages 1 through 10
     for (int p = 1; p <= 10; p++) {
@@ -208,7 +217,8 @@ void main() {
     }
   });
 
-  Widget buildFullAppWrapper(Widget child, {
+  Widget buildFullAppWrapper(
+    Widget child, {
     QuranRepository? quranRepo,
     BookmarkRepository? bookmarkRepo,
     AudioPreferencesService? audioPrefs,
@@ -220,16 +230,28 @@ void main() {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<QuranRepository>.value(value: effectiveQuranRepo),
-        RepositoryProvider<BookmarkRepository>.value(value: effectiveBookmarkRepo),
-        RepositoryProvider<AudioPreferencesService>.value(value: effectiveAudioPrefs),
+        RepositoryProvider<BookmarkRepository>.value(
+          value: effectiveBookmarkRepo,
+        ),
+        RepositoryProvider<AudioPreferencesService>.value(
+          value: effectiveAudioPrefs,
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
-          BlocProvider<QuranBloc>(create: (_) => QuranBloc(repository: effectiveQuranRepo)),
-          BlocProvider<BookmarkBloc>(create: (_) => BookmarkBloc(repository: effectiveBookmarkRepo)..add(LoadBookmarks())),
+          BlocProvider<QuranBloc>(
+            create: (_) => QuranBloc(repository: effectiveQuranRepo),
+          ),
+          BlocProvider<BookmarkBloc>(
+            create: (_) =>
+                BookmarkBloc(repository: effectiveBookmarkRepo)
+                  ..add(LoadBookmarks()),
+          ),
           BlocProvider<SettingsBloc>(create: (_) => SettingsBloc(prefs: prefs)),
           BlocProvider<HifzBloc>(create: (_) => HifzBloc()),
-          BlocProvider<LocaleCubit>(create: (_) => LocaleCubit(effectiveAudioPrefs)),
+          BlocProvider<LocaleCubit>(
+            create: (_) => LocaleCubit(effectiveAudioPrefs),
+          ),
           BlocProvider<AudioBloc>(create: (_) => FakeAudioBloc()),
         ],
         child: ScreenUtilInit(
@@ -237,16 +259,8 @@ void main() {
           minTextAdapt: true,
           splitScreenMode: false,
           child: MaterialApp(
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            supportedLocales: const [
-              Locale('ar', 'SA'),
-              Locale('en', 'US'),
-            ],
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: const [Locale('ar', 'SA'), Locale('en', 'US')],
             locale: const Locale('ar', 'SA'),
             theme: appTheme(),
             home: child,
@@ -257,73 +271,84 @@ void main() {
   }
 
   group('🌐 COMPLETE USER JOURNEY & INTERACTION BENCHMARKS', () {
-    testWidgets('Journey 1: Quran Web Screen Loading, Page Flipping & Gestures', (tester) async {
+    testWidgets(
+      'Journey 1: Quran Web Screen Loading, Page Flipping & Gestures',
+      (tester) async {
+        await tester.pumpWidget(buildFullAppWrapper(const QuranWebScreen()));
+        await tester.pumpAndSettle();
+
+        // Verify Page 1 rendered
+        expect(find.byType(QuranWebScreen), findsOneWidget);
+
+        // Simulate horizontal swipe gesture to next page
+        final stopwatch = Stopwatch()..start();
+        await tester.drag(find.byType(QuranWebScreen), const Offset(-400, 0));
+        await tester.pumpAndSettle();
+        stopwatch.stop();
+
+        // Frame settle budget verification
+        expect(
+          stopwatch.elapsedMilliseconds,
+          lessThan(300),
+          reason:
+              'Page drag transition must settle instantly without frame freeze',
+        );
+      },
+    );
+
+    testWidgets('Journey 2: Hifz Mode Activation & Word Masking/Revealing', (
+      tester,
+    ) async {
       await tester.pumpWidget(buildFullAppWrapper(const QuranWebScreen()));
-      await tester.pumpAndSettle();
-
-      // Verify Page 1 rendered
-      expect(find.byType(QuranWebScreen), findsOneWidget);
-
-      // Simulate horizontal swipe gesture to next page
-      final stopwatch = Stopwatch()..start();
-      await tester.drag(find.byType(QuranWebScreen), const Offset(-400, 0));
-      await tester.pumpAndSettle();
-      stopwatch.stop();
-
-      // Frame settle budget verification
-      expect(stopwatch.elapsedMilliseconds, lessThan(300),
-          reason: 'Page drag transition must settle instantly without frame freeze');
-    });
-
-    testWidgets('Journey 2: Hifz Mode Activation & Word Masking/Revealing', (tester) async {
-      await tester.pumpWidget(
-        buildFullAppWrapper(
-          const QuranWebScreen(),
-        ),
-      );
       await tester.pumpAndSettle();
 
       // Trigger Hifz mode activation
       final stopwatch = Stopwatch()..start();
-      tester.element(find.byType(QuranWebScreen)).read<HifzBloc>().add(
-        const ToggleHifzMode(enabled: true),
-      );
-      tester.element(find.byType(QuranWebScreen)).read<HifzBloc>().add(
-        const SetHifzMaskingType(HifzMaskingType.wordByWord),
-      );
+      tester
+          .element(find.byType(QuranWebScreen))
+          .read<HifzBloc>()
+          .add(const ToggleHifzMode(enabled: true));
+      tester
+          .element(find.byType(QuranWebScreen))
+          .read<HifzBloc>()
+          .add(const SetHifzMaskingType(HifzMaskingType.wordByWord));
       await tester.pumpAndSettle();
       stopwatch.stop();
 
-      expect(stopwatch.elapsedMilliseconds, lessThan(300),
-          reason: 'Hifz masking state toggle must apply in <300ms');
+      expect(
+        stopwatch.elapsedMilliseconds,
+        lessThan(300),
+        reason: 'Hifz masking state toggle must apply in <300ms',
+      );
     });
 
-    testWidgets('Journey 3: Web Drawer Navigation, Index & Bookmarks Explorer', (tester) async {
-      await tester.pumpWidget(
-        buildFullAppWrapper(
-          QuranDrawerWeb(
-            currentPage: 1,
-            onNavigateToPage: (p, {verseKey}) {},
+    testWidgets(
+      'Journey 3: Web Drawer Navigation, Index & Bookmarks Explorer',
+      (tester) async {
+        await tester.pumpWidget(
+          buildFullAppWrapper(
+            QuranDrawerWeb(
+              currentPage: 1,
+              onNavigateToPage: (p, {verseKey}) {},
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Verify Drawer Items Rendered
-      expect(find.text('البحث المتقدم'), findsOneWidget);
-      expect(find.text('الفهرس'), findsOneWidget);
-      expect(find.text('العلامات المرجعية'), findsOneWidget);
+        // Verify Drawer Items Rendered
+        expect(find.text('البحث المتقدم'), findsOneWidget);
+        expect(find.text('الفهرس'), findsOneWidget);
+        expect(find.text('العلامات المرجعية'), findsOneWidget);
 
-      // Verify Scroll Direction Toggle
-      expect(find.text('اتجاه التمرير'), findsOneWidget);
-    });
+        // Verify Scroll Direction Toggle
+        expect(find.text('اتجاه التمرير'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Journey 4: Surah & Juz Index Full Search & Tab Switching', (tester) async {
-      await tester.pumpWidget(
-        buildFullAppWrapper(
-          const QuranIndexViewWeb(),
-        ),
-      );
+    testWidgets('Journey 4: Surah & Juz Index Full Search & Tab Switching', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildFullAppWrapper(const QuranIndexViewWeb()));
       await tester.pumpAndSettle();
 
       // Switch to Juz tab
@@ -341,11 +366,11 @@ void main() {
       expect(find.text('سورة الفاتحة'), findsOneWidget);
     });
 
-    testWidgets('Journey 5: Quran Search Screen Debouncing & Topic Filters', (tester) async {
+    testWidgets('Journey 5: Quran Search Screen Debouncing & Topic Filters', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        buildFullAppWrapper(
-          const QuranSearchScreenWeb(),
-        ),
+        buildFullAppWrapper(const QuranSearchScreenWeb()),
       );
       await tester.pumpAndSettle();
 
@@ -361,8 +386,12 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('Journey 6: Verse Action Bottom Sheet & Bookmarking Pathway', (tester) async {
-      final bookmarkBloc = BookmarkBloc(repository: FullMockBookmarkRepository());
+    testWidgets('Journey 6: Verse Action Bottom Sheet & Bookmarking Pathway', (
+      tester,
+    ) async {
+      final bookmarkBloc = BookmarkBloc(
+        repository: FullMockBookmarkRepository(),
+      );
       await tester.pumpWidget(
         buildFullAppWrapper(
           const QuranBookmarksViewWeb(),
@@ -376,7 +405,9 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('Journey 7: Video Studio Full Modal & Interactive Controls', (tester) async {
+    testWidgets('Journey 7: Video Studio Full Modal & Interactive Controls', (
+      tester,
+    ) async {
       final verse = VerseModel(
         id: 1,
         verseNumber: 1,

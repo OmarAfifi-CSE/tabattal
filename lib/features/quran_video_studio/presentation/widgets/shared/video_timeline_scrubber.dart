@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../bloc/video_studio_bloc.dart';
 import '../../bloc/video_studio_event.dart';
@@ -51,10 +52,8 @@ class _VideoTimelineScrubberState extends State<VideoTimelineScrubber> {
     if (now.difference(_lastThrottledSeek).inMilliseconds >= 200) {
       _lastThrottledSeek = now;
       context.read<VideoStudioBloc>().add(
-            VideoStudioSeekRequested(
-              Duration(milliseconds: val.round()),
-            ),
-          );
+        VideoStudioSeekRequested(Duration(milliseconds: val.round())),
+      );
     }
   }
 
@@ -65,16 +64,15 @@ class _VideoTimelineScrubberState extends State<VideoTimelineScrubber> {
       _settleStartTime = DateTime.now();
     });
     context.read<VideoStudioBloc>().add(
-          VideoStudioSeekRequested(
-            Duration(milliseconds: val.round()),
-          ),
-        );
+      VideoStudioSeekRequested(Duration(milliseconds: val.round())),
+    );
   }
 
   @override
   void didUpdateWidget(VideoTimelineScrubber oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.state.playbackResetTrigger != widget.state.playbackResetTrigger ||
+    if (oldWidget.state.playbackResetTrigger !=
+            widget.state.playbackResetTrigger ||
         oldWidget.state.seekTrigger != widget.state.seekTrigger ||
         oldWidget.state.config.reciterPath != widget.state.config.reciterPath ||
         oldWidget.state.config.startAyah != widget.state.config.startAyah ||
@@ -110,8 +108,10 @@ class _VideoTimelineScrubberState extends State<VideoTimelineScrubber> {
         final cumulativePos = snapshot.data ?? bloc.currentTimelinePosition;
 
         if (_settlingMs != null) {
-          final diff = (cumulativePos.inMilliseconds.toDouble() - _settlingMs!).abs();
-          final timeout = _settleStartTime != null &&
+          final diff = (cumulativePos.inMilliseconds.toDouble() - _settlingMs!)
+              .abs();
+          final timeout =
+              _settleStartTime != null &&
               DateTime.now().difference(_settleStartTime!).inMilliseconds > 400;
           if (diff < 250 || timeout) {
             _settlingMs = null;
@@ -122,15 +122,20 @@ class _VideoTimelineScrubberState extends State<VideoTimelineScrubber> {
         final currentMs = _isDragging
             ? _dragMs.clamp(0.0, totalMs)
             : (_settlingMs != null
-                ? _settlingMs!.clamp(0.0, totalMs)
-                : cumulativePos.inMilliseconds.toDouble().clamp(0.0, totalMs));
+                  ? _settlingMs!.clamp(0.0, totalMs)
+                  : cumulativePos.inMilliseconds.toDouble().clamp(
+                      0.0,
+                      totalMs,
+                    ));
 
         final displayPos = _isDragging
             ? Duration(milliseconds: currentMs.round())
             : (_settlingMs != null
-                ? Duration(milliseconds: _settlingMs!.round())
-                : cumulativePos);
-        final posStr = VideoStudioState.formatDurationToMinutesSeconds(displayPos);
+                  ? Duration(milliseconds: _settlingMs!.round())
+                  : cumulativePos);
+        final posStr = VideoStudioState.formatDurationToMinutesSeconds(
+          displayPos,
+        );
 
         return Padding(
           padding: EdgeInsets.symmetric(

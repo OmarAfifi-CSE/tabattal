@@ -1,11 +1,13 @@
 import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:file_selector/file_selector.dart' as fs;
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:window_manager/window_manager.dart';
+
+import '../../../../core/services/desktop_window_service.dart';
 import '../../../../core/utils/desktop_file_picker_helper.dart';
 
 /// Exception thrown when selected custom video exceeds size limit.
@@ -15,12 +17,17 @@ class CustomVideoSizeException implements Exception {
   const CustomVideoSizeException(this.sizeMb, [this.limitMb = 150.0]);
 
   @override
-  String toString() => 'FILE_TOO_LARGE: ${sizeMb.toStringAsFixed(1)} MB (limit: ${limitMb.toStringAsFixed(0)} MB)';
+  String toString() =>
+      'FILE_TOO_LARGE: ${sizeMb.toStringAsFixed(1)} MB (limit: ${limitMb.toStringAsFixed(0)} MB)';
 }
 
 /// Exception thrown when an invalid video URL format is provided.
 class InvalidVideoUrlException extends FormatException {
-  const InvalidVideoUrlException([super.message = 'INVALID_URL', super.source, super.offset]);
+  const InvalidVideoUrlException([
+    super.message = 'INVALID_URL',
+    super.source,
+    super.offset,
+  ]);
   @override
   String toString() => 'INVALID_URL';
 }
@@ -35,7 +42,11 @@ class VideoDownloadFailedException implements Exception {
 
 /// Exception thrown when downloaded video file is empty or missing.
 class EmptyVideoFileException extends FormatException {
-  const EmptyVideoFileException([super.message = 'EMPTY_FILE', super.source, super.offset]);
+  const EmptyVideoFileException([
+    super.message = 'EMPTY_FILE',
+    super.source,
+    super.offset,
+  ]);
   @override
   String toString() => 'EMPTY_FILE';
 }
@@ -49,9 +60,7 @@ class CustomVideoService {
       connectTimeout: const Duration(seconds: 25),
       receiveTimeout: const Duration(seconds: 60),
       headers: {
-        if (!kIsWeb)
-          'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        if (!kIsWeb) 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       },
     ),
   );
@@ -104,17 +113,14 @@ class CustomVideoService {
           );
           final file = await fs.openFile(acceptedTypeGroups: [typeGroup]);
           if (Platform.isWindows) {
-            try {
-              await windowManager.focus();
-            } catch (_) {}
+            DesktopWindowService.focus();
           }
           return file != null ? p.normalize(file.path) : null;
         } catch (e) {
           debugPrint('file_selector openFile failed: $e');
           if (Platform.isWindows) {
             final fallback = await DesktopFilePickerHelper.pickFileWindows(
-              filter:
-                  'Video Files (*.mp4;*.mov;*.mkv;*.webm;*.avi;*.wmv)|*.mp4;*.mov;*.mkv;*.webm;*.avi;*.wmv|All Files (*.*)|*.*',
+              filter: 'Video Files (*.mp4;*.mov;*.mkv;*.webm;*.avi;*.wmv)|*.mp4;*.mov;*.mkv;*.webm;*.avi;*.wmv|All Files (*.*)|*.*',
               title: 'اختر ملف فيديو',
             );
             return fallback != null ? p.normalize(fallback) : null;
@@ -151,7 +157,8 @@ class CustomVideoService {
     }
 
     final tempDir = await getTemporaryDirectory();
-    final fileName = 'custom_bg_video_${DateTime.now().millisecondsSinceEpoch}.mp4';
+    final fileName =
+        'custom_bg_video_${DateTime.now().millisecondsSinceEpoch}.mp4';
     final filePath = p.join(tempDir.path, fileName);
 
     final response = await _dio.download(

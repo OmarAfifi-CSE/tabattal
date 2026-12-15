@@ -1,8 +1,10 @@
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/reciter_catalog.dart';
 import '../../../../../core/network/audio_download_manager.dart';
 import '../../../../../core/services/audio_preferences_service.dart';
@@ -13,8 +15,8 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/audio_bloc.dart';
 import '../../bloc/audio_event.dart';
 import '../shared/audio_selector_button.dart';
-import '../shared/reciter_picker_modal.dart';
 import '../shared/listening_only_notice_banner.dart';
+import '../shared/reciter_picker_modal.dart';
 import '../shared/surah_download_status_card.dart';
 
 // ─── Public API ─────────────────────────────────────────────────────────────
@@ -42,8 +44,10 @@ void showAudioSettingsSheetTablet(BuildContext context, {int? verseId}) {
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: 480.w,
-            maxHeight:
-                math.min(760.h, MediaQuery.sizeOf(context).height * 0.92),
+            maxHeight: math.min(
+              760.h,
+              MediaQuery.sizeOf(context).height * 0.92,
+            ),
           ),
           child: Directionality(
             textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
@@ -142,8 +146,8 @@ class _AudioSettingsSheetContentState
   void _onCategoryChanged(String newCat) {
     setState(() {
       _selectedCategory = newCat;
-      final reciters =
-          AudioDownloadManager.reciterCategories[newCat]!.keys.toList();
+      final reciters = AudioDownloadManager.reciterCategories[newCat]!.keys
+          .toList();
       _selectedReciter = reciters.first;
     });
     widget.audioPrefs.saveCategory(newCat);
@@ -255,7 +259,9 @@ class _AudioSettingsSheetContentState
                         child: Container(
                           padding: EdgeInsets.all(4.r),
                           decoration: BoxDecoration(
-                            color: AppColors.textPrimary.withValues(alpha: 0.06),
+                            color: AppColors.textPrimary.withValues(
+                              alpha: 0.06,
+                            ),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
@@ -322,7 +328,9 @@ class _AudioSettingsSheetContentState
                 Builder(
                   builder: (context) {
                     final reciterPath = ReciterCatalog.getReciterPath(
-                        _selectedCategory, _selectedReciter);
+                      _selectedCategory,
+                      _selectedReciter,
+                    );
                     if (!ReciterCatalog.hasTimingForSurah(
                       reciterPath,
                       targetSurah,
@@ -399,8 +407,9 @@ class _AudioSettingsSheetContentState
                       ),
                       Switch(
                         value: _playOnce,
-                        activeTrackColor:
-                            AppColors.accentGold.withValues(alpha: 0.5),
+                        activeTrackColor: AppColors.accentGold.withValues(
+                          alpha: 0.5,
+                        ),
                         activeThumbColor: AppColors.accentGold,
                         onChanged: _onPlayOnceChanged,
                       ),

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+
 import 'video_enums.dart';
 
 enum VideoProgressStep {
@@ -52,8 +53,11 @@ class VideoRenderProgress extends Equatable {
     this.speed,
   });
 
-  bool get isCompleted => phase == VideoRenderPhase.completed || step == VideoProgressStep.completed;
-  bool get isFailed => phase == VideoRenderPhase.failed || step == VideoProgressStep.failed;
+  bool get isCompleted =>
+      phase == VideoRenderPhase.completed ||
+      step == VideoProgressStep.completed;
+  bool get isFailed =>
+      phase == VideoRenderPhase.failed || step == VideoProgressStep.failed;
   bool get isRendering =>
       phase == VideoRenderPhase.downloadingAudio ||
       phase == VideoRenderPhase.generatingOverlays ||
@@ -97,20 +101,20 @@ class VideoRenderProgress extends Equatable {
 
   @override
   List<Object?> get props => [
-        phase,
-        step,
-        progress,
-        statusMessage,
-        outputPath,
-        errorMessage,
-        ayahNumber,
-        currentLine,
-        totalLines,
-        currentAyahIndex,
-        totalAyahsCount,
-        uploadPercent,
-        renderedSeconds,
-        totalSeconds,
-        speed,
-      ];
+    phase,
+    step,
+    progress,
+    statusMessage,
+    outputPath,
+    errorMessage,
+    ayahNumber,
+    currentLine,
+    totalLines,
+    currentAyahIndex,
+    totalAyahsCount,
+    uploadPercent,
+    renderedSeconds,
+    totalSeconds,
+    speed,
+  ];
 }

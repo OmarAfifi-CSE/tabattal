@@ -1,6 +1,8 @@
 import 'dart:math';
-import 'package:flutter/foundation.dart';
+
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
 import '../../../quran_reader/data/models/verse_model.dart';
 import '../../domain/entities/word_timing_segment.dart';
 
@@ -8,23 +10,23 @@ import '../../domain/entities/word_timing_segment.dart';
 /// Combines network fetching with offline memory caching and robust proportional fallback.
 class WordTimingService {
   final Dio _dio;
-  static final Map<String, Map<String, List<WordTimingSegment>>> _chapterCache = {};
+  static final Map<String, Map<String, List<WordTimingSegment>>> _chapterCache =
+      {};
   static final Map<String, List<WordTimingSegment>> _verseCache = {};
 
   WordTimingService({Dio? dio})
-      : _dio = dio ??
-            Dio(
-              BaseOptions(
-                connectTimeout: const Duration(seconds: 6),
-                receiveTimeout: const Duration(seconds: 8),
-                headers: {
-                  if (!kIsWeb)
-                    'User-Agent':
-                        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                  'Accept': 'application/json',
-                },
-              ),
-            );
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 6),
+              receiveTimeout: const Duration(seconds: 8),
+              headers: {
+                if (!kIsWeb) 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                'Accept': 'application/json',
+              },
+            ),
+          );
 
   static final Map<String, Future<void>> _inFlightChapterRequests = {};
 
@@ -35,7 +37,10 @@ class WordTimingService {
   static const int _maxVerseCacheEntries = 60;
   static const int _maxChapterCacheEntries = 12;
 
-  static void _putVerseCacheEntry(String key, List<WordTimingSegment> segments) {
+  static void _putVerseCacheEntry(
+    String key,
+    List<WordTimingSegment> segments,
+  ) {
     _verseCache.remove(key); // refresh recency order
     _verseCache[key] = segments;
     while (_verseCache.length > _maxVerseCacheEntries) {
@@ -43,7 +48,10 @@ class WordTimingService {
     }
   }
 
-  static void _putChapterCacheEntry(String key, Map<String, List<WordTimingSegment>> segments) {
+  static void _putChapterCacheEntry(
+    String key,
+    Map<String, List<WordTimingSegment>> segments,
+  ) {
     _chapterCache.remove(key); // refresh recency order
     _chapterCache[key] = segments;
     while (_chapterCache.length > _maxChapterCacheEntries) {
@@ -134,7 +142,8 @@ class WordTimingService {
   }) async {
     final verseKey = verse.verseKey;
     final directCacheKey = '$reciterPath:$verseKey';
-    if (_verseCache.containsKey(directCacheKey) && _verseCache[directCacheKey]!.isNotEmpty) {
+    if (_verseCache.containsKey(directCacheKey) &&
+        _verseCache[directCacheKey]!.isNotEmpty) {
       return _verseCache[directCacheKey]!;
     }
 
@@ -156,10 +165,13 @@ class WordTimingService {
         final completerFuture = () async {
           Map<String, List<WordTimingSegment>>? fetched;
           try {
-            final url = 'https://api.quran.com/api/v4/chapter_recitations/$recitationId/$surahNumber?segments=true';
+            final url =
+                'https://api.quran.com/api/v4/chapter_recitations/$recitationId/$surahNumber?segments=true';
             final response = await _dio.get(url);
-            if (response.statusCode == 200 && response.data is Map<String, dynamic>) {
-              final audioFile = response.data['audio_file'] as Map<String, dynamic>?;
+            if (response.statusCode == 200 &&
+                response.data is Map<String, dynamic>) {
+              final audioFile =
+                  response.data['audio_file'] as Map<String, dynamic>?;
               final timestamps = audioFile?['timestamps'] as List<dynamic>?;
               if (timestamps != null && timestamps.isNotEmpty) {
                 final chapterMap = <String, List<WordTimingSegment>>{};
@@ -175,7 +187,10 @@ class WordTimingService {
                         break;
                       }
                     }
-                    final baseStart = firstSegStart ?? (vMap['timestamp_from'] as num?)?.toDouble() ?? 0.0;
+                    final baseStart =
+                        firstSegStart ??
+                        (vMap['timestamp_from'] as num?)?.toDouble() ??
+                        0.0;
 
                     final segments = <WordTimingSegment>[];
                     for (int i = 0; i < rawSegments.length; i++) {
@@ -210,7 +225,9 @@ class WordTimingService {
             }
           } catch (e) {
             if (kDebugMode) {
-              debugPrint('WordTimingService error fetching segments for $chapterKey: $e');
+              debugPrint(
+                'WordTimingService error fetching segments for $chapterKey: $e',
+              );
             }
           } finally {
             _inFlightChapterRequests.remove(chapterKey);
@@ -225,7 +242,8 @@ class WordTimingService {
       }
     }
 
-    if (_chapterCache.containsKey(chapterKey) && _chapterCache[chapterKey]!.containsKey(verseKey)) {
+    if (_chapterCache.containsKey(chapterKey) &&
+        _chapterCache[chapterKey]!.containsKey(verseKey)) {
       final segments = _chapterCache[chapterKey]![verseKey]!;
       if (segments.isNotEmpty) {
         _putVerseCacheEntry(directCacheKey, segments);
@@ -238,7 +256,6 @@ class WordTimingService {
     );
   }
 
-
   /// Groups verse words and their timing segments into cohesive line-level slices.
   static List<LineTimingSegment> groupIntoLineSegments({
     required VerseModel verse,
@@ -247,7 +264,9 @@ class WordTimingService {
   }) {
     final words = verse.words;
     if (words.isEmpty) {
-      final endMs = totalAyahDurationMs ?? (wordTimings.isNotEmpty ? wordTimings.last.endMs : 3000);
+      final endMs =
+          totalAyahDurationMs ??
+          (wordTimings.isNotEmpty ? wordTimings.last.endMs : 3000);
       return [
         LineTimingSegment(
           lineNumber: 1,
@@ -289,7 +308,9 @@ class WordTimingService {
       if (lineIdx == 0) {
         startMs = 0;
       } else {
-        startMs = firstWordIdx < wordTimings.length ? wordTimings[firstWordIdx].startMs : 0;
+        startMs = firstWordIdx < wordTimings.length
+            ? wordTimings[firstWordIdx].startMs
+            : 0;
       }
 
       // End of line: perfectly chained to the exact millisecond the first word of the NEXT line begins
@@ -298,11 +319,17 @@ class WordTimingService {
         final nextFirstWordIdx = wordIndexChunks[lineIdx + 1].first;
         endMs = nextFirstWordIdx < wordTimings.length
             ? wordTimings[nextFirstWordIdx].startMs
-            : (lastWordIdx < wordTimings.length ? wordTimings[lastWordIdx].endMs : startMs + 2000);
+            : (lastWordIdx < wordTimings.length
+                  ? wordTimings[lastWordIdx].endMs
+                  : startMs + 2000);
       } else {
         // Final line in verse stays active until the very end of the ayah audio file
-        final lastSegEnd = wordTimings.isNotEmpty ? wordTimings.last.endMs : (startMs + 2000);
-        endMs = totalAyahDurationMs != null ? max(totalAyahDurationMs, lastSegEnd) : lastSegEnd;
+        final lastSegEnd = wordTimings.isNotEmpty
+            ? wordTimings.last.endMs
+            : (startMs + 2000);
+        endMs = totalAyahDurationMs != null
+            ? max(totalAyahDurationMs, lastSegEnd)
+            : lastSegEnd;
       }
 
       lineSegments.add(

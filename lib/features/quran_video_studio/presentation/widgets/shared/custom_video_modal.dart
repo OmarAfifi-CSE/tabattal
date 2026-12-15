@@ -1,8 +1,7 @@
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../core/services/desktop_window_service.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../data/services/custom_video_service.dart';
@@ -66,7 +65,10 @@ class CustomVideoModal extends StatefulWidget {
         ),
         insetPadding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth.w, maxHeight: maxHeight.h),
+          constraints: BoxConstraints(
+            maxWidth: maxWidth.w,
+            maxHeight: maxHeight.h,
+          ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(24.r),
             child: CustomVideoModal(
@@ -111,11 +113,7 @@ class _CustomVideoModalState extends State<CustomVideoModal> {
       if (!mounted) return;
       if (path != null) {
         Navigator.pop(context);
-        if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-          try {
-            await windowManager.focus();
-          } catch (_) {}
-        }
+        DesktopWindowService.focus();
         WidgetsBinding.instance.addPostFrameCallback((_) {
           widget.onVideoSelected(path);
         });
@@ -161,11 +159,7 @@ class _CustomVideoModalState extends State<CustomVideoModal> {
       );
       if (!mounted) return;
       Navigator.pop(context);
-      if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-        try {
-          await windowManager.focus();
-        } catch (_) {}
-      }
+      DesktopWindowService.focus();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         widget.onVideoSelected(path);
       });
@@ -205,197 +199,82 @@ class _CustomVideoModalState extends State<CustomVideoModal> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-            // Drag Handle
-            if (!widget.isDialog)
-              Center(
-                child: Container(
-                  width: 36.w,
-                  height: 4.h,
-                  margin: EdgeInsets.only(bottom: 12.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentGold.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2.r),
+              // Drag Handle
+              if (!widget.isDialog)
+                Center(
+                  child: Container(
+                    width: 36.w,
+                    height: 4.h,
+                    margin: EdgeInsets.only(bottom: 12.h),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentGold.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(2.r),
+                    ),
                   ),
                 ),
-              ),
 
-            // Header Row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.videocam_rounded,
-                      color: AppColors.accentGold,
-                      size: 20.sp,
-                    ),
-                    SizedBox(width: 8.w),
-                    Text(
-                      l10n.videoBgCustomVideo,
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
-                  splashRadius: 20,
-                ),
-              ],
-            ),
-            SizedBox(height: 4.h),
-            const Divider(height: 1),
-            SizedBox(height: 16.h),
-
-            if (_errorMessage != null) ...[
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-                margin: EdgeInsets.only(bottom: 12.h),
-                decoration: BoxDecoration(
-                  color: errorColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10.r),
-                  border: Border.all(
-                    color: errorColor.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      color: errorColor,
-                      size: 18.sp,
-                    ),
-                    SizedBox(width: 8.w),
-                    Expanded(
-                      child: Text(
-                        _errorMessage!,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: errorColor,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-
-            if (_isLoading) ...[
-              Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20.h),
-                  child: Column(
+              // Header Row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
                     children: [
-                      CircularProgressIndicator(
-                        value: _downloadProgress > 0 ? _downloadProgress : null,
+                      Icon(
+                        Icons.videocam_rounded,
                         color: AppColors.accentGold,
+                        size: 20.sp,
                       ),
-                      SizedBox(height: 10.h),
+                      SizedBox(width: 8.w),
                       Text(
-                        _downloadProgress > 0
-                            ? '${(_downloadProgress * 100).toInt()}% ${l10n.videoBgLoadingVideo}'
-                            : l10n.videoBgLoadingVideo,
+                        l10n.videoBgCustomVideo,
                         style: TextStyle(
-                          fontSize: 12.sp,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ] else ...[
-              // Option 1: Pick from Gallery
-              _buildOptionTile(
-                icon: Icons.video_library_outlined,
-                title: l10n.videoBgChooseVideoGallery,
-                subtitle: l10n.videoBgChooseVideoGallerySub,
-                onTap: _handlePickGallery,
-              ),
-              SizedBox(height: 10.h),
-
-              // Option 2: Direct Video URL
-              _buildOptionTile(
-                icon: Icons.link_rounded,
-                title: l10n.videoBgVideoUrl,
-                subtitle: l10n.videoBgVideoUrlSub,
-                onTap: () {
-                  setState(() {
-                    _isUrlInputExpanded = !_isUrlInputExpanded;
-                    _errorMessage = null;
-                  });
-                },
-              ),
-
-              if (_isUrlInputExpanded) ...[
-                SizedBox(height: 10.h),
-                Container(
-                  padding: EdgeInsets.all(12.w),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceCream,
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(
-                      color: AppColors.accentGold.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      TextField(
-                        controller: _urlController,
-                        textAlignVertical: TextAlignVertical.center,
-                        keyboardType: TextInputType.url,
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(
-                          fontSize: 12.sp,
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
-                        decoration: InputDecoration(
-                          hintText: 'https://example.com/video.mp4',
-                          hintTextDirection: TextDirection.ltr,
-                          hintStyle: TextStyle(
-                            fontSize: 11.5.sp,
-                            color: AppColors.textSecondary.withValues(alpha: 0.6),
-                          ),
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 12.w,
-                            vertical: 10.h,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8.r),
-                            borderSide: BorderSide(
-                              color: AppColors.divider,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8.r),
-                            borderSide: BorderSide(
-                              color: AppColors.accentGold,
-                            ),
-                          ),
-                        ),
                       ),
-                      SizedBox(height: 10.h),
-                      ElevatedButton.icon(
-                        onPressed: _handleDownloadUrl,
-                        icon: Icon(Icons.download_rounded, size: 18.r),
-                        label: Text(l10n.videoStudioApplyVideo),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.accentGold,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 20.w,
-                            vertical: 8.h,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10.r),
+                    ],
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                    splashRadius: 20,
+                  ),
+                ],
+              ),
+              SizedBox(height: 4.h),
+              const Divider(height: 1),
+              SizedBox(height: 16.h),
+
+              if (_errorMessage != null) ...[
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 8.h,
+                  ),
+                  margin: EdgeInsets.only(bottom: 12.h),
+                  decoration: BoxDecoration(
+                    color: errorColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10.r),
+                    border: Border.all(
+                      color: errorColor.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline_rounded,
+                        color: errorColor,
+                        size: 18.sp,
+                      ),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: errorColor,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -404,52 +283,168 @@ class _CustomVideoModalState extends State<CustomVideoModal> {
                 ),
               ],
 
-              // Option 3: Remove custom video if active
-              if (widget.currentVideoPath != null) ...[
-                SizedBox(height: 14.h),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-                      try {
-                        windowManager.focus();
-                      } catch (_) {}
-                    }
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      widget.onVideoRemoved?.call();
-                    });
-                  },
-                  icon: Icon(
-                    Icons.delete_outline_rounded,
-                    size: 18.sp,
-                    color: errorColor,
-                  ),
-                  label: Text(
-                    l10n.videoBgRemoveVideo,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      color: errorColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(
-                      color: errorColor.withValues(alpha: 0.4),
-                    ),
-                    padding: EdgeInsets.symmetric(vertical: 10.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
+              if (_isLoading) ...[
+                Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20.h),
+                    child: Column(
+                      children: [
+                        CircularProgressIndicator(
+                          value: _downloadProgress > 0
+                              ? _downloadProgress
+                              : null,
+                          color: AppColors.accentGold,
+                        ),
+                        SizedBox(height: 10.h),
+                        Text(
+                          _downloadProgress > 0
+                              ? '${(_downloadProgress * 100).toInt()}% ${l10n.videoBgLoadingVideo}'
+                              : l10n.videoBgLoadingVideo,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
+              ] else ...[
+                // Option 1: Pick from Gallery
+                _buildOptionTile(
+                  icon: Icons.video_library_outlined,
+                  title: l10n.videoBgChooseVideoGallery,
+                  subtitle: l10n.videoBgChooseVideoGallerySub,
+                  onTap: _handlePickGallery,
+                ),
+                SizedBox(height: 10.h),
+
+                // Option 2: Direct Video URL
+                _buildOptionTile(
+                  icon: Icons.link_rounded,
+                  title: l10n.videoBgVideoUrl,
+                  subtitle: l10n.videoBgVideoUrlSub,
+                  onTap: () {
+                    setState(() {
+                      _isUrlInputExpanded = !_isUrlInputExpanded;
+                      _errorMessage = null;
+                    });
+                  },
+                ),
+
+                if (_isUrlInputExpanded) ...[
+                  SizedBox(height: 10.h),
+                  Container(
+                    padding: EdgeInsets.all(12.w),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceCream,
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(
+                        color: AppColors.accentGold.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        TextField(
+                          controller: _urlController,
+                          textAlignVertical: TextAlignVertical.center,
+                          keyboardType: TextInputType.url,
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: AppColors.textPrimary,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'https://example.com/video.mp4',
+                            hintTextDirection: TextDirection.ltr,
+                            hintStyle: TextStyle(
+                              fontSize: 11.5.sp,
+                              color: AppColors.textSecondary.withValues(
+                                alpha: 0.6,
+                              ),
+                            ),
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 12.w,
+                              vertical: 10.h,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8.r),
+                              borderSide: BorderSide(color: AppColors.divider),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8.r),
+                              borderSide: BorderSide(
+                                color: AppColors.accentGold,
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 10.h),
+                        ElevatedButton.icon(
+                          onPressed: _handleDownloadUrl,
+                          icon: Icon(Icons.download_rounded, size: 18.r),
+                          label: Text(l10n.videoStudioApplyVideo),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.accentGold,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 20.w,
+                              vertical: 8.h,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10.r),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                // Option 3: Remove custom video if active
+                if (widget.currentVideoPath != null) ...[
+                  SizedBox(height: 14.h),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      DesktopWindowService.focus();
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        widget.onVideoRemoved?.call();
+                      });
+                    },
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18.sp,
+                      color: errorColor,
+                    ),
+                    label: Text(
+                      l10n.videoBgRemoveVideo,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        color: errorColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(
+                        color: errorColor.withValues(alpha: 0.4),
+                      ),
+                      padding: EdgeInsets.symmetric(vertical: 10.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ],
-          ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildOptionTile({
     required IconData icon,
@@ -478,11 +473,7 @@ class _CustomVideoModalState extends State<CustomVideoModal> {
                 color: AppColors.accentGold.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                color: AppColors.accentGold,
-                size: 20.sp,
-              ),
+              child: Icon(icon, color: AppColors.accentGold, size: 20.sp),
             ),
             SizedBox(width: 12.w),
             Expanded(

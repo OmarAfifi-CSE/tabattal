@@ -8,11 +8,41 @@ import 'dart:typed_data';
 /// thread-contention and use-after-free access violations during rapid probing.
 class Mp3DurationParser {
   static const List<int> _bitratesMpeg1L3 = [
-    0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0,
+    0,
+    32,
+    40,
+    48,
+    56,
+    64,
+    80,
+    96,
+    112,
+    128,
+    160,
+    192,
+    224,
+    256,
+    320,
+    0,
   ];
 
   static const List<int> _bitratesMpeg2L3 = [
-    0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0,
+    0,
+    8,
+    16,
+    24,
+    32,
+    40,
+    48,
+    56,
+    64,
+    80,
+    96,
+    112,
+    128,
+    144,
+    160,
+    0,
   ];
 
   static const List<int> _sampleRatesMpeg1 = [44100, 48000, 32000];
@@ -40,7 +70,8 @@ class Mp3DurationParser {
         if (headerBytes.length >= 10 &&
             headerBytes[0] == 0x49 && // 'I'
             headerBytes[1] == 0x44 && // 'D'
-            headerBytes[2] == 0x33) { // '3'
+            headerBytes[2] == 0x33) {
+          // '3'
           final flags = headerBytes[5];
           final hasFooter = (flags & 0x10) != 0;
           // Synchsafe integer (7 bits per byte)
@@ -86,7 +117,11 @@ class Mp3DurationParser {
             final b2 = searchBuffer[i + 2];
             final bitrateIdx = (b2 >> 4) & 0x0F;
             final sampleRateIdx = (b2 >> 2) & 0x03;
-            if (bitrateIdx == 0x00 || bitrateIdx == 0x0F || sampleRateIdx == 0x03) continue;
+            if (bitrateIdx == 0x00 ||
+                bitrateIdx == 0x0F ||
+                sampleRateIdx == 0x03) {
+              continue;
+            }
 
             channelMode = (searchBuffer[i + 3] >> 6) & 0x03;
 
@@ -107,7 +142,9 @@ class Mp3DurationParser {
 
             final layer = layerBits == 0x03 ? 1 : (layerBits == 0x02 ? 2 : 3);
             if (layer == 3) {
-              bitrate = mpegVersion == 1 ? _bitratesMpeg1L3[bitrateIdx] : _bitratesMpeg2L3[bitrateIdx];
+              bitrate = mpegVersion == 1
+                  ? _bitratesMpeg1L3[bitrateIdx]
+                  : _bitratesMpeg2L3[bitrateIdx];
             } else {
               continue; // Layer III (MP3)
             }
@@ -125,23 +162,31 @@ class Mp3DurationParser {
 
         // 3. Inspect Xing / Info VBR Header
         final isMono = channelMode == 3;
-        final xingOffset = frameStart + 4 + (mpegVersion == 1 ? (isMono ? 17 : 32) : (isMono ? 9 : 17));
+        final xingOffset =
+            frameStart +
+            4 +
+            (mpegVersion == 1 ? (isMono ? 17 : 32) : (isMono ? 9 : 17));
 
         if (xingOffset + 12 <= searchBuffer.length) {
-          final magic = String.fromCharCodes(searchBuffer.sublist(xingOffset, xingOffset + 4));
+          final magic = String.fromCharCodes(
+            searchBuffer.sublist(xingOffset, xingOffset + 4),
+          );
           if (magic == 'Xing' || magic == 'Info') {
-            final xingFlags = (searchBuffer[xingOffset + 4] << 24) |
-                              (searchBuffer[xingOffset + 5] << 16) |
-                              (searchBuffer[xingOffset + 6] << 8) |
-                              searchBuffer[xingOffset + 7];
+            final xingFlags =
+                (searchBuffer[xingOffset + 4] << 24) |
+                (searchBuffer[xingOffset + 5] << 16) |
+                (searchBuffer[xingOffset + 6] << 8) |
+                searchBuffer[xingOffset + 7];
             final hasFrames = (xingFlags & 0x0001) != 0;
             if (hasFrames) {
-              final totalFrames = (searchBuffer[xingOffset + 8] << 24) |
-                                  (searchBuffer[xingOffset + 9] << 16) |
-                                  (searchBuffer[xingOffset + 10] << 8) |
-                                  searchBuffer[xingOffset + 11];
+              final totalFrames =
+                  (searchBuffer[xingOffset + 8] << 24) |
+                  (searchBuffer[xingOffset + 9] << 16) |
+                  (searchBuffer[xingOffset + 10] << 8) |
+                  searchBuffer[xingOffset + 11];
               if (totalFrames > 0) {
-                final durationSec = (totalFrames * samplesPerFrame) / sampleRate;
+                final durationSec =
+                    (totalFrames * samplesPerFrame) / sampleRate;
                 return Duration(microseconds: (durationSec * 1000000).round());
               }
             }
@@ -151,12 +196,15 @@ class Mp3DurationParser {
         // 4. Inspect VBRI VBR Header
         final vbriOffset = frameStart + 4 + 32;
         if (vbriOffset + 18 <= searchBuffer.length) {
-          final magic = String.fromCharCodes(searchBuffer.sublist(vbriOffset, vbriOffset + 4));
+          final magic = String.fromCharCodes(
+            searchBuffer.sublist(vbriOffset, vbriOffset + 4),
+          );
           if (magic == 'VBRI') {
-            final totalFrames = (searchBuffer[vbriOffset + 14] << 24) |
-                                (searchBuffer[vbriOffset + 15] << 16) |
-                                (searchBuffer[vbriOffset + 16] << 8) |
-                                searchBuffer[vbriOffset + 17];
+            final totalFrames =
+                (searchBuffer[vbriOffset + 14] << 24) |
+                (searchBuffer[vbriOffset + 15] << 16) |
+                (searchBuffer[vbriOffset + 16] << 8) |
+                searchBuffer[vbriOffset + 17];
             if (totalFrames > 0) {
               final durationSec = (totalFrames * samplesPerFrame) / sampleRate;
               return Duration(microseconds: (durationSec * 1000000).round());
@@ -170,7 +218,8 @@ class Mp3DurationParser {
           raf.setPositionSync(fileLength - 128);
           final tail = Uint8List(3);
           raf.readIntoSync(tail);
-          if (tail[0] == 0x54 && tail[1] == 0x41 && tail[2] == 0x47) { // 'TAG'
+          if (tail[0] == 0x54 && tail[1] == 0x41 && tail[2] == 0x47) {
+            // 'TAG'
             id3v1Size = 128;
           }
         }

@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../../l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../../core/theme/mushaf_theme.dart';
 import '../../../../../core/bloc/locale/locale_cubit.dart';
 import '../../../../../core/theme/app_colors.dart';
-import '../../../../../../core/theme/mushaf_theme.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/settings_bloc.dart';
 import '../../bloc/settings_event.dart';
 import '../../bloc/settings_state.dart';
@@ -170,7 +171,9 @@ class ThemeAndLanguageSheetMobile extends StatelessWidget {
                                   activeGold: activeTheme.goldColor,
                                   onTap: () {
                                     if (currentLang != 'ar') {
-                                      context.read<LocaleCubit>().setLocale('ar');
+                                      context.read<LocaleCubit>().setLocale(
+                                        'ar',
+                                      );
                                     }
                                   },
                                 ),
@@ -183,7 +186,9 @@ class ThemeAndLanguageSheetMobile extends StatelessWidget {
                                   activeGold: activeTheme.goldColor,
                                   onTap: () {
                                     if (currentLang != 'en') {
-                                      context.read<LocaleCubit>().setLocale('en');
+                                      context.read<LocaleCubit>().setLocale(
+                                        'en',
+                                      );
                                     }
                                   },
                                 ),
@@ -196,7 +201,9 @@ class ThemeAndLanguageSheetMobile extends StatelessWidget {
                                   activeGold: activeTheme.goldColor,
                                   onTap: () {
                                     if (currentLang != 'id') {
-                                      context.read<LocaleCubit>().setLocale('id');
+                                      context.read<LocaleCubit>().setLocale(
+                                        'id',
+                                      );
                                     }
                                   },
                                 ),
@@ -228,10 +235,12 @@ class ThemeAndLanguageSheetMobile extends StatelessWidget {
                             Container(
                               padding: EdgeInsets.all(8.r),
                               decoration: BoxDecoration(
-                                color: activeTheme.goldColor.withValues(alpha: 0.12),
+                                color: activeTheme.goldColor.withValues(
+                                  alpha: 0.12,
+                                ),
                                 shape: BoxShape.circle,
                               ),
-                            child: Icon(
+                              child: Icon(
                                 isDark
                                     ? Icons.dark_mode_rounded
                                     : Icons.light_mode_rounded,
@@ -252,21 +261,32 @@ class ThemeAndLanguageSheetMobile extends StatelessWidget {
                         ),
                         Switch(
                           value: isDark,
-                          thumbColor: WidgetStateProperty.resolveWith<Color>((states) {
+                          thumbColor: WidgetStateProperty.resolveWith<Color>((
+                            states,
+                          ) {
                             if (states.contains(WidgetState.selected)) {
                               return activeTheme.goldColor;
                             }
-                            return activeTheme.textColor.withValues(alpha: 0.75);
+                            return activeTheme.textColor.withValues(
+                              alpha: 0.75,
+                            );
                           }),
-                          trackColor: WidgetStateProperty.resolveWith<Color>((states) {
+                          trackColor: WidgetStateProperty.resolveWith<Color>((
+                            states,
+                          ) {
                             if (states.contains(WidgetState.selected)) {
-                              return activeTheme.goldColor.withValues(alpha: 0.45);
+                              return activeTheme.goldColor.withValues(
+                                alpha: 0.45,
+                              );
                             }
                             return activeTheme.innerBorderColor;
                           }),
-                          trackOutlineColor: WidgetStateProperty.resolveWith<Color>((states) {
-                            return activeTheme.goldColor.withValues(alpha: 0.35);
-                          }),
+                          trackOutlineColor:
+                              WidgetStateProperty.resolveWith<Color>((states) {
+                                return activeTheme.goldColor.withValues(
+                                  alpha: 0.35,
+                                );
+                              }),
                           onChanged: (val) {
                             context.read<SettingsBloc>().add(
                               ToggleThemeMode(
@@ -417,11 +437,7 @@ class _LanguagePillMobile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (isSelected) ...[
-              Icon(
-                Icons.check_circle_rounded,
-                size: 15.sp,
-                color: activeGold,
-              ),
+              Icon(Icons.check_circle_rounded, size: 15.sp, color: activeGold),
               SizedBox(width: 4.w),
             ],
             Flexible(
@@ -432,7 +448,9 @@ class _LanguagePillMobile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14.5.sp,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected ? activeGold : AppColors.textPrimary.withValues(alpha: 0.7),
+                  color: isSelected
+                      ? activeGold
+                      : AppColors.textPrimary.withValues(alpha: 0.7),
                 ),
               ),
             ),

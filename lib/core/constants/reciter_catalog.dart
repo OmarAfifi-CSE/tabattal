@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+
 import '../../features/quran_video_studio/domain/entities/video_enums.dart';
 
 class ReciterCatalog {
@@ -227,7 +228,7 @@ class ReciterCatalog {
   };
 
   /// English transliterated names for reciters
-static const Map<String, String> reciterEnglishNames = {
+  static const Map<String, String> reciterEnglishNames = {
     'محمد صديق المنشاوي': 'Mohamed Siddiq Al-Minshawi',
     'محمود خليل الحصري': 'Mahmoud Khalil Al-Husary',
     'عبد الباسط عبد الصمد': 'Abdul Basit Abdul Samad',
@@ -325,7 +326,8 @@ static const Map<String, String> reciterEnglishNames = {
     'مصطفى إسماعيل': 'Mustafa Ismail',
     'أيمن سويد': 'Ayman Sowaid',
     'إبراهيم ووك (إنجليزي)': 'Ibrahim Walk (English)',
-    'عبد الله بصفر وإبراهيم ووك (عربي / إنجليزي)': 'Basfar & Walk (Arabic / English)',
+    'عبد الله بصفر وإبراهيم ووك (عربي / إنجليزي)':
+        'Basfar & Walk (Arabic / English)',
     'محمد اللحيدان': 'Muhammad Al-Luhaidan',
     'محمد المحيسني': 'Muhammad Al-Muhaisny',
     'مصطفى اللاهوني': 'Mustafa Al-Lahoni',
@@ -381,7 +383,8 @@ static const Map<String, String> reciterEnglishNames = {
   };
 
   /// Reciters with 100% verified millisecond-accurate word timing data for Video Studio
-  static const Map<String, List<Map<String, String>>> verifiedVideoRecitersByCategory = {
+  static const Map<String, List<Map<String, String>>>
+  verifiedVideoRecitersByCategory = {
     'مرتل': [
       {
         'name': 'محمد صديق المنشاوي',
@@ -432,7 +435,6 @@ static const Map<String, String> reciterEnglishNames = {
       },
     ],
   };
-
 
   /// Completely untimed reciters across all surahs (safety valve active everywhere)
   static const Set<String> globallyUntimedReciterPaths = {
@@ -524,7 +526,8 @@ static const Map<String, String> reciterEnglishNames = {
 
   /// Checks whether a reciter uses MP3Quran (full surah audio) rather than EveryAyah (per-verse audio)
   static bool isMp3QuranReciter(String path) {
-    return path.startsWith('mp3quran_') || nonPrefixedMp3QuranPaths.contains(path);
+    return path.startsWith('mp3quran_') ||
+        nonPrefixedMp3QuranPaths.contains(path);
   }
 
   /// Checks whether a reciter has verified verse timings for a specific surah
@@ -547,14 +550,20 @@ static const Map<String, String> reciterEnglishNames = {
       final result = <String, List<Map<String, String>>>{};
       for (final entry in verifiedVideoRecitersByCategory.entries) {
         final filtered = entry.value
-            .where((r) => surahNumber == null || hasTimingForSurah(r['path']!, surahNumber))
+            .where(
+              (r) =>
+                  surahNumber == null ||
+                  hasTimingForSurah(r['path']!, surahNumber),
+            )
             .toList();
         if (filtered.isNotEmpty) {
           result[entry.key] = List.of(filtered);
         }
       }
       // If the user has downloaded any MP3Quran reciters locally on disk, include them if they have timings
-      if (downloadedMp3QuranPaths != null && downloadedMp3QuranPaths.isNotEmpty && surahNumber != null) {
+      if (downloadedMp3QuranPaths != null &&
+          downloadedMp3QuranPaths.isNotEmpty &&
+          surahNumber != null) {
         for (final entry in reciterCategories.entries) {
           final category = entry.key;
           for (final reciterEntry in entry.value.entries) {
@@ -594,16 +603,13 @@ static const Map<String, String> reciterEnglishNames = {
 
         // MP3Quran reciters are EXCLUDED unless already downloaded locally on disk!
         if (isMp3QuranReciter(path)) {
-          if (downloadedMp3QuranPaths == null || !downloadedMp3QuranPaths.contains(path)) {
+          if (downloadedMp3QuranPaths == null ||
+              !downloadedMp3QuranPaths.contains(path)) {
             continue;
           }
         }
 
-        list.add({
-          'name': name,
-          'category': category,
-          'path': path,
-        });
+        list.add({'name': name, 'category': category, 'path': path});
       }
 
       if (list.isNotEmpty) {
@@ -653,7 +659,8 @@ static const Map<String, String> reciterEnglishNames = {
 
   /// Returns the Indonesian name for any category
   static String getCategoryNameIndonesian(String arabicCategory) {
-    return categoryIndonesianNames[arabicCategory] ?? getCategoryNameEnglish(arabicCategory);
+    return categoryIndonesianNames[arabicCategory] ??
+        getCategoryNameEnglish(arabicCategory);
   }
 
   /// Localizes category by locale language code
@@ -670,7 +677,10 @@ static const Map<String, String> reciterEnglishNames = {
   }
 
   /// Universal localization helper that localizes either a reciter name or category name by locale language code
-  static String localizeForLocale(String langCode, String arabicNameOrCategory) {
+  static String localizeForLocale(
+    String langCode,
+    String arabicNameOrCategory,
+  ) {
     if (langCode == 'ar') return arabicNameOrCategory;
     if (categoryEnglishNames.containsKey(arabicNameOrCategory) ||
         categoryIndonesianNames.containsKey(arabicNameOrCategory)) {
@@ -730,4 +740,3 @@ static const Map<String, String> reciterEnglishNames = {
     return defaultReciterPath;
   }
 }
-

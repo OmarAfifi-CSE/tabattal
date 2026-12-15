@@ -1,11 +1,13 @@
-import 'dart:io';
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
+
+import '../../features/quran_audio/data/services/surah_audio_timing_service.dart';
 import '../constants/quran_metadata.dart';
 import '../constants/reciter_catalog.dart';
-import '../../features/quran_audio/data/services/surah_audio_timing_service.dart';
 
 class ActiveSurahDownloadTask {
   final String key;
@@ -38,8 +40,7 @@ class AudioDownloadManager {
     String category,
     String reciterKey,
     int surah,
-  ) =>
-      _activeSurahDownloads.containsKey('$category|$reciterKey|$surah');
+  ) => _activeSurahDownloads.containsKey('$category|$reciterKey|$surah');
 
   bool isSurahDownloading(String category, String reciterKey, int surah) =>
       _activeSurahDownloads.containsKey(_surahKey(category, reciterKey, surah));
@@ -56,9 +57,8 @@ class AudioDownloadManager {
     String category,
     String reciterKey,
     int surah,
-  ) =>
-      _activeSurahDownloads[_surahKey(category, reciterKey, surah)]
-          ?.progressStream;
+  ) => _activeSurahDownloads[_surahKey(category, reciterKey, surah)]
+      ?.progressStream;
 
   void cancelSurahDownload(String category, String reciterKey, int surah) {
     final key = _surahKey(category, reciterKey, surah);
@@ -159,8 +159,8 @@ class AudioDownloadManager {
     Dio? dio,
     SurahAudioTimingService? timingService,
     this._directoryProvider,
-  })  : _dio = dio ?? Dio(),
-        _timingService = timingService ?? SurahAudioTimingService(dio: dio);
+  }) : _dio = dio ?? Dio(),
+       _timingService = timingService ?? SurahAudioTimingService(dio: dio);
 
   // Active prefetch tasks to avoid duplicate downloads.
   // Keyed by category + reciter + verse: the same verseId exists under every
@@ -216,8 +216,9 @@ class AudioDownloadManager {
       try {
         final docsDir = await getApplicationDocumentsDirectory();
         final reciterPath = getReciterPath(category, reciterKey);
-        final legacyFile =
-            File('${docsDir.path}/audio/$reciterPath/$verseId.mp3');
+        final legacyFile = File(
+          '${docsDir.path}/audio/$reciterPath/$verseId.mp3',
+        );
         if (await legacyFile.exists() && (await legacyFile.length()) > 0) {
           try {
             await legacyFile.copy(file.path);
@@ -274,8 +275,9 @@ class AudioDownloadManager {
       try {
         await for (final entity in dir.list(followLinks: false)) {
           if (entity is Directory) {
-            final reciterPath =
-                entity.uri.pathSegments.where((s) => s.isNotEmpty).lastOrNull;
+            final reciterPath = entity.uri.pathSegments
+                .where((s) => s.isNotEmpty)
+                .lastOrNull;
             if (reciterPath == null || downloadedPaths.contains(reciterPath)) {
               continue;
             }
@@ -356,10 +358,7 @@ class AudioDownloadManager {
       await _dio.download(
         remoteUrl,
         tempSavePath,
-        options: Options(
-          receiveTimeout: timeout,
-          sendTimeout: timeout,
-        ),
+        options: Options(receiveTimeout: timeout, sendTimeout: timeout),
       );
 
       if (await tempFile.exists()) {
@@ -389,7 +388,6 @@ class AudioDownloadManager {
     }
     return null;
   }
-
 
   /// Constructs the EveryAyah backend URL for a verse or Basmalah.
   static String getEveryAyahUrl(
@@ -578,7 +576,8 @@ class AudioDownloadManager {
         final recPath = getReciterPath(category, reciterKey);
         final sanitizedRec = recPath.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
         final cachedFile = File(
-            '${cacheDir.path}/streaming_cache/${sanitizedRec}_$surahStr.mp3');
+          '${cacheDir.path}/streaming_cache/${sanitizedRec}_$surahStr.mp3',
+        );
         if (await cachedFile.exists()) {
           try {
             await cachedFile.delete();
@@ -741,8 +740,9 @@ class AudioDownloadManager {
           url,
           options: Options(
             responseType: ResponseType.stream,
-            headers:
-                existingBytes > 0 ? {'Range': 'bytes=$existingBytes-'} : null,
+            headers: existingBytes > 0
+                ? {'Range': 'bytes=$existingBytes-'}
+                : null,
             validateStatus: (status) =>
                 status != null &&
                 ((status >= 200 && status < 300) || status == 416),
@@ -817,7 +817,9 @@ class AudioDownloadManager {
       IOSink? sink;
       try {
         sink = tempFile.openWrite(
-          mode: isPartial && existingBytes > 0 ? FileMode.append : FileMode.write,
+          mode: isPartial && existingBytes > 0
+              ? FileMode.append
+              : FileMode.write,
         );
 
         int currentBytes = isPartial ? existingBytes : 0;
@@ -878,7 +880,12 @@ class AudioDownloadManager {
   ) async {
     if (kIsWeb) return;
     try {
-      final isDownloaded = await isSurahDownloaded(category, reciterKey, surah, 0);
+      final isDownloaded = await isSurahDownloaded(
+        category,
+        reciterKey,
+        surah,
+        0,
+      );
       if (isDownloaded) return;
 
       final prefetchKey = 'surah_cache|$category|$reciterKey|$surah';

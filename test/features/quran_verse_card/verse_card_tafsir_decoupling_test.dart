@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tabattal/features/quran_reader/data/models/verse_model.dart';
 import 'package:tabattal/features/quran_verse_card/presentation/widgets/desktop/verse_card_generator_sheet_desktop.dart';
 import 'package:tabattal/features/quran_verse_card/presentation/widgets/mobile/verse_card_generator_sheet_mobile.dart';
@@ -16,9 +15,9 @@ void main() {
   setUpAll(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (methodCall) async => '.',
-    );
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (methodCall) async => '.',
+        );
   });
 
   Widget buildTestableWidget(Widget child, {Size size = const Size(375, 812)}) {
@@ -27,16 +26,8 @@ void main() {
       minTextAdapt: true,
       splitScreenMode: false,
       child: MaterialApp(
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: const [
-          Locale('ar', 'SA'),
-          Locale('en', 'US'),
-        ],
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: const [Locale('ar', 'SA'), Locale('en', 'US')],
         locale: const Locale('ar', 'SA'),
         home: Scaffold(body: child),
       ),
@@ -53,85 +44,95 @@ void main() {
   );
 
   group('Tafsir Decoupling & Default Closed Verification', () {
-    testWidgets('Mobile: Tafsir is ALWAYS closed by default even if tafsirText was provided', (tester) async {
-      tester.view.physicalSize = const Size(375, 812);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      'Mobile: Tafsir is ALWAYS closed by default even if tafsirText was provided',
+      (tester) async {
+        tester.view.physicalSize = const Size(375, 812);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(
-        buildTestableWidget(
-          VerseCardGeneratorSheetMobile(
-            verse: sampleVerse,
-            initialFormat: ShareFormat.image,
-            tafsirText: 'تفسير ابن كثير أو غير ميسر',
+        await tester.pumpWidget(
+          buildTestableWidget(
+            VerseCardGeneratorSheetMobile(
+              verse: sampleVerse,
+              initialFormat: ShareFormat.image,
+              tafsirText: 'تفسير ابن كثير أو غير ميسر',
+            ),
           ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
-      final optionsBar = tester.widget<VerseCardOptionsBar>(
-        find.byType(VerseCardOptionsBar).first,
-      );
+        final optionsBar = tester.widget<VerseCardOptionsBar>(
+          find.byType(VerseCardOptionsBar).first,
+        );
 
-      // Verify Tafsir is strictly OFF by default
-      expect(optionsBar.includeTafsir, isFalse);
-    });
+        // Verify Tafsir is strictly OFF by default
+        expect(optionsBar.includeTafsir, isFalse);
+      },
+    );
 
-    testWidgets('Tablet: Tafsir is ALWAYS closed by default even if tafsirText was provided', (tester) async {
-      tester.view.physicalSize = const Size(800, 1024);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      'Tablet: Tafsir is ALWAYS closed by default even if tafsirText was provided',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1024);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(
-        buildTestableWidget(
-          VerseCardGeneratorSheetTablet(
-            verse: sampleVerse,
-            initialFormat: ShareFormat.image,
-            tafsirText: 'تفسير الطبري أو غير ميسر',
+        await tester.pumpWidget(
+          buildTestableWidget(
+            VerseCardGeneratorSheetTablet(
+              verse: sampleVerse,
+              initialFormat: ShareFormat.image,
+              tafsirText: 'تفسير الطبري أو غير ميسر',
+            ),
+            size: const Size(800, 1024),
           ),
-          size: const Size(800, 1024),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
-      final optionsBar = tester.widget<VerseCardOptionsBar>(
-        find.byType(VerseCardOptionsBar).first,
-      );
+        final optionsBar = tester.widget<VerseCardOptionsBar>(
+          find.byType(VerseCardOptionsBar).first,
+        );
 
-      // Verify Tafsir is strictly OFF by default
-      expect(optionsBar.includeTafsir, isFalse);
-    });
+        // Verify Tafsir is strictly OFF by default
+        expect(optionsBar.includeTafsir, isFalse);
+      },
+    );
 
-    testWidgets('Desktop & Web: Tafsir is ALWAYS closed by default even if foreign tafsir was provided', (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      'Desktop & Web: Tafsir is ALWAYS closed by default even if foreign tafsir was provided',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(
-        buildTestableWidget(
-          VerseCardGeneratorSheetDesktop(
-            verse: sampleVerse,
-            initialFormat: ShareFormat.image,
-            tafsirText: 'تفسير القرطبي أو غير ميسر',
+        await tester.pumpWidget(
+          buildTestableWidget(
+            VerseCardGeneratorSheetDesktop(
+              verse: sampleVerse,
+              initialFormat: ShareFormat.image,
+              tafsirText: 'تفسير القرطبي أو غير ميسر',
+            ),
+            size: const Size(1200, 900),
           ),
-          size: const Size(1200, 900),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
-      // Desktop uses _VerseCardOptionsBarDesktop
-      final optionsBarDesktop = find.byWidgetPredicate(
-        (widget) => widget.runtimeType.toString() == '_VerseCardOptionsBarDesktop',
-      );
-      expect(optionsBarDesktop, findsOneWidget);
-      final dynamic bar = tester.widget(optionsBarDesktop);
-      expect(bar.includeTafsir, isFalse);
-    });
+        // Desktop uses _VerseCardOptionsBarDesktop
+        final optionsBarDesktop = find.byWidgetPredicate(
+          (widget) =>
+              widget.runtimeType.toString() == '_VerseCardOptionsBarDesktop',
+        );
+        expect(optionsBarDesktop, findsOneWidget);
+        final dynamic bar = tester.widget(optionsBarDesktop);
+        expect(bar.includeTafsir, isFalse);
+      },
+    );
   });
 }

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
 
@@ -9,10 +11,7 @@ class SleepTimerOption {
   final int minutes;
   final String label;
 
-  const SleepTimerOption({
-    required this.minutes,
-    required this.label,
-  });
+  const SleepTimerOption({required this.minutes, required this.label});
 
   /// Factory to generate standard localized timer options.
   static List<SleepTimerOption> getLocalizedOptions(BuildContext context) {
@@ -72,9 +71,7 @@ class SleepTimerSelectorMenu extends StatelessWidget {
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12.r),
-        side: BorderSide(
-          color: AppColors.accentGold.withValues(alpha: 0.2),
-        ),
+        side: BorderSide(color: AppColors.accentGold.withValues(alpha: 0.2)),
       ),
       clipBehavior: Clip.hardEdge,
       onSelected: onSelected,
@@ -133,7 +130,8 @@ class _SleepTimerScrollableContentState
     double offset = 0;
     final totalHeight = widget.options.length * widget.itemHeight;
     if (index != -1 && totalHeight > widget.maxHeight) {
-      offset = (index * widget.itemHeight) -
+      offset =
+          (index * widget.itemHeight) -
           (widget.maxHeight / 2) +
           (widget.itemHeight / 2);
       if (offset < 0) offset = 0;

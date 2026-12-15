@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../domain/entities/video_enums.dart';
 
@@ -35,8 +36,10 @@ class VideoAspectRatioBarDesktop extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
-              padding:
-                  EdgeInsets.symmetric(horizontal: 14.0.w, vertical: 6.0.h),
+              padding: EdgeInsets.symmetric(
+                horizontal: 14.0.w,
+                vertical: 6.0.h,
+              ),
               decoration: BoxDecoration(
                 color: isSelected ? AppColors.accentGold : Colors.transparent,
                 borderRadius: BorderRadius.circular(14.0.r),
@@ -63,8 +66,9 @@ class VideoAspectRatioBarDesktop extends StatelessWidget {
                     ratio.shortLabel,
                     style: TextStyle(
                       fontSize: 13.5.sp,
-                      fontWeight:
-                          isSelected ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w500,
                       color: isSelected ? Colors.white : AppColors.textPrimary,
                     ),
                   ),

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import '../error/exceptions.dart';
 
 class ApiClient {

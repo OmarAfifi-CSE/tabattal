@@ -77,7 +77,11 @@ class AudioPlatformError extends AudioEvent {
   const AudioPlatformError(this.error);
 
   @override
-  List<Object> get props => [error.code, error.message ?? '', error.index ?? -1];
+  List<Object> get props => [
+    error.code,
+    error.message ?? '',
+    error.index ?? -1,
+  ];
 }
 
 class ChangeReciter extends AudioEvent {
@@ -167,4 +171,3 @@ class SurahDownloadedEvent extends AudioEvent {
   @override
   List<Object> get props => [surahNumber, category, reciterKey];
 }
-

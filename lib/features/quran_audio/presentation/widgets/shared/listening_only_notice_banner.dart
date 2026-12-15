@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/reciter_catalog.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/reciter_localization.dart';
@@ -32,48 +33,49 @@ class ListeningOnlyNoticeBanner extends StatelessWidget {
     final String titleText;
     final String descriptionText;
 
-    final isSpecificSurah = reciterPath != null &&
+    final isSpecificSurah =
+        reciterPath != null &&
         surahNumber != null &&
-        (ReciterCatalog.surahSpecificUntimedReciterPaths[reciterPath]?.contains(surahNumber) ?? false);
+        (ReciterCatalog.surahSpecificUntimedReciterPaths[reciterPath]?.contains(
+              surahNumber,
+            ) ??
+            false);
 
     if (reciterName != null && reciterName!.isNotEmpty) {
-      final displayName =
-          ReciterLocalization.localize(context, reciterName!);
+      final displayName = ReciterLocalization.localize(context, reciterName!);
 
       if (isSpecificSurah) {
         titleText = isAr
             ? 'تلاوة استماع (لهذه السورة)'
             : (isId
-                ? 'Mode Hanya Mendengarkan (Surah ini)'
-                : 'Listening-Only Mode (This surah)');
+                  ? 'Mode Hanya Mendengarkan (Surah ini)'
+                  : 'Listening-Only Mode (This surah)');
         descriptionText = isAr
             ? 'التتبع اللحظي غير متاح لهذه السورة مع ($displayName) لعدم توفر توقيتات في هذا التسجيل، ويمكنك اختيار قارئ آخر لتفعيل التتبع المتزامن.'
             : (isId
-                ? 'Pelacakan ayat tersinkronisasi tidak tersedia untuk surah ini dengan ($displayName) karena tidak ada data waktu dalam rekaman ini. Anda dapat memilih qari lain untuk pelacakan tersinkronisasi.'
-                : 'Synchronized tracking is unavailable for this surah with ($displayName) due to missing timing data in this recording. You can choose another reciter for synchronized tracking.');
+                  ? 'Pelacakan ayat tersinkronisasi tidak tersedia untuk surah ini dengan ($displayName) karena tidak ada data waktu dalam rekaman ini. Anda dapat memilih qari lain untuk pelacakan tersinkronisasi.'
+                  : 'Synchronized tracking is unavailable for this surah with ($displayName) due to missing timing data in this recording. You can choose another reciter for synchronized tracking.');
       } else {
         titleText = isAr
             ? 'تلاوة استماع (خاصة بهذا القارئ)'
             : (isId
-                ? 'Mode Hanya Mendengarkan (Qari ini)'
-                : 'Listening-Only Mode (This reciter)');
+                  ? 'Mode Hanya Mendengarkan (Qari ini)'
+                  : 'Listening-Only Mode (This reciter)');
         descriptionText = isAr
             ? 'تسجيلات ($displayName) تعمل بالتلاوة الكاملة دون تتبع متزامن للآيات، ويمكنك اختيار قارئ آخر في أي وقت لتفعيل التتبع والتظليل المتزامن.'
             : (isId
-                ? 'Rekaman untuk ($displayName) memutar audio surah penuh tanpa pelacakan ayat tersinkronisasi. Anda dapat memilih qari lain kapan saja untuk pelacakan tersinkronisasi.'
-                : 'Recordings for ($displayName) feature full surah audio without synchronized verse tracking. You can choose another reciter at any time for synchronized tracking.');
+                  ? 'Rekaman untuk ($displayName) memutar audio surah penuh tanpa pelacakan ayat tersinkronisasi. Anda dapat memilih qari lain kapan saja untuk pelacakan tersinkronisasi.'
+                  : 'Recordings for ($displayName) feature full surah audio without synchronized verse tracking. You can choose another reciter at any time for synchronized tracking.');
       }
     } else {
       titleText = isAr
           ? 'قراء بنمط الاستماع (بدون تتبع للآيات)'
-          : (isId
-              ? 'Qari Mode Hanya Mendengarkan'
-              : 'Listening-Only Reciters');
+          : (isId ? 'Qari Mode Hanya Mendengarkan' : 'Listening-Only Reciters');
       descriptionText = isAr
           ? 'تسجيلات هؤلاء القراء تعمل بالتلاوة الكاملة دون تتبع متزامن للآيات، ويمكنك اختيار قارئ من الفئات الأخرى لتفعيل التتبع والتظليل المتزامن.'
           : (isId
-              ? 'Rekaman untuk qari ini memutar audio surah penuh tanpa pelacakan ayat tersinkronisasi. Anda dapat memilih qari dari kategori lain untuk mengaktifkan pelacakan tersinkronisasi.'
-              : 'Recordings for these reciters feature full surah audio without synchronized verse tracking. You can choose a reciter from other categories to enable synchronized tracking.');
+                ? 'Rekaman untuk qari ini memutar audio surah penuh tanpa pelacakan ayat tersinkronisasi. Anda dapat memilih qari dari kategori lain untuk mengaktifkan pelacakan tersinkronisasi.'
+                : 'Recordings for these reciters feature full surah audio without synchronized verse tracking. You can choose a reciter from other categories to enable synchronized tracking.');
     }
 
     return Container(

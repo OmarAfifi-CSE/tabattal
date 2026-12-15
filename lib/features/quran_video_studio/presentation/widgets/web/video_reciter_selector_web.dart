@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/reciter_catalog.dart';
 import '../../../../../core/theme/app_colors.dart';
-import '../../../domain/entities/video_enums.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../domain/entities/video_enums.dart';
 import '../shared/video_all_reciters_modal.dart';
 
 class VideoReciterSelectorWeb extends StatefulWidget {
@@ -12,7 +13,7 @@ class VideoReciterSelectorWeb extends StatefulWidget {
   final VideoTextDisplayMode displayMode;
   final int? surahNumber;
   final void Function(String name, String category, String path)
-      onReciterSelected;
+  onReciterSelected;
 
   const VideoReciterSelectorWeb({
     super.key,
@@ -28,10 +29,8 @@ class VideoReciterSelectorWeb extends StatefulWidget {
       _VideoReciterSelectorWebState();
 }
 
-class _VideoReciterSelectorWebState
-    extends State<VideoReciterSelectorWeb> {
+class _VideoReciterSelectorWebState extends State<VideoReciterSelectorWeb> {
   late String _activeCategory;
-
 
   Map<String, List<Map<String, String>>> get _recitersByCategory =>
       ReciterCatalog.getVideoRecitersByCategory(
@@ -75,18 +74,23 @@ class _VideoReciterSelectorWebState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final currentReciters =
-        _recitersByCategory[_activeCategory] ?? [];
+    final currentReciters = _recitersByCategory[_activeCategory] ?? [];
 
     // Fallback if current selected reciter is untimed / filtered out for this surah
-    final isSelectedAvailable = currentReciters.any((r) => r['name'] == widget.selectedReciter);
+    final isSelectedAvailable = currentReciters.any(
+      (r) => r['name'] == widget.selectedReciter,
+    );
     if (!isSelectedAvailable &&
         currentReciters.isNotEmpty &&
         _activeCategory == (widget.selectedCategory ?? _activeCategory)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           final fallback = currentReciters.first;
-          widget.onReciterSelected(fallback['name']!, _activeCategory, fallback['path']!);
+          widget.onReciterSelected(
+            fallback['name']!,
+            _activeCategory,
+            fallback['path']!,
+          );
         }
       });
     }
@@ -114,8 +118,10 @@ class _VideoReciterSelectorWebState
               onTap: () => _showAllRecitersSheet(context),
               borderRadius: BorderRadius.circular(8.0.r),
               child: Padding(
-                padding:
-                    EdgeInsets.symmetric(horizontal: 6.0.w, vertical: 3.0.h),
+                padding: EdgeInsets.symmetric(
+                  horizontal: 6.0.w,
+                  vertical: 3.0.h,
+                ),
                 child: Text(
                   l10n.videoStudioViewAll,
                   style: TextStyle(
@@ -136,12 +142,10 @@ class _VideoReciterSelectorWebState
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            itemCount:
-                _recitersByCategory.keys.length,
+            itemCount: _recitersByCategory.keys.length,
             separatorBuilder: (_, _) => SizedBox(width: 8.0.w),
             itemBuilder: (context, index) {
-              final cat = _recitersByCategory.keys
-                  .elementAt(index);
+              final cat = _recitersByCategory.keys.elementAt(index);
               final isCatSelected = cat == _activeCategory;
               return InkWell(
                 onTap: () {
@@ -157,7 +161,10 @@ class _VideoReciterSelectorWebState
                       .firstOrNull;
                   final selected = matchingInCat ?? reciters.first;
                   widget.onReciterSelected(
-                      selected['name']!, cat, selected['path']!);
+                    selected['name']!,
+                    cat,
+                    selected['path']!,
+                  );
                 },
                 borderRadius: BorderRadius.circular(16.0.r),
                 child: AnimatedContainer(
@@ -214,8 +221,10 @@ class _VideoReciterSelectorWebState
             itemBuilder: (context, index) {
               final reciter = currentReciters[index];
               final isSelected = reciter['name'] == widget.selectedReciter;
-              final reciterDisplayName =
-                  ReciterCatalog.localizeReciter(context, reciter['name']!);
+              final reciterDisplayName = ReciterCatalog.localizeReciter(
+                context,
+                reciter['name']!,
+              );
 
               return InkWell(
                 onTap: () {
@@ -282,5 +291,3 @@ class _VideoReciterSelectorWebState
     );
   }
 }
-
-

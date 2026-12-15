@@ -1,7 +1,8 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../../../../l10n/app_localizations.dart';
 import '../models/verse_card_theme.dart';
@@ -52,10 +53,12 @@ class VerseCardActionButtons extends StatelessWidget {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.accentGold,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor:
-                          AppColors.accentGold.withValues(alpha: 0.85),
-                      disabledForegroundColor:
-                          Colors.white.withValues(alpha: 0.9),
+                      disabledBackgroundColor: AppColors.accentGold.withValues(
+                        alpha: 0.85,
+                      ),
+                      disabledForegroundColor: Colors.white.withValues(
+                        alpha: 0.9,
+                      ),
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14.r),
@@ -89,10 +92,12 @@ class VerseCardActionButtons extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.accentGold,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        AppColors.accentGold.withValues(alpha: 0.85),
-                    disabledForegroundColor:
-                        Colors.white.withValues(alpha: 0.9),
+                    disabledBackgroundColor: AppColors.accentGold.withValues(
+                      alpha: 0.85,
+                    ),
+                    disabledForegroundColor: Colors.white.withValues(
+                      alpha: 0.9,
+                    ),
                     padding: EdgeInsets.symmetric(vertical: 12.h),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14.r),
@@ -120,8 +125,9 @@ class VerseCardActionButtons extends StatelessWidget {
                   onPressed: isExportingVideo ? null : onSaveVideo,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.accentGold,
-                    disabledForegroundColor:
-                        AppColors.accentGold.withValues(alpha: 0.85),
+                    disabledForegroundColor: AppColors.accentGold.withValues(
+                      alpha: 0.85,
+                    ),
                     side: BorderSide(
                       color: AppColors.accentGold.withValues(
                         alpha: isExportingVideo ? 0.85 : 1.0,
@@ -161,10 +167,12 @@ class VerseCardActionButtons extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.accentGold,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        AppColors.accentGold.withValues(alpha: 0.85),
-                    disabledForegroundColor:
-                        Colors.white.withValues(alpha: 0.9),
+                    disabledBackgroundColor: AppColors.accentGold.withValues(
+                      alpha: 0.85,
+                    ),
+                    disabledForegroundColor: Colors.white.withValues(
+                      alpha: 0.9,
+                    ),
                     padding: EdgeInsets.symmetric(vertical: 12.h),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14.r),
@@ -192,8 +200,9 @@ class VerseCardActionButtons extends StatelessWidget {
                   onPressed: (isSaving || isSharing) ? null : onSave,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.accentGold,
-                    disabledForegroundColor:
-                        AppColors.accentGold.withValues(alpha: 0.85),
+                    disabledForegroundColor: AppColors.accentGold.withValues(
+                      alpha: 0.85,
+                    ),
                     side: BorderSide(
                       color: AppColors.accentGold.withValues(
                         alpha: (isSaving || isSharing) ? 0.85 : 1.0,
@@ -240,10 +249,7 @@ class VerseCardActionButtons extends StatelessWidget {
               icon: const Icon(Icons.copy_rounded),
               label: Text(
                 l10n.verseCardCopyText,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
               ),
             ),
           );

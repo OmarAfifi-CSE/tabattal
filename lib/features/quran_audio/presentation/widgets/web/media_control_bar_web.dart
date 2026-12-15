@@ -1,8 +1,10 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/utils/app_snack_bar.dart';
@@ -11,9 +13,9 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/audio_bloc.dart';
 import '../../bloc/audio_event.dart';
 import '../../bloc/audio_state.dart';
-import '../shared/sleep_timer_selector_menu.dart';
 import '../shared/audio_volume_capsule.dart';
 import '../shared/reciter_category_badge.dart';
+import '../shared/sleep_timer_selector_menu.dart';
 import 'audio_settings_sheet_web.dart';
 
 class MediaControlBarWeb extends StatefulWidget {
@@ -181,10 +183,7 @@ class _WebLandscapeHorizonBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardCream,
         borderRadius: BorderRadius.circular(22.r),
-        border: Border.all(
-          color: AppColors.bronzeIcon,
-          width: 1.2.r,
-        ),
+        border: Border.all(color: AppColors.bronzeIcon, width: 1.2.r),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -192,230 +191,243 @@ class _WebLandscapeHorizonBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-          // ── Right/Start: Reciter Capsule ──
-          GestureDetector(
-            onTap: () => showAudioSettingsSheetWeb(context),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceCream.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(
-                  color: AppColors.bronzeIcon.withValues(alpha: 0.3),
-                  width: 0.8.r,
+            // ── Right/Start: Reciter Capsule ──
+            GestureDetector(
+              onTap: () => showAudioSettingsSheetWeb(context),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceCream.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(14.r),
+                  border: Border.all(
+                    color: AppColors.bronzeIcon.withValues(alpha: 0.3),
+                    width: 0.8.r,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.multitrack_audio_rounded,
+                      color: AppColors.bronzeDark,
+                      size: 15.sp,
+                    ),
+                    SizedBox(width: 4.w),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: 120.w),
+                      child: BlocBuilder<AudioBloc, AudioState>(
+                        builder: (context, state) {
+                          final audioBloc = context.read<AudioBloc>();
+                          final reciterName = ReciterLocalization.localize(
+                            context,
+                            audioBloc.currentReciter,
+                          );
+                          return Text(
+                            reciterName,
+                            style: AppTextStyles.menuItemText.copyWith(
+                              color: AppColors.inkBrown,
+                              fontSize: 12.0.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: isAr
+                                ? TextDirection.rtl
+                                : TextDirection.ltr,
+                          );
+                        },
+                      ),
+                    ),
+                    SizedBox(width: 2.w),
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppColors.bronzeIcon,
+                      size: 16.sp,
+                    ),
+                  ],
                 ),
               ),
+            ),
+
+            SizedBox(width: 6.w),
+            Container(
+              width: 1.w,
+              height: 16.h,
+              color: AppColors.bronzeIcon.withValues(alpha: 0.25),
+            ),
+            SizedBox(width: 6.w),
+
+            // ── Center: Playback Engine (LTR) ──
+            Directionality(
+              textDirection: TextDirection.ltr,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.multitrack_audio_rounded,
-                    color: AppColors.bronzeDark,
-                    size: 15.sp,
-                  ),
-                  SizedBox(width: 4.w),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: 120.w),
-                    child: BlocBuilder<AudioBloc, AudioState>(
-                      builder: (context, state) {
-                        final audioBloc = context.read<AudioBloc>();
-                        final reciterName = ReciterLocalization.localize(
-                          context,
-                          audioBloc.currentReciter,
-                        );
-                        return Text(
-                          reciterName,
-                          style: AppTextStyles.menuItemText.copyWith(
-                            color: AppColors.inkBrown,
-                            fontSize: 12.0.sp,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                          textDirection:
-                              isAr ? TextDirection.rtl : TextDirection.ltr,
-                        );
-                      },
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: 26.w,
+                      minHeight: 26.h,
                     ),
+                    icon: Icon(
+                      Icons.fast_rewind_rounded,
+                      color: AppColors.inkBrown,
+                      size: 17.sp,
+                    ),
+                    onPressed: () =>
+                        context.read<AudioBloc>().add(const PreviousSurah()),
+                  ),
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: 26.w,
+                      minHeight: 26.h,
+                    ),
+                    icon: Icon(
+                      Icons.skip_previous_rounded,
+                      color: AppColors.inkBrown,
+                      size: 19.sp,
+                    ),
+                    onPressed: () =>
+                        context.read<AudioBloc>().add(const PreviousAyah()),
                   ),
                   SizedBox(width: 2.w),
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.bronzeIcon,
-                    size: 16.sp,
+                  BlocBuilder<AudioBloc, AudioState>(
+                    builder: (context, state) {
+                      final isPlaying = state is AudioPlaying;
+                      final isLoading = state is AudioLoading;
+                      return _WebPlayPauseButton(
+                        isPlaying: isPlaying,
+                        isLoading: isLoading,
+                        size: 32.r,
+                        iconSize: 18.sp,
+                      );
+                    },
+                  ),
+                  SizedBox(width: 2.w),
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: 26.w,
+                      minHeight: 26.h,
+                    ),
+                    icon: Icon(
+                      Icons.skip_next_rounded,
+                      color: AppColors.inkBrown,
+                      size: 19.sp,
+                    ),
+                    onPressed: () =>
+                        context.read<AudioBloc>().add(const NextAyah()),
+                  ),
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints(
+                      minWidth: 26.w,
+                      minHeight: 26.h,
+                    ),
+                    icon: Icon(
+                      Icons.fast_forward_rounded,
+                      color: AppColors.inkBrown,
+                      size: 17.sp,
+                    ),
+                    onPressed: () =>
+                        context.read<AudioBloc>().add(const NextSurah()),
                   ),
                 ],
               ),
             ),
-          ),
 
-          SizedBox(width: 6.w),
-          Container(
-            width: 1.w,
-            height: 16.h,
-            color: AppColors.bronzeIcon.withValues(alpha: 0.25),
-          ),
-          SizedBox(width: 6.w),
+            SizedBox(width: 6.w),
+            Container(
+              width: 1.w,
+              height: 16.h,
+              color: AppColors.bronzeIcon.withValues(alpha: 0.25),
+            ),
+            SizedBox(width: 6.w),
 
-          // ── Center: Playback Engine (LTR) ──
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Row(
+            // ── App Volume Capsule ──
+            const AudioVolumeCapsule(height: 26.0, sliderWidth: 50.0),
+
+            SizedBox(width: 6.w),
+            Container(
+              width: 1.w,
+              height: 16.h,
+              color: AppColors.bronzeIcon.withValues(alpha: 0.25),
+            ),
+            SizedBox(width: 6.w),
+
+            // ── Left/End: Timer, Minimize, Close ──
+            Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(
-                  padding: EdgeInsets.zero,
-                  constraints: BoxConstraints(minWidth: 26.w, minHeight: 26.h),
-                  icon: Icon(
-                    Icons.fast_rewind_rounded,
-                    color: AppColors.inkBrown,
-                    size: 17.sp,
+                SleepTimerSelectorMenu(
+                  selectedMinutes: sleepTimerMinutes,
+                  onSelected: onSleepTimerSelected,
+                  itemHeight: 32.h,
+                  maxHeight: 160.h,
+                  itemFontSize: 11.5.sp,
+                  menuWidth: 120.w,
+                  trigger: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 2.w),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.timer_outlined,
+                          color: sleepTimerMinutes != null
+                              ? AppColors.bronzeDark
+                              : AppColors.inkBrown,
+                          size: 15.sp,
+                        ),
+                        if (timerEndTime != null) ...[
+                          SizedBox(width: 2.w),
+                          Text(
+                            _formatRemainingTime(
+                              timerEndTime!.difference(DateTime.now()),
+                            ),
+                            style: TextStyle(
+                              fontSize: 8.5.sp,
+                              color: AppColors.bronzeDark,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                  onPressed: () =>
-                      context.read<AudioBloc>().add(const PreviousSurah()),
                 ),
                 IconButton(
                   padding: EdgeInsets.zero,
-                  constraints: BoxConstraints(minWidth: 26.w, minHeight: 26.h),
+                  constraints: BoxConstraints(minWidth: 24.w, minHeight: 24.h),
                   icon: Icon(
-                    Icons.skip_previous_rounded,
+                    Icons.keyboard_arrow_down_rounded,
                     color: AppColors.inkBrown,
-                    size: 19.sp,
+                    size: 18.sp,
                   ),
-                  onPressed: () =>
-                      context.read<AudioBloc>().add(const PreviousAyah()),
+                  onPressed: onToggleExpanded,
                 ),
                 SizedBox(width: 2.w),
-                BlocBuilder<AudioBloc, AudioState>(
-                  builder: (context, state) {
-                    final isPlaying = state is AudioPlaying;
-                    final isLoading = state is AudioLoading;
-                    return _WebPlayPauseButton(
-                      isPlaying: isPlaying,
-                      isLoading: isLoading,
-                      size: 32.r,
-                      iconSize: 18.sp,
-                    );
-                  },
-                ),
-                SizedBox(width: 2.w),
-                IconButton(
-                  padding: EdgeInsets.zero,
-                  constraints: BoxConstraints(minWidth: 26.w, minHeight: 26.h),
-                  icon: Icon(
-                    Icons.skip_next_rounded,
-                    color: AppColors.inkBrown,
-                    size: 19.sp,
+                GestureDetector(
+                  onTap: () => context.read<AudioBloc>().add(const StopAudio()),
+                  child: Container(
+                    padding: EdgeInsets.all(3.r),
+                    decoration: BoxDecoration(
+                      color: AppColors.textPrimary.withValues(alpha: 0.06),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.close,
+                      color: AppColors.inkBrown,
+                      size: 13.sp,
+                    ),
                   ),
-                  onPressed: () =>
-                      context.read<AudioBloc>().add(const NextAyah()),
-                ),
-                IconButton(
-                  padding: EdgeInsets.zero,
-                  constraints: BoxConstraints(minWidth: 26.w, minHeight: 26.h),
-                  icon: Icon(
-                    Icons.fast_forward_rounded,
-                    color: AppColors.inkBrown,
-                    size: 17.sp,
-                  ),
-                  onPressed: () =>
-                      context.read<AudioBloc>().add(const NextSurah()),
                 ),
               ],
             ),
-          ),
-
-          SizedBox(width: 6.w),
-          Container(
-            width: 1.w,
-            height: 16.h,
-            color: AppColors.bronzeIcon.withValues(alpha: 0.25),
-          ),
-          SizedBox(width: 6.w),
-
-          // ── App Volume Capsule ──
-          const AudioVolumeCapsule(height: 26.0, sliderWidth: 50.0),
-
-          SizedBox(width: 6.w),
-          Container(
-            width: 1.w,
-            height: 16.h,
-            color: AppColors.bronzeIcon.withValues(alpha: 0.25),
-          ),
-          SizedBox(width: 6.w),
-
-          // ── Left/End: Timer, Minimize, Close ──
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SleepTimerSelectorMenu(
-                selectedMinutes: sleepTimerMinutes,
-                onSelected: onSleepTimerSelected,
-                itemHeight: 32.h,
-                maxHeight: 160.h,
-                itemFontSize: 11.5.sp,
-                menuWidth: 120.w,
-                trigger: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 2.w),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.timer_outlined,
-                        color: sleepTimerMinutes != null
-                            ? AppColors.bronzeDark
-                            : AppColors.inkBrown,
-                        size: 15.sp,
-                      ),
-                      if (timerEndTime != null) ...[
-                        SizedBox(width: 2.w),
-                        Text(
-                          _formatRemainingTime(
-                            timerEndTime!.difference(DateTime.now()),
-                          ),
-                          style: TextStyle(
-                            fontSize: 8.5.sp,
-                            color: AppColors.bronzeDark,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              IconButton(
-                padding: EdgeInsets.zero,
-                constraints: BoxConstraints(minWidth: 24.w, minHeight: 24.h),
-                icon: Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  color: AppColors.inkBrown,
-                  size: 18.sp,
-                ),
-                onPressed: onToggleExpanded,
-              ),
-              SizedBox(width: 2.w),
-              GestureDetector(
-                onTap: () => context.read<AudioBloc>().add(const StopAudio()),
-                child: Container(
-                  padding: EdgeInsets.all(3.r),
-                  decoration: BoxDecoration(
-                    color: AppColors.textPrimary.withValues(alpha: 0.06),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.close,
-                    color: AppColors.inkBrown,
-                    size: 13.sp,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -442,10 +454,7 @@ class _WebLandscapeWhisperingPill extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.cardCream,
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(
-            color: AppColors.bronzeIcon,
-            width: 1.2.r,
-          ),
+          border: Border.all(color: AppColors.bronzeIcon, width: 1.2.r),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -480,8 +489,7 @@ class _WebLandscapeWhisperingPill extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                     overflow: TextOverflow.ellipsis,
-                    textDirection:
-                        isAr ? TextDirection.rtl : TextDirection.ltr,
+                    textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
                   );
                 },
               ),
@@ -580,10 +588,7 @@ class _WebExpandedPlayer extends StatelessWidget {
 class _WebMiniPlayer extends StatelessWidget {
   final VoidCallback onToggleExpanded;
 
-  const _WebMiniPlayer({
-    super.key,
-    required this.onToggleExpanded,
-  });
+  const _WebMiniPlayer({super.key, required this.onToggleExpanded});
 
   @override
   Widget build(BuildContext context) {
@@ -621,13 +626,15 @@ class _WebMiniPlayer extends StatelessWidget {
                       Flexible(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          alignment:
-                              isAr ? Alignment.centerRight : Alignment.centerLeft,
+                          alignment: isAr
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
                           child: Text(
                             reciterName,
                             maxLines: 1,
-                            textDirection:
-                                isAr ? TextDirection.rtl : TextDirection.ltr,
+                            textDirection: isAr
+                                ? TextDirection.rtl
+                                : TextDirection.ltr,
                             style: AppTextStyles.menuItemText.copyWith(
                               color: AppColors.inkBrown,
                               fontSize: 13.5.sp,
@@ -637,9 +644,7 @@ class _WebMiniPlayer extends StatelessWidget {
                         ),
                       ),
                       SizedBox(width: 5.w),
-                      ReciterCategoryBadge(
-                        category: audioBloc.currentCategory,
-                      ),
+                      ReciterCategoryBadge(category: audioBloc.currentCategory),
                     ],
                   ),
                 ),
@@ -707,8 +712,9 @@ class _WebReciterButton extends StatelessWidget {
                   );
                   return FittedBox(
                     fit: BoxFit.scaleDown,
-                    alignment:
-                        isAr ? Alignment.centerRight : Alignment.centerLeft,
+                    alignment: isAr
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
                     child: Text(
                       reciterName,
                       maxLines: 1,
@@ -718,8 +724,9 @@ class _WebReciterButton extends StatelessWidget {
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w600,
                       ),
-                      textDirection:
-                          isAr ? TextDirection.rtl : TextDirection.ltr,
+                      textDirection: isAr
+                          ? TextDirection.rtl
+                          : TextDirection.ltr,
                     ),
                   );
                 },
@@ -782,7 +789,9 @@ class _WebSleepTimerAndClose extends StatelessWidget {
                 ),
                 if (timerEndTime != null)
                   Text(
-                    _formatRemainingTime(timerEndTime!.difference(DateTime.now())),
+                    _formatRemainingTime(
+                      timerEndTime!.difference(DateTime.now()),
+                    ),
                     style: TextStyle(
                       fontSize: 8.5.sp,
                       color: AppColors.bronzeDark,

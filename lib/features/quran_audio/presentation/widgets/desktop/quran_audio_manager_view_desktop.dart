@@ -1,18 +1,20 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../../l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../../core/utils/app_snack_bar.dart';
 import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/network/audio_download_manager.dart';
+import '../../../../../core/services/audio_preferences_service.dart';
 import '../../../../../core/theme/app_colors.dart';
-import '../../../../../../core/utils/app_snack_bar.dart';
 import '../../../../../core/utils/reciter_localization.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/audio_bloc.dart';
 import '../../bloc/audio_event.dart';
-import '../../../../../core/services/audio_preferences_service.dart';
 import '../shared/audio_selector_button.dart';
 import '../shared/reciter_picker_modal.dart';
 
@@ -241,7 +243,10 @@ class _QuranAudioManagerViewDesktopState
 
   Future<void> _downloadAll() async {
     final l10n = AppLocalizations.of(context)!;
-    if (_downloadManager.isBatchDownloading(_selectedCategory, _selectedReciter)) {
+    if (_downloadManager.isBatchDownloading(
+      _selectedCategory,
+      _selectedReciter,
+    )) {
       _downloadManager.cancelBatchDownload();
       if (mounted) {
         setState(() => _isDownloadingAll = false);
@@ -283,10 +288,7 @@ class _QuranAudioManagerViewDesktopState
           setState(() => _isDownloadingAll = false);
           if (success) {
             if (failedCount == 0) {
-              AppSnackBar.showSuccess(
-                context,
-                l10n.audioDownloadAllSuccess,
-              );
+              AppSnackBar.showSuccess(context, l10n.audioDownloadAllSuccess);
             } else {
               AppSnackBar.showError(
                 context,
@@ -417,7 +419,10 @@ class _QuranAudioManagerViewDesktopState
                                     itemFontSize: 17.sp,
                                     iconSize: 24.sp,
                                     labelBuilder: (c) =>
-                                        ReciterLocalization.localize(context, c),
+                                        ReciterLocalization.localize(
+                                          context,
+                                          c,
+                                        ),
                                     onChanged: (cat) {
                                       setState(() {
                                         _selectedCategory = cat;
@@ -457,20 +462,27 @@ class _QuranAudioManagerViewDesktopState
                                     itemFontSize: 17.sp,
                                     iconSize: 24.sp,
                                     labelBuilder: (r) =>
-                                        ReciterLocalization.localize(context, r),
+                                        ReciterLocalization.localize(
+                                          context,
+                                          r,
+                                        ),
                                     onTap: (_selectedCategory == 'مرتل')
                                         ? () async {
-                                            final audioPrefs =
-                                                context.read<AudioPreferencesService>();
+                                            final audioPrefs = context
+                                                .read<
+                                                  AudioPreferencesService
+                                                >();
                                             final chosen =
                                                 await ReciterPickerModal.showAsDialog(
-                                              context: context,
-                                              selectedCategory:
-                                                  _selectedCategory,
-                                              selectedReciter: _selectedReciter,
-                                              reciters: reciters.keys.toList(),
-                                              audioPrefs: audioPrefs,
-                                            );
+                                                  context: context,
+                                                  selectedCategory:
+                                                      _selectedCategory,
+                                                  selectedReciter:
+                                                      _selectedReciter,
+                                                  reciters: reciters.keys
+                                                      .toList(),
+                                                  audioPrefs: audioPrefs,
+                                                );
                                             if (chosen != null) {
                                               _onReciterChanged(chosen);
                                             }
@@ -682,9 +694,7 @@ class _AudioManagerSurahItemDesktop extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardCream,
         borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: AppColors.accentGold.withValues(alpha: 0.15),
-        ),
+        border: Border.all(color: AppColors.accentGold.withValues(alpha: 0.15)),
         boxShadow: [
           BoxShadow(
             color: AppColors.textPrimary.withValues(alpha: 0.02),
@@ -749,8 +759,9 @@ class _AudioManagerSurahItemDesktop extends StatelessWidget {
                         children: [
                           CircularProgressIndicator(
                             value: progress <= 0.0 ? null : progress,
-                            backgroundColor:
-                                AppColors.accentGold.withValues(alpha: 0.15),
+                            backgroundColor: AppColors.accentGold.withValues(
+                              alpha: 0.15,
+                            ),
                             color: AppColors.accentGold,
                             strokeWidth: 3.5.r,
                           ),
@@ -811,10 +822,7 @@ class _AudioManagerSurahItemDesktop extends StatelessWidget {
                 height: 42.h,
                 child: Center(
                   child: IconButton(
-                    icon: Icon(
-                      Icons.download_rounded,
-                      size: 26.sp,
-                    ),
+                    icon: Icon(Icons.download_rounded, size: 26.sp),
                     color: AppColors.accentGold,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),

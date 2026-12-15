@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
@@ -91,12 +92,13 @@ class VideoRangePickerMobile extends StatelessWidget {
                   child: GridView.builder(
                     padding: EdgeInsets.symmetric(vertical: 8.h),
                     physics: const BouncingScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 5,
-                      childAspectRatio: 1.4,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 5,
+                          childAspectRatio: 1.4,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                        ),
                     itemCount: options.length,
                     itemBuilder: (ctx, index) {
                       final item = options[index];
@@ -122,11 +124,17 @@ class VideoRangePickerMobile extends StatelessWidget {
                           ),
                           alignment: Alignment.center,
                           child: Text(
-                            !isAr ? '$item' : VerseCardTextUtils.toArabicDigits(item),
+                            !isAr
+                                ? '$item'
+                                : VerseCardTextUtils.toArabicDigits(item),
                             style: TextStyle(
                               fontSize: 14.sp,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                              color: isSelected ? Colors.white : AppColors.textPrimary,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppColors.textPrimary,
                             ),
                           ),
                         ),
@@ -210,7 +218,10 @@ class VideoRangePickerMobile extends StatelessWidget {
                 },
                 borderRadius: BorderRadius.circular(12.r),
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 8.h,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.accentGold.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(12.r),
@@ -260,7 +271,10 @@ class VideoRangePickerMobile extends StatelessWidget {
                 },
                 borderRadius: BorderRadius.circular(12.r),
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 8.h,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.accentGold.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(12.r),

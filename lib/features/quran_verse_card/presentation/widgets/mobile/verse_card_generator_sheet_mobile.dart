@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../../../core/bloc/volume/app_volume_cubit.dart';
@@ -15,11 +16,9 @@ import '../../../../../core/services/quran_font_service.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/arabic_text_utils.dart';
 import '../../../../../l10n/app_localizations.dart';
-import '../../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../../quran_audio/presentation/bloc/audio_bloc.dart';
 import '../../../../quran_audio/presentation/bloc/audio_event.dart';
 import '../../../../quran_reader/data/models/verse_model.dart';
-
 import '../../../../quran_video_studio/data/repositories/video_studio_repository_impl.dart';
 import '../../../../quran_video_studio/data/services/video_export_service.dart';
 import '../../../../quran_video_studio/domain/entities/video_enums.dart';
@@ -27,17 +26,17 @@ import '../../../../quran_video_studio/domain/entities/video_project_config.dart
 import '../../../../quran_video_studio/presentation/bloc/video_studio_bloc.dart';
 import '../../../../quran_video_studio/presentation/bloc/video_studio_event.dart';
 import '../../../../quran_video_studio/presentation/bloc/video_studio_state.dart';
+import '../../../../quran_video_studio/presentation/utils/video_studio_error_helper.dart';
 import '../../../../quran_video_studio/presentation/widgets/mobile/video_aspect_ratio_bar_mobile.dart';
 import '../../../../quran_video_studio/presentation/widgets/mobile/video_background_selector_mobile.dart';
-import '../../../../quran_video_studio/presentation/widgets/shared/video_export_progress_dialog.dart';
-import '../../../../quran_video_studio/presentation/widgets/shared/video_fullscreen_preview_modal.dart';
 import '../../../../quran_video_studio/presentation/widgets/mobile/video_options_selector_mobile.dart';
-import '../../../../quran_video_studio/presentation/widgets/shared/video_preview_viewport.dart';
 import '../../../../quran_video_studio/presentation/widgets/mobile/video_range_picker_mobile.dart';
 import '../../../../quran_video_studio/presentation/widgets/mobile/video_reciter_selector_mobile.dart';
 import '../../../../quran_video_studio/presentation/widgets/mobile/video_theme_selector_mobile.dart';
-import '../../../../quran_video_studio/presentation/utils/video_studio_error_helper.dart';
-
+import '../../../../quran_video_studio/presentation/widgets/shared/video_export_progress_dialog.dart';
+import '../../../../quran_video_studio/presentation/widgets/shared/video_fullscreen_preview_modal.dart';
+import '../../../../quran_video_studio/presentation/widgets/shared/video_preview_viewport.dart';
+import '../../../../settings/presentation/bloc/settings_bloc.dart';
 import '../shared/helpers/verse_card_text_utils.dart';
 import '../shared/models/verse_card_theme.dart';
 import '../shared/services/verse_card_image_exporter.dart';
@@ -132,13 +131,13 @@ class VerseCardGeneratorSheetMobile extends StatelessWidget {
           ),
           appVolumeCubit: volumeCubit,
         )..add(
-            VideoStudioInitRequested(
-              surahNumber: surahNum,
-              startAyah: verse.verseNumber,
-              endAyah: verse.verseNumber,
-              verses: initialVerses ?? [verse],
-            ),
-          );
+          VideoStudioInitRequested(
+            surahNumber: surahNum,
+            startAyah: verse.verseNumber,
+            endAyah: verse.verseNumber,
+            verses: initialVerses ?? [verse],
+          ),
+        );
       },
       child: _VerseCardGeneratorSheetContentMobile(
         verse: verse,
@@ -234,7 +233,10 @@ class _VerseCardGeneratorSheetContentMobileState
           .map((w) => w.code.isNotEmpty ? w.code : w.textUthmani)
           .join(' ');
       _qcfSpans = [
-        TextSpan(text: codeText, style: TextStyle(fontFamily: fontFamily)),
+        TextSpan(
+          text: codeText,
+          style: TextStyle(fontFamily: fontFamily),
+        ),
       ];
       if (kIsWeb && !QuranFontService.isPageFontLoaded(pageNum)) {
         _isLoadingText = true;
@@ -262,8 +264,9 @@ class _VerseCardGeneratorSheetContentMobileState
     try {
       final settingsState = context.read<SettingsBloc>().state;
       final activeThemeId = settingsState.effectiveMushafTheme.id;
-      final idx =
-          VerseCardTheme.themes.indexWhere((t) => t.id == activeThemeId);
+      final idx = VerseCardTheme.themes.indexWhere(
+        (t) => t.id == activeThemeId,
+      );
       return idx != -1 ? idx : 0;
     } catch (_) {
       return 0;
@@ -527,10 +530,7 @@ class _VerseCardGeneratorSheetContentMobileState
 
       for (int ayah = safeStart; ayah <= safeEnd; ayah++) {
         final rootAyah = directAyahs.isNotEmpty
-            ? directAyahs.lastWhere(
-                (a) => a <= ayah,
-                orElse: () => ayah,
-              )
+            ? directAyahs.lastWhere((a) => a <= ayah, orElse: () => ayah)
             : ayah;
 
         final verseTafsir = tafsirMap[rootAyah] ?? '';
@@ -611,10 +611,7 @@ class _VerseCardGeneratorSheetContentMobileState
 
       for (int ayah = safeStart; ayah <= safeEnd; ayah++) {
         final rootAyah = directAyahs.isNotEmpty
-            ? directAyahs.lastWhere(
-                (a) => a <= ayah,
-                orElse: () => ayah,
-              )
+            ? directAyahs.lastWhere((a) => a <= ayah, orElse: () => ayah)
             : ayah;
 
         final verseTranslation = translationMap[rootAyah] ?? '';
@@ -712,8 +709,8 @@ class _VerseCardGeneratorSheetContentMobileState
     } catch (e) {
       if (mounted) {
         setState(() {
-          _statusMessage =
-              AppLocalizations.of(context)!.verseCardShareError(e.toString());
+          _statusMessage = AppLocalizations.of(context)!
+              .verseCardShareError(e.toString());
           _isSuccessStatus = false;
         });
       }
@@ -748,27 +745,26 @@ class _VerseCardGeneratorSheetContentMobileState
 
       if (mounted && success != null) {
         final l10n = AppLocalizations.of(context)!;
-        final isDesktopOrWeb = kIsWeb ||
+        final isDesktopOrWeb =
+            kIsWeb ||
             (!kIsWeb &&
-                (Platform.isWindows ||
-                    Platform.isLinux ||
-                    Platform.isMacOS));
+                (Platform.isWindows || Platform.isLinux || Platform.isMacOS));
         setState(() {
           _statusMessage = success
               ? (isDesktopOrWeb
-                  ? l10n.verseCardImageDownloadedSuccess
-                  : l10n.verseCardImageSavedGallerySuccess)
+                    ? l10n.verseCardImageDownloadedSuccess
+                    : l10n.verseCardImageSavedGallerySuccess)
               : (isDesktopOrWeb
-                  ? l10n.verseCardImageDownloadedError
-                  : l10n.verseCardImageSavedGalleryError);
+                    ? l10n.verseCardImageDownloadedError
+                    : l10n.verseCardImageSavedGalleryError);
           _isSuccessStatus = success;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _statusMessage =
-              AppLocalizations.of(context)!.verseCardSaveError(e.toString());
+          _statusMessage = AppLocalizations.of(context)!
+              .verseCardSaveError(e.toString());
           _isSuccessStatus = false;
         });
       }
@@ -825,271 +821,293 @@ class _VerseCardGeneratorSheetContentMobileState
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) {
-          context.read<VideoStudioBloc>().add(const VideoStudioPlaybackPaused());
+          context.read<VideoStudioBloc>().add(
+            const VideoStudioPlaybackPaused(),
+          );
         }
       },
       child: BlocConsumer<VideoStudioBloc, VideoStudioState>(
-      listener: (context, videoState) async {
-        if (videoState.errorMessage != null && videoState.errorMessage!.isNotEmpty) {
-          if (_isExportDialogOpen) {
+        listener: (context, videoState) async {
+          if (videoState.errorMessage != null &&
+              videoState.errorMessage!.isNotEmpty) {
+            if (_isExportDialogOpen) {
+              _dismissExportDialog();
+            }
+            if (mounted && _selectedFormat == ShareFormat.video) {
+              setState(() {
+                _statusMessage = VideoStudioErrorHelper.getLocalizedError(
+                  context,
+                  videoState.errorMessage,
+                );
+                _isSuccessStatus = false;
+              });
+            }
+          } else if (videoState.exportProgress.isRendering &&
+              !_isExportDialogOpen) {
+            _showExportDialog(context, context.read<VideoStudioBloc>());
+          } else if (videoState.exportProgress.isCompleted &&
+              _isExportDialogOpen) {
             _dismissExportDialog();
-          }
-          if (mounted && _selectedFormat == ShareFormat.video) {
-            setState(() {
-              _statusMessage = VideoStudioErrorHelper.getLocalizedError(
-                context,
-                videoState.errorMessage,
-              );
-              _isSuccessStatus = false;
-            });
-          }
-        } else if (videoState.exportProgress.isRendering && !_isExportDialogOpen) {
-          _showExportDialog(context, context.read<VideoStudioBloc>());
-        } else if (videoState.exportProgress.isCompleted &&
-            _isExportDialogOpen) {
-          _dismissExportDialog();
 
-          final outputPath = videoState.exportProgress.outputPath;
-          if (outputPath != null && outputPath.isNotEmpty) {
-            if (videoState.pendingExportAction == VideoExportAction.share) {
-              await VideoExportService.shareOutput(
-                filePath: outputPath,
-              );
-            } else {
-              final surahName = QuranMetadata.getSurahName(_surahNumber);
-              final suggestedName = 'Tabattal_${surahName}_$_startAyah-$_endAyah.mp4';
-              final saved = await VideoExportService.saveVideo(
-                filePath: outputPath,
-                suggestedName: suggestedName,
-              );
-              if (mounted && saved != null) {
-                final isDesktopOrWeb = kIsWeb ||
-                    (!kIsWeb &&
-                        (Platform.isWindows ||
-                            Platform.isLinux ||
-                            Platform.isMacOS));
-                setState(() {
-                  _statusMessage = saved
-                      ? (isDesktopOrWeb
-                          ? l10n.videoStudioDownloadedSuccess
-                          : l10n.videoStudioSavedSuccess)
-                      : (isDesktopOrWeb
-                          ? l10n.videoStudioDownloadedError
-                          : l10n.videoStudioSavedError);
-                  _isSuccessStatus = saved;
-                });
+            final outputPath = videoState.exportProgress.outputPath;
+            if (outputPath != null && outputPath.isNotEmpty) {
+              if (videoState.pendingExportAction == VideoExportAction.share) {
+                await VideoExportService.shareOutput(filePath: outputPath);
+              } else {
+                final surahName = QuranMetadata.getSurahName(_surahNumber);
+                final suggestedName =
+                    'Tabattal_${surahName}_$_startAyah-$_endAyah.mp4';
+                final saved = await VideoExportService.saveVideo(
+                  filePath: outputPath,
+                  suggestedName: suggestedName,
+                );
+                if (mounted && saved != null) {
+                  final isDesktopOrWeb =
+                      kIsWeb ||
+                      (!kIsWeb &&
+                          (Platform.isWindows ||
+                              Platform.isLinux ||
+                              Platform.isMacOS));
+                  setState(() {
+                    _statusMessage = saved
+                        ? (isDesktopOrWeb
+                              ? l10n.videoStudioDownloadedSuccess
+                              : l10n.videoStudioSavedSuccess)
+                        : (isDesktopOrWeb
+                              ? l10n.videoStudioDownloadedError
+                              : l10n.videoStudioSavedError);
+                    _isSuccessStatus = saved;
+                  });
+                }
               }
             }
           }
-        }
-      },
-      builder: (context, videoState) {
-        return Directionality(
-          textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
+        },
+        builder: (context, videoState) {
+          return Directionality(
+            textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
             child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxSheetHeight),
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.cardCream,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-              ),
-              padding: EdgeInsets.only(
-                left: 16.w,
-                right: 16.w,
-                top: 16.h,
-                bottom: bottomSafeArea + viewInsetsBottom,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 220),
-                          reverseDuration: const Duration(milliseconds: 140),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          layoutBuilder: (currentChild, previousChildren) {
-                            return Stack(
+              constraints: BoxConstraints(maxHeight: maxSheetHeight),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.cardCream,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(24.r),
+                  ),
+                ),
+                padding: EdgeInsets.only(
+                  left: 16.w,
+                  right: 16.w,
+                  top: 16.h,
+                  bottom: bottomSafeArea + viewInsetsBottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 220),
+                            reverseDuration: const Duration(milliseconds: 140),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            layoutBuilder: (currentChild, previousChildren) {
+                              return Stack(
+                                alignment: AlignmentDirectional.centerStart,
+                                children: <Widget>[
+                                  ...previousChildren,
+                                  ?currentChild,
+                                ],
+                              );
+                            },
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                                  opacity: animation,
+                                  child: child,
+                                ),
+                            child: Align(
                               alignment: AlignmentDirectional.centerStart,
-                              children: <Widget>[
-                                ...previousChildren,
-                                ?currentChild,
-                              ],
-                            );
-                          },
-                          transitionBuilder: (child, animation) => FadeTransition(
-                            opacity: animation,
-                            child: child,
-                          ),
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            key: ValueKey(_selectedFormat),
-                            child: Text(
-                              _getDynamicSheetTitle(l10n),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 17.sp,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
+                              key: ValueKey(_selectedFormat),
+                              child: Text(
+                                _getDynamicSheetTitle(l10n),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 17.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      IconButton(
-                        onPressed: () {
-                          context.read<VideoStudioBloc>().add(const VideoStudioPlaybackPaused());
-                          Navigator.pop(context);
-                        },
-                        icon: const Icon(Icons.close_rounded),
-                        splashRadius: 20,
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 1),
-                  SizedBox(height: 10.h),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      controller: _scrollController,
-                      physics: const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                      child: Column(
-                        children: [
-                          // ---------------- PREVIEW AREA ----------------
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 280),
-                            curve: Curves.easeInOutCubic,
-                            alignment: Alignment.topCenter,
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 240),
-                              reverseDuration: const Duration(milliseconds: 160),
-                              switchInCurve: Curves.easeOutCubic,
-                              switchOutCurve: Curves.easeInCubic,
-                              layoutBuilder: (currentChild, previousChildren) {
-                                return Stack(
-                                  alignment: Alignment.topCenter,
-                                  children: <Widget>[
-                                    ...previousChildren,
-                                    ?currentChild,
-                                  ],
-                                );
-                              },
-                              transitionBuilder: (child, animation) {
-                                return FadeTransition(
-                                  opacity: animation,
-                                  child: child,
-                                );
-                              },
-                              child: _buildPreviewArea(videoState),
+                        IconButton(
+                          onPressed: () {
+                            context.read<VideoStudioBloc>().add(
+                              const VideoStudioPlaybackPaused(),
+                            );
+                            Navigator.pop(context);
+                          },
+                          icon: const Icon(Icons.close_rounded),
+                          splashRadius: 20,
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 1),
+                    SizedBox(height: 10.h),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        controller: _scrollController,
+                        physics: const ClampingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
+                        ),
+                        child: Column(
+                          children: [
+                            // ---------------- PREVIEW AREA ----------------
+                            AnimatedSize(
+                              duration: const Duration(milliseconds: 280),
+                              curve: Curves.easeInOutCubic,
+                              alignment: Alignment.topCenter,
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 240),
+                                reverseDuration: const Duration(
+                                  milliseconds: 160,
+                                ),
+                                switchInCurve: Curves.easeOutCubic,
+                                switchOutCurve: Curves.easeInCubic,
+                                layoutBuilder:
+                                    (currentChild, previousChildren) {
+                                      return Stack(
+                                        alignment: Alignment.topCenter,
+                                        children: <Widget>[
+                                          ...previousChildren,
+                                          ?currentChild,
+                                        ],
+                                      );
+                                    },
+                                transitionBuilder: (child, animation) {
+                                  return FadeTransition(
+                                    opacity: animation,
+                                    child: child,
+                                  );
+                                },
+                                child: _buildPreviewArea(videoState),
+                              ),
                             ),
-                          ),
-                          SizedBox(height: 14.h),
+                            SizedBox(height: 14.h),
 
-                          // ---------------- FORMAT SELECTOR ----------------
-                          VerseCardFormatSelector(
-                            selectedFormat: _selectedFormat,
-                            onFormatChanged: (newFormat) {
-                              if (_selectedFormat != newFormat) {
-                                if (_selectedFormat == ShareFormat.video) {
-                                  context
-                                      .read<VideoStudioBloc>()
-                                      .add(const VideoStudioPlaybackReset());
+                            // ---------------- FORMAT SELECTOR ----------------
+                            VerseCardFormatSelector(
+                              selectedFormat: _selectedFormat,
+                              onFormatChanged: (newFormat) {
+                                if (_selectedFormat != newFormat) {
+                                  if (_selectedFormat == ShareFormat.video) {
+                                    context.read<VideoStudioBloc>().add(
+                                      const VideoStudioPlaybackReset(),
+                                    );
+                                  }
+                                  setState(() {
+                                    _selectedFormat = newFormat;
+                                    _statusMessage = null;
+                                  });
+                                  if (newFormat == ShareFormat.fullPage) {
+                                    _loadFullPageData();
+                                  }
                                 }
-                                setState(() {
-                                  _selectedFormat = newFormat;
-                                  _statusMessage = null;
-                                });
-                                if (newFormat == ShareFormat.fullPage) {
-                                  _loadFullPageData();
-                                }
-                              }
-                            },
-                          ),
-
-                          // ---------------- DYNAMIC OPTIONS PER FORMAT ----------------
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 280),
-                            curve: Curves.easeInOutCubic,
-                            alignment: Alignment.topCenter,
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 240),
-                              reverseDuration: const Duration(milliseconds: 160),
-                              switchInCurve: Curves.easeOutCubic,
-                              switchOutCurve: Curves.easeInCubic,
-                              layoutBuilder: (currentChild, previousChildren) {
-                                return Stack(
-                                  alignment: Alignment.topCenter,
-                                  children: <Widget>[
-                                    ...previousChildren,
-                                    ?currentChild,
-                                  ],
-                                );
                               },
-                              transitionBuilder: (child, animation) {
-                                return FadeTransition(
-                                  opacity: animation,
-                                  child: child,
-                                );
-                              },
-                              child: _buildOptionsArea(videoState),
                             ),
-                          ),
-                        ],
+
+                            // ---------------- DYNAMIC OPTIONS PER FORMAT ----------------
+                            AnimatedSize(
+                              duration: const Duration(milliseconds: 280),
+                              curve: Curves.easeInOutCubic,
+                              alignment: Alignment.topCenter,
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 240),
+                                reverseDuration: const Duration(
+                                  milliseconds: 160,
+                                ),
+                                switchInCurve: Curves.easeOutCubic,
+                                switchOutCurve: Curves.easeInCubic,
+                                layoutBuilder:
+                                    (currentChild, previousChildren) {
+                                      return Stack(
+                                        alignment: Alignment.topCenter,
+                                        children: <Widget>[
+                                          ...previousChildren,
+                                          ?currentChild,
+                                        ],
+                                      );
+                                    },
+                                transitionBuilder: (child, animation) {
+                                  return FadeTransition(
+                                    opacity: animation,
+                                    child: child,
+                                  );
+                                },
+                                child: _buildOptionsArea(videoState),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  SizedBox(height: 12.h),
+                    SizedBox(height: 12.h),
 
-                  // ---------------- ACTION BUTTONS ----------------
-                  VerseCardActionButtons(
-                    selectedFormat: _selectedFormat,
-                    isSharing: _isSharing,
-                    isSaving: _isSaving,
-                    isExportingVideo: videoState.exportProgress.isRendering || videoState.isPreparingAudio,
-                    onShare: _shareCard,
-                    onSave: _saveCardImage,
-                    onCopyText: () => _copyTextToClipboard(context),
-                    onShareVideo: () {
-                      final bloc = context.read<VideoStudioBloc>();
-                      _showExportDialog(context, bloc);
-                      bloc.add(
-                        const VideoStudioExportStarted(
-                          action: VideoExportAction.share,
-                        ),
-                      );
-                    },
-                    onSaveVideo: () {
-                      final bloc = context.read<VideoStudioBloc>();
-                      _showExportDialog(context, bloc);
-                      bloc.add(
-                        const VideoStudioExportStarted(
-                          action: VideoExportAction.saveToGallery,
-                        ),
-                      );
-                    },
-                    statusMessage: _statusMessage ??
-                        (_selectedFormat == ShareFormat.video &&
-                                videoState.errorMessage != null &&
-                                videoState.errorMessage!.isNotEmpty
-                            ? VideoStudioErrorHelper.getLocalizedError(
-                                context,
-                                videoState.errorMessage,
-                              )
-                            : null),
-                    isSuccessStatus: _statusMessage != null ? _isSuccessStatus : false,
-                  ),
-                ],
+                    // ---------------- ACTION BUTTONS ----------------
+                    VerseCardActionButtons(
+                      selectedFormat: _selectedFormat,
+                      isSharing: _isSharing,
+                      isSaving: _isSaving,
+                      isExportingVideo:
+                          videoState.exportProgress.isRendering ||
+                          videoState.isPreparingAudio,
+                      onShare: _shareCard,
+                      onSave: _saveCardImage,
+                      onCopyText: () => _copyTextToClipboard(context),
+                      onShareVideo: () {
+                        final bloc = context.read<VideoStudioBloc>();
+                        _showExportDialog(context, bloc);
+                        bloc.add(
+                          const VideoStudioExportStarted(
+                            action: VideoExportAction.share,
+                          ),
+                        );
+                      },
+                      onSaveVideo: () {
+                        final bloc = context.read<VideoStudioBloc>();
+                        _showExportDialog(context, bloc);
+                        bloc.add(
+                          const VideoStudioExportStarted(
+                            action: VideoExportAction.saveToGallery,
+                          ),
+                        );
+                      },
+                      statusMessage:
+                          _statusMessage ??
+                          (_selectedFormat == ShareFormat.video &&
+                                  videoState.errorMessage != null &&
+                                  videoState.errorMessage!.isNotEmpty
+                              ? VideoStudioErrorHelper.getLocalizedError(
+                                  context,
+                                  videoState.errorMessage,
+                                )
+                              : null),
+                      isSuccessStatus: _statusMessage != null
+                          ? _isSuccessStatus
+                          : false,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
-    ),
-  );
-}
+          );
+        },
+      ),
+    );
+  }
 
   Widget _buildPreviewArea(VideoStudioState videoState) {
     switch (_selectedFormat) {
@@ -1099,14 +1117,14 @@ class _VerseCardGeneratorSheetContentMobileState
           child: VideoPreviewViewport(
             state: videoState,
             onTogglePlay: () {
-              context
-                  .read<VideoStudioBloc>()
-                  .add(const VideoStudioPlaybackToggled());
+              context.read<VideoStudioBloc>().add(
+                const VideoStudioPlaybackToggled(),
+              );
             },
             onVerseIndexChanged: (index) {
-              context
-                  .read<VideoStudioBloc>()
-                  .add(VideoStudioActiveVerseIndexChanged(index));
+              context.read<VideoStudioBloc>().add(
+                VideoStudioActiveVerseIndexChanged(index),
+              );
             },
             onOpenFullscreen: () {
               VideoFullscreenPreviewModal.show(context);
@@ -1196,30 +1214,30 @@ class _VerseCardGeneratorSheetContentMobileState
               selectedRatio: config.aspectRatio,
               onRatioSelected: (ratio) {
                 _clearStatusBanner();
-                context
-                    .read<VideoStudioBloc>()
-                    .add(VideoStudioAspectRatioChanged(ratio));
+                context.read<VideoStudioBloc>().add(
+                  VideoStudioAspectRatioChanged(ratio),
+                );
               },
             ),
             VideoBackgroundSelectorMobile(
               config: config,
               onCustomImageChanged: (path) {
                 _clearStatusBanner();
-                context
-                    .read<VideoStudioBloc>()
-                    .add(VideoStudioCustomImageSelected(path));
+                context.read<VideoStudioBloc>().add(
+                  VideoStudioCustomImageSelected(path),
+                );
               },
               onCustomVideoChanged: (path) {
                 _clearStatusBanner();
-                context
-                    .read<VideoStudioBloc>()
-                    .add(VideoStudioCustomVideoSelected(path));
+                context.read<VideoStudioBloc>().add(
+                  VideoStudioCustomVideoSelected(path),
+                );
               },
               onDimmingChanged: (val) {
                 _clearStatusBanner();
-                context
-                    .read<VideoStudioBloc>()
-                    .add(VideoStudioDimmingChanged(val));
+                context.read<VideoStudioBloc>().add(
+                  VideoStudioDimmingChanged(val),
+                );
               },
             ),
             SizedBox(height: 12.h),
@@ -1239,9 +1257,9 @@ class _VerseCardGeneratorSheetContentMobileState
                             selectedPreset: config.themePreset,
                             onThemeSelected: (theme) {
                               _clearStatusBanner();
-                              context
-                                  .read<VideoStudioBloc>()
-                                  .add(VideoStudioThemeChanged(theme));
+                              context.read<VideoStudioBloc>().add(
+                                VideoStudioThemeChanged(theme),
+                              );
                             },
                           ),
                         )
@@ -1268,11 +1286,11 @@ class _VerseCardGeneratorSheetContentMobileState
                   _endAyah = newEnd;
                 });
                 context.read<VideoStudioBloc>().add(
-                      VideoStudioVerseRangeChanged(
-                        startAyah: start,
-                        endAyah: newEnd,
-                      ),
-                    );
+                  VideoStudioVerseRangeChanged(
+                    startAyah: start,
+                    endAyah: newEnd,
+                  ),
+                );
                 if (_selectedFormat != ShareFormat.video) {
                   _loadAllVerseData();
                 }
@@ -1289,11 +1307,11 @@ class _VerseCardGeneratorSheetContentMobileState
                   _endAyah = end;
                 });
                 context.read<VideoStudioBloc>().add(
-                      VideoStudioVerseRangeChanged(
-                        startAyah: newStart,
-                        endAyah: end,
-                      ),
-                    );
+                  VideoStudioVerseRangeChanged(
+                    startAyah: newStart,
+                    endAyah: end,
+                  ),
+                );
                 if (_selectedFormat != ShareFormat.video) {
                   _loadAllVerseData();
                 }
@@ -1308,12 +1326,12 @@ class _VerseCardGeneratorSheetContentMobileState
               onReciterSelected: (name, category, path) {
                 _clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
-                      VideoStudioReciterChanged(
-                        reciterName: name,
-                        reciterCategory: category,
-                        reciterPath: path,
-                      ),
-                    );
+                  VideoStudioReciterChanged(
+                    reciterName: name,
+                    reciterCategory: category,
+                    reciterPath: path,
+                  ),
+                );
               },
             ),
             SizedBox(height: 12.h),
@@ -1321,26 +1339,27 @@ class _VerseCardGeneratorSheetContentMobileState
               config: config,
               onDisplayModeChanged: (mode) {
                 _clearStatusBanner();
-                context
-                    .read<VideoStudioBloc>()
-                    .add(VideoStudioTextDisplayModeChanged(mode));
+                context.read<VideoStudioBloc>().add(
+                  VideoStudioTextDisplayModeChanged(mode),
+                );
               },
               onQualityChanged: (quality) {
                 _clearStatusBanner();
-                context
-                    .read<VideoStudioBloc>()
-                    .add(VideoStudioQualityChanged(quality));
-              },
-              onToggleOption: ({
-                showSurahBadge,
-                showReciterName,
-                showCardFrame,
-                showTafsir,
-                showEnglishTranslation,
-                showAudioWaveform,
-              }) {
-                _clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
+                  VideoStudioQualityChanged(quality),
+                );
+              },
+              onToggleOption:
+                  ({
+                    showSurahBadge,
+                    showReciterName,
+                    showCardFrame,
+                    showTafsir,
+                    showEnglishTranslation,
+                    showAudioWaveform,
+                  }) {
+                    _clearStatusBanner();
+                    context.read<VideoStudioBloc>().add(
                       VideoStudioOptionToggled(
                         showSurahBadge: showSurahBadge,
                         showReciterName: showReciterName,
@@ -1350,7 +1369,7 @@ class _VerseCardGeneratorSheetContentMobileState
                         showAudioWaveform: showAudioWaveform,
                       ),
                     );
-              },
+                  },
             ),
           ],
         );

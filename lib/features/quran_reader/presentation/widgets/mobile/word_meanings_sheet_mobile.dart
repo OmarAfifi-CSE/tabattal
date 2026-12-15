@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
@@ -13,10 +14,7 @@ class WordMeaningItemMobile {
   final String word;
   final String meaning;
 
-  const WordMeaningItemMobile({
-    required this.word,
-    required this.meaning,
-  });
+  const WordMeaningItemMobile({required this.word, required this.meaning});
 }
 
 List<WordMeaningItemMobile> _parseGhareeb(String raw) {
@@ -40,15 +38,9 @@ List<WordMeaningItemMobile> _parseGhareeb(String raw) {
 class WordMeaningsSheetMobile extends StatefulWidget {
   final VerseModel verse;
 
-  const WordMeaningsSheetMobile({
-    super.key,
-    required this.verse,
-  });
+  const WordMeaningsSheetMobile({super.key, required this.verse});
 
-  static Future<void> show(
-    BuildContext context, {
-    required VerseModel verse,
-  }) {
+  static Future<void> show(BuildContext context, {required VerseModel verse}) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -58,7 +50,8 @@ class WordMeaningsSheetMobile extends StatefulWidget {
   }
 
   @override
-  State<WordMeaningsSheetMobile> createState() => _WordMeaningsSheetMobileState();
+  State<WordMeaningsSheetMobile> createState() =>
+      _WordMeaningsSheetMobileState();
 }
 
 class _WordMeaningsSheetMobileState extends State<WordMeaningsSheetMobile> {
@@ -240,7 +233,9 @@ class _WordMeaningsHeaderMobile extends StatelessWidget {
             child: Text(
               l10n.surahAndAyah(
                 surahName,
-                isArabic ? ayahNumber.toString().toArabicDigits : ayahNumber.toString(),
+                isArabic
+                    ? ayahNumber.toString().toArabicDigits
+                    : ayahNumber.toString(),
               ),
               style: TextStyle(
                 fontFamily: isArabic ? 'Amiri' : null,
@@ -297,18 +292,12 @@ class _WordMeaningCardMobile extends StatelessWidget {
   final WordMeaningItemMobile item;
   final int index;
 
-  const _WordMeaningCardMobile({
-    required this.item,
-    required this.index,
-  });
+  const _WordMeaningCardMobile({required this.item, required this.index});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: 18.w,
-        vertical: 14.h,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 14.h),
       decoration: BoxDecoration(
         color: AppColors.cardBackground,
         borderRadius: BorderRadius.circular(14.r),

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
@@ -63,7 +64,12 @@ class VideoPreviewViewport extends StatelessWidget {
         children: [
           // 1. Real Video Preview Card (100% WYSIWYG Canvas Rendering - Zero Overlays)
           Padding(
-            padding: EdgeInsets.only(top: 10.h, bottom: 8.h, left: 16.w, right: 16.w),
+            padding: EdgeInsets.only(
+              top: 10.h,
+              bottom: 8.h,
+              left: 16.w,
+              right: 16.w,
+            ),
             child: RepaintBoundary(
               child: SizedBox(
                 height: previewHeight,
@@ -93,18 +99,27 @@ class VideoPreviewViewport extends StatelessWidget {
                         fit: StackFit.expand,
                         children: [
                           // 0. Video Background Player Layer (if custom video is active)
-                          if (config.backgroundType == VideoBackgroundType.customVideo &&
+                          if (config.backgroundType ==
+                                  VideoBackgroundType.customVideo &&
                               config.customVideoPath != null &&
                               config.customVideoPath!.isNotEmpty)
                             RepaintBoundary(
                               child: IgnorePointer(
                                 child: VideoBackgroundPlayerView(
-                                  key: ValueKey('shared_custom_video_bg_${config.customVideoPath}'),
+                                  key: ValueKey(
+                                    'shared_custom_video_bg_${config.customVideoPath}',
+                                  ),
                                   videoPath: config.customVideoPath!,
                                   isPlaying: state.isPlaying,
                                   dimming: config.backgroundDimming,
                                   resetSignal: state.playbackResetTrigger,
-                                  currentPosition: state.calculateCumulativePosition(state.currentVerseIndex, context.read<VideoStudioBloc>().currentVersePosition),
+                                  currentPosition: state
+                                      .calculateCumulativePosition(
+                                        state.currentVerseIndex,
+                                        context
+                                            .read<VideoStudioBloc>()
+                                            .currentVersePosition,
+                                      ),
                                   seekSignal: state.seekTrigger,
                                   seekPosition: state.lastSeekPosition,
                                 ),
@@ -117,7 +132,9 @@ class VideoPreviewViewport extends StatelessWidget {
                               painter: VideoStaticFramePainter(
                                 config: config,
                                 verse: state.currentVerse ?? verse,
-                                includeBackground: config.backgroundType != VideoBackgroundType.customVideo,
+                                includeBackground:
+                                    config.backgroundType !=
+                                    VideoBackgroundType.customVideo,
                               ),
                             ),
                           ),
@@ -125,13 +142,19 @@ class VideoPreviewViewport extends StatelessWidget {
                           // 2. Dynamic Center Content Layer (Real-time Word Tracking & Smooth Studio Crossfade)
                           RepaintBoundary(
                             child: StreamBuilder<Duration>(
-                              stream: context.read<VideoStudioBloc>().playbackPositionStream,
-                              initialData: context.read<VideoStudioBloc>().currentVersePosition,
+                              stream: context
+                                  .read<VideoStudioBloc>()
+                                  .playbackPositionStream,
+                              initialData: context
+                                  .read<VideoStudioBloc>()
+                                  .currentVersePosition,
                               builder: (context, snapshot) {
                                 final bloc = context.read<VideoStudioBloc>();
                                 final liveState = bloc.state;
-                                final position = snapshot.data ?? bloc.currentVersePosition;
-                                final activeVerse = liveState.currentVerse ?? verse;
+                                final position =
+                                    snapshot.data ?? bloc.currentVersePosition;
+                                final activeVerse =
+                                    liveState.currentVerse ?? verse;
                                 return CustomPaint(
                                   painter: VideoDynamicContentPainter(
                                     verse: activeVerse,
@@ -141,11 +164,17 @@ class VideoPreviewViewport extends StatelessWidget {
                                     tafsirText: activeVerse?.tafsir,
                                     translationText: activeVerse?.translation,
                                     playbackPositionMs: position.inMilliseconds,
-                                    totalDurationMs: liveState.currentVerseIndex < liveState.verseDurations.length
-                                        ? liveState.verseDurations[liveState.currentVerseIndex].inMilliseconds
+                                    totalDurationMs:
+                                        liveState.currentVerseIndex <
+                                            liveState.verseDurations.length
+                                        ? liveState
+                                              .verseDurations[liveState
+                                                  .currentVerseIndex]
+                                              .inMilliseconds
                                         : null,
                                     isPlaying: liveState.isPlaying,
-                                    wordTimings: liveState.currentVerseWordTimings,
+                                    wordTimings:
+                                        liveState.currentVerseWordTimings,
                                   ),
                                 );
                               },
@@ -174,226 +203,242 @@ class VideoPreviewViewport extends StatelessWidget {
                     width: 1,
                   ),
                 ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Real-time Video Playback Timeline Scrubber
-                  if (state.totalVideoDuration > Duration.zero)
-                    VideoTimelineScrubber(
-                      state: state,
-                    ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Real-time Video Playback Timeline Scrubber
+                    if (state.totalVideoDuration > Duration.zero)
+                      VideoTimelineScrubber(state: state),
 
-                  // Error indicator / localized banner when audio load failed
-                  if (state.errorMessage != null && state.audioFilePaths.isEmpty)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 6.h),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                        decoration: BoxDecoration(
-                          color: Colors.red.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10.r),
-                          border: Border.all(
-                            color: Colors.red.withValues(alpha: 0.25),
-                            width: 1,
+                    // Error indicator / localized banner when audio load failed
+                    if (state.errorMessage != null &&
+                        state.audioFilePaths.isEmpty)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 6.h),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.w,
+                            vertical: 4.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.red.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10.r),
+                            border: Border.all(
+                              color: Colors.red.withValues(alpha: 0.25),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.error_outline_rounded,
+                                size: 14.r,
+                                color: Colors.red.shade700,
+                              ),
+                              SizedBox(width: 6.w),
+                              Flexible(
+                                child: Text(
+                                  VideoStudioErrorHelper.getLocalizedError(
+                                    context,
+                                    state.errorMessage,
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 11.sp,
+                                    color: Colors.red.shade800,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.error_outline_rounded,
-                              size: 14.r,
-                              color: Colors.red.shade700,
-                            ),
-                            SizedBox(width: 6.w),
-                            Flexible(
-                              child: Text(
-                                VideoStudioErrorHelper.getLocalizedError(
-                                  context,
-                                  state.errorMessage,
-                                ),
-                                style: TextStyle(
-                                  fontSize: 11.sp,
-                                  color: Colors.red.shade800,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
-                    ),
 
-                  // Verse indicator / step text
-                  if (totalVerses > 0)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 4.h),
-                      child: Text(
-                        config.startAyah == config.endAyah
-                            ? l10n.videoStudioAyahOfSurah(
-                                config.startAyah,
-                                config.startAyah,
-                                QuranMetadata.getSurahNameForLocale(
-                                  Localizations.localeOf(context).languageCode,
-                                  config.surahNumber,
+                    // Verse indicator / step text
+                    if (totalVerses > 0)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 4.h),
+                        child: Text(
+                          config.startAyah == config.endAyah
+                              ? l10n.videoStudioAyahOfSurah(
+                                  config.startAyah,
+                                  config.startAyah,
+                                  QuranMetadata.getSurahNameForLocale(
+                                    Localizations.localeOf(context)
+                                        .languageCode,
+                                    config.surahNumber,
+                                  ),
+                                )
+                              : l10n.videoStudioAyahOfSurah(
+                                  verse?.verseNumber ??
+                                      (config.startAyah + currentIndex),
+                                  config.endAyah,
+                                  QuranMetadata.getSurahNameForLocale(
+                                    Localizations.localeOf(context)
+                                        .languageCode,
+                                    config.surahNumber,
+                                  ),
                                 ),
-                              )
-                            : l10n.videoStudioAyahOfSurah(
-                                verse?.verseNumber ?? (config.startAyah + currentIndex),
-                                config.endAyah,
-                                QuranMetadata.getSurahNameForLocale(
-                                  Localizations.localeOf(context).languageCode,
-                                  config.surahNumber,
-                                ),
-                              ),
-                        style: TextStyle(
-                          fontSize: 10.5.sp,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-
-                  // Playback Controls Row (Reset on Start, Prev/Play/Next in Center, Fullscreen on End)
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // 1. Reset / Replay Button (Start edge)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: IconButton(
-                          onPressed: () {
-                            if (onReset != null) {
-                              onReset!();
-                            } else {
-                              context
-                                  .read<VideoStudioBloc>()
-                                  .add(const VideoStudioPlaybackReset());
-                            }
-                          },
-                          icon: const Icon(Icons.replay_rounded),
-                          iconSize: 20.r,
-                          color: AppColors.accentGold,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          tooltip: l10n.videoStudioReplayFromStart,
+                          style: TextStyle(
+                            fontSize: 10.5.sp,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
 
-                      // 2. Center Controls in LTR
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            // Previous Verse Button
-                            IconButton(
-                              onPressed: currentIndex > 0 && onVerseIndexChanged != null
-                                  ? () => onVerseIndexChanged!(currentIndex - 1)
-                                  : null,
-                              icon: const Icon(Icons.skip_previous_rounded),
-                              iconSize: 22.r,
-                              color: AppColors.accentGold,
-                              disabledColor: AppColors.textSecondary.withValues(alpha: 0.3),
-                              padding: EdgeInsets.zero,
-                              constraints: BoxConstraints.tightFor(
-                                width: 36.w,
-                                height: 36.h,
-                              ),
-                              splashRadius: 18.r,
-                            ),
-                            SizedBox(width: 14.w),
-
-                            // Main Play / Pause Button
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: onTogglePlay,
-                              child: Container(
-                                width: 44.r,
-                                height: 44.r,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: AppColors.accentGold,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.accentGold.withValues(alpha: 0.35),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: state.isPreparingAudio
-                                    ? Center(
-                                        child: SizedBox(
-                                          width: 20.r,
-                                          height: 20.r,
-                                          child: const CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      )
-                                     : Icon(
-                                         state.errorMessage != null && state.audioFilePaths.isEmpty
-                                             ? Icons.refresh_rounded
-                                             : (state.isPlaying
-                                                 ? Icons.pause_rounded
-                                                 : Icons.play_arrow_rounded),
-                                         color: Colors.white,
-                                         size: 26.r,
-                                       ),
-                              ),
-                            ),
-                            SizedBox(width: 14.w),
-
-                            // Next Verse Button
-                            IconButton(
-                              onPressed: currentIndex < totalVerses - 1 && onVerseIndexChanged != null
-                                  ? () => onVerseIndexChanged!(currentIndex + 1)
-                                  : null,
-                              icon: const Icon(Icons.skip_next_rounded),
-                              iconSize: 22.r,
-                              color: AppColors.accentGold,
-                              disabledColor: AppColors.textSecondary.withValues(alpha: 0.3),
-                              padding: EdgeInsets.zero,
-                              constraints: BoxConstraints.tightFor(
-                                width: 36.w,
-                                height: 36.h,
-                              ),
-                              splashRadius: 18.r,
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // 3. Fullscreen Button (End edge)
-                      if (onOpenFullscreen != null)
+                    // Playback Controls Row (Reset on Start, Prev/Play/Next in Center, Fullscreen on End)
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // 1. Reset / Replay Button (Start edge)
                         Align(
-                          alignment: AlignmentDirectional.centerEnd,
+                          alignment: AlignmentDirectional.centerStart,
                           child: IconButton(
-                            onPressed: onOpenFullscreen,
-                            icon: const Icon(Icons.fullscreen_rounded),
-                            iconSize: 22.r,
+                            onPressed: () {
+                              if (onReset != null) {
+                                onReset!();
+                              } else {
+                                context.read<VideoStudioBloc>().add(
+                                  const VideoStudioPlaybackReset(),
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.replay_rounded),
+                            iconSize: 20.r,
                             color: AppColors.accentGold,
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
-                            tooltip: l10n.videoStudioFullscreenPreview,
+                            tooltip: l10n.videoStudioReplayFromStart,
                           ),
                         ),
-                    ],
-                  ),
-                ],
+
+                        // 2. Center Controls in LTR
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              // Previous Verse Button
+                              IconButton(
+                                onPressed:
+                                    currentIndex > 0 &&
+                                        onVerseIndexChanged != null
+                                    ? () =>
+                                          onVerseIndexChanged!(currentIndex - 1)
+                                    : null,
+                                icon: const Icon(Icons.skip_previous_rounded),
+                                iconSize: 22.r,
+                                color: AppColors.accentGold,
+                                disabledColor: AppColors.textSecondary
+                                    .withValues(alpha: 0.3),
+                                padding: EdgeInsets.zero,
+                                constraints: BoxConstraints.tightFor(
+                                  width: 36.w,
+                                  height: 36.h,
+                                ),
+                                splashRadius: 18.r,
+                              ),
+                              SizedBox(width: 14.w),
+
+                              // Main Play / Pause Button
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: onTogglePlay,
+                                child: Container(
+                                  width: 44.r,
+                                  height: 44.r,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColors.accentGold,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.accentGold.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: state.isPreparingAudio
+                                      ? Center(
+                                          child: SizedBox(
+                                            width: 20.r,
+                                            height: 20.r,
+                                            child:
+                                                const CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color: Colors.white,
+                                                ),
+                                          ),
+                                        )
+                                      : Icon(
+                                          state.errorMessage != null &&
+                                                  state.audioFilePaths.isEmpty
+                                              ? Icons.refresh_rounded
+                                              : (state.isPlaying
+                                                    ? Icons.pause_rounded
+                                                    : Icons.play_arrow_rounded),
+                                          color: Colors.white,
+                                          size: 26.r,
+                                        ),
+                                ),
+                              ),
+                              SizedBox(width: 14.w),
+
+                              // Next Verse Button
+                              IconButton(
+                                onPressed:
+                                    currentIndex < totalVerses - 1 &&
+                                        onVerseIndexChanged != null
+                                    ? () =>
+                                          onVerseIndexChanged!(currentIndex + 1)
+                                    : null,
+                                icon: const Icon(Icons.skip_next_rounded),
+                                iconSize: 22.r,
+                                color: AppColors.accentGold,
+                                disabledColor: AppColors.textSecondary
+                                    .withValues(alpha: 0.3),
+                                padding: EdgeInsets.zero,
+                                constraints: BoxConstraints.tightFor(
+                                  width: 36.w,
+                                  height: 36.h,
+                                ),
+                                splashRadius: 18.r,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // 3. Fullscreen Button (End edge)
+                        if (onOpenFullscreen != null)
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: IconButton(
+                              onPressed: onOpenFullscreen,
+                              icon: const Icon(Icons.fullscreen_rounded),
+                              iconSize: 22.r,
+                              color: AppColors.accentGold,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              tooltip: l10n.videoStudioFullscreenPreview,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
-}
-

@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
@@ -77,11 +78,11 @@ class VideoRangePickerTablet extends StatelessWidget {
                         physics: const BouncingScrollPhysics(),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 6,
-                          childAspectRatio: 1.2,
-                          crossAxisSpacing: 8,
-                          mainAxisSpacing: 8,
-                        ),
+                              crossAxisCount: 6,
+                              childAspectRatio: 1.2,
+                              crossAxisSpacing: 8,
+                              mainAxisSpacing: 8,
+                            ),
                         itemCount: options.length,
                         itemBuilder: (ctx, index) {
                           final ayah = options[index];
@@ -98,14 +99,16 @@ class VideoRangePickerTablet extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? AppColors.accentGold
-                                    : AppColors.accentGold
-                                        .withValues(alpha: 0.08),
+                                    : AppColors.accentGold.withValues(
+                                        alpha: 0.08,
+                                      ),
                                 borderRadius: BorderRadius.circular(10.0.r),
                                 border: Border.all(
                                   color: isSelected
                                       ? AppColors.accentGold
-                                      : AppColors.accentGold
-                                          .withValues(alpha: 0.25),
+                                      : AppColors.accentGold.withValues(
+                                          alpha: 0.25,
+                                        ),
                                   width: 1.w,
                                 ),
                               ),
@@ -167,8 +170,7 @@ class VideoRangePickerTablet extends StatelessWidget {
             ),
             SizedBox(width: 8.0.w),
             Container(
-              padding:
-                  EdgeInsets.symmetric(horizontal: 8.0.w, vertical: 3.0.h),
+              padding: EdgeInsets.symmetric(horizontal: 8.0.w, vertical: 3.0.h),
               decoration: BoxDecoration(
                 color: AppColors.accentGold.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8.0.r),

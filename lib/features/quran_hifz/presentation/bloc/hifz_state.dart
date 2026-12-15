@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+
 import 'hifz_event.dart';
 
 class HifzState extends Equatable {
@@ -30,9 +31,9 @@ class HifzState extends Equatable {
 
   @override
   List<Object?> get props => [
-        isHifzModeActive,
-        maskingType,
-        revealedVerseKeys,
-        revealedWordKeys,
-      ];
+    isHifzModeActive,
+    maskingType,
+    revealedVerseKeys,
+    revealedWordKeys,
+  ];
 }

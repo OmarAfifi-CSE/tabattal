@@ -20,9 +20,7 @@ void main() {
   late FakeAudioPlayer fakePlayer;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({
-      'audio_app_volume': 0.75,
-    });
+    SharedPreferences.setMockInitialValues({'audio_app_volume': 0.75});
     prefsService = await AudioPreferencesService.create();
     fakePlayer = FakeAudioPlayer();
   });
@@ -48,20 +46,23 @@ void main() {
       cubit.close();
     });
 
-    test('setVolume updates state, registered player, and preferences', () async {
-      final cubit = AppVolumeCubit(audioPrefs: prefsService);
-      cubit.registerPlayer(fakePlayer);
+    test(
+      'setVolume updates state, registered player, and preferences',
+      () async {
+        final cubit = AppVolumeCubit(audioPrefs: prefsService);
+        cubit.registerPlayer(fakePlayer);
 
-      await cubit.setVolume(0.4);
+        await cubit.setVolume(0.4);
 
-      expect(cubit.state.volume, equals(0.4));
-      expect(cubit.state.isMuted, isFalse);
-      expect(cubit.state.lastNonZeroVolume, equals(0.4));
-      expect(fakePlayer.currentVolume, equals(0.4));
-      expect(prefsService.volume, equals(0.4));
+        expect(cubit.state.volume, equals(0.4));
+        expect(cubit.state.isMuted, isFalse);
+        expect(cubit.state.lastNonZeroVolume, equals(0.4));
+        expect(fakePlayer.currentVolume, equals(0.4));
+        expect(prefsService.volume, equals(0.4));
 
-      cubit.close();
-    });
+        cubit.close();
+      },
+    );
 
     test('setVolume clamps values between 0.0 and 1.0', () async {
       final cubit = AppVolumeCubit(audioPrefs: prefsService);

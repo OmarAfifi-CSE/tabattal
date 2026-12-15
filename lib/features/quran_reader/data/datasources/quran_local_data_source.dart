@@ -1,15 +1,15 @@
-import 'package:sqflite/sqflite.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../../core/database/database_helper.dart';
-import '../models/verse_model.dart';
-import '../../../quran_search/data/models/search_verse_model.dart';
-import '../models/tafsir_model.dart';
-import '../../../../core/error/exceptions.dart';
-import '../../../../core/utils/arabic_text_utils.dart';
+import 'package:sqflite/sqflite.dart';
+
 import '../../../../core/constants/quran_constants.dart';
 import '../../../../core/constants/quran_topics.dart';
-
+import '../../../../core/database/database_helper.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/utils/arabic_text_utils.dart';
+import '../../../quran_search/data/models/search_verse_model.dart';
 import '../../presentation/bloc/quran_page_cache.dart';
+import '../models/tafsir_model.dart';
+import '../models/verse_model.dart';
 
 abstract class QuranLocalDataSource {
   Future<List<WordModel>> getWordsByPage(int pageNumber);
@@ -291,8 +291,7 @@ class QuranLocalDataSourceImpl implements QuranLocalDataSource {
 
       final List<Map<String, dynamic>> nextEntries = await db.query(
         'tafsir',
-        where:
-            "CAST(substr(verse_key, 1, instr(verse_key, ':') - 1) AS INTEGER) = ? AND CAST(substr(verse_key, instr(verse_key, ':') + 1) AS INTEGER) > ? AND resource_id = ? AND TRIM(text) != ''",
+        where: "CAST(substr(verse_key, 1, instr(verse_key, ':') - 1) AS INTEGER) = ? AND CAST(substr(verse_key, instr(verse_key, ':') + 1) AS INTEGER) > ? AND resource_id = ? AND TRIM(text) != ''",
         whereArgs: [chapterId, rootAyah, resourceId],
         orderBy:
             "CAST(substr(verse_key, instr(verse_key, ':') + 1) AS INTEGER) ASC",
@@ -388,9 +387,9 @@ class QuranLocalDataSourceImpl implements QuranLocalDataSource {
       final rawKeywords = cleaned.split(RegExp(r'[,،|]+'));
       final keywords = rawKeywords
           .map(
-            (k) => ArabicTextUtils.normalizeArabicDiacritics(
-              k.trim(),
-            ).replaceAll(' ', ''),
+            (k) =>
+                ArabicTextUtils.normalizeArabicDiacritics(k.trim())
+                    .replaceAll(' ', ''),
           )
           .where((k) => k.isNotEmpty)
           .toList();
@@ -508,8 +507,7 @@ class QuranLocalDataSourceImpl implements QuranLocalDataSource {
       final db = await databaseHelper.database;
       final List<Map<String, dynamic>> maps = await db.query(
         'translation',
-        where:
-            "CAST(substr(verse_key, 1, instr(verse_key, ':') - 1) AS INTEGER) = ? AND resource_id = ?",
+        where: "CAST(substr(verse_key, 1, instr(verse_key, ':') - 1) AS INTEGER) = ? AND resource_id = ?",
         whereArgs: [surahId, resourceId],
         orderBy:
             "CAST(substr(verse_key, instr(verse_key, ':') + 1) AS INTEGER) ASC",
@@ -601,15 +599,11 @@ class QuranLocalDataSourceImpl implements QuranLocalDataSource {
     try {
       final db = await databaseHelper.database;
       await _ensureTafsirChaptersTable(db);
-      await db.insert(
-        'tafsir_completed_chapters',
-        {
-          'resource_id': resourceId,
-          'chapter_id': chapter,
-          'completed_at': DateTime.now().millisecondsSinceEpoch,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await db.insert('tafsir_completed_chapters', {
+        'resource_id': resourceId,
+        'chapter_id': chapter,
+        'completed_at': DateTime.now().millisecondsSinceEpoch,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     } catch (_) {}
   }
 

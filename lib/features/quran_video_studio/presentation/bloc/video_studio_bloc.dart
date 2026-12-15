@@ -1,21 +1,23 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:just_audio/just_audio.dart';
+
 import '../../../../core/bloc/volume/app_volume_cubit.dart';
 import '../../../../core/constants/quran_metadata.dart';
 import '../../../../core/constants/reciter_catalog.dart';
 import '../../../quran_reader/data/models/verse_model.dart';
-import '../../domain/entities/video_enums.dart';
-import '../../domain/entities/video_project_config.dart';
-import '../../domain/entities/video_render_progress.dart';
-import '../../domain/repositories/i_video_studio_repository.dart';
 import '../../data/services/canvas_overlay_generator.dart';
 import '../../data/services/custom_image_service.dart';
 import '../../data/services/word_timing_service.dart';
+import '../../domain/entities/video_enums.dart';
+import '../../domain/entities/video_project_config.dart';
+import '../../domain/entities/video_render_progress.dart';
 import '../../domain/entities/word_timing_segment.dart';
+import '../../domain/repositories/i_video_studio_repository.dart';
 import 'video_studio_event.dart';
 import 'video_studio_state.dart';
 
@@ -26,8 +28,10 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
   StreamSubscription<PlayerState>? _playerStateSubscription;
   StreamSubscription<int?>? _currentIndexSubscription;
   Timer? _positionTicker;
-  final StreamController<Duration> _positionController = StreamController<Duration>.broadcast();
-  final StreamController<Duration> _timelinePositionController = StreamController<Duration>.broadcast();
+  final StreamController<Duration> _positionController =
+      StreamController<Duration>.broadcast();
+  final StreamController<Duration> _timelinePositionController =
+      StreamController<Duration>.broadcast();
   Duration _currentVersePosition = Duration.zero;
   DateTime? _playbackStartTime;
   Duration _playbackStartPosition = Duration.zero;
@@ -63,8 +67,14 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
   }) : super(VideoStudioState(config: initialConfig)) {
     appVolumeCubit?.registerPlayer(_previewPlayer);
     on<VideoStudioInitRequested>(_onInitRequested);
-    on<VideoStudioReciterChanged>(_onReciterChanged, transformer: restartable());
-    on<VideoStudioVerseRangeChanged>(_onVerseRangeChanged, transformer: restartable());
+    on<VideoStudioReciterChanged>(
+      _onReciterChanged,
+      transformer: restartable(),
+    );
+    on<VideoStudioVerseRangeChanged>(
+      _onVerseRangeChanged,
+      transformer: restartable(),
+    );
     on<VideoStudioAspectRatioChanged>(_onAspectRatioChanged);
     on<VideoStudioThemeChanged>(_onThemeChanged);
     on<VideoStudioBackgroundTypeChanged>(_onBackgroundTypeChanged);
@@ -75,7 +85,10 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     on<VideoStudioTextDisplayModeChanged>(_onTextDisplayModeChanged);
     on<VideoStudioQualityChanged>(_onQualityChanged);
     on<VideoStudioOptionToggled>(_onOptionToggled);
-    on<VideoStudioPlaybackToggled>(_onPlaybackToggled, transformer: sequential());
+    on<VideoStudioPlaybackToggled>(
+      _onPlaybackToggled,
+      transformer: sequential(),
+    );
     on<VideoStudioPlaybackPaused>(_onPlaybackPaused, transformer: sequential());
     on<VideoStudioPlaybackReset>(_onPlaybackReset);
     on<VideoStudioPlaybackStateChanged>(_onPlaybackStateChanged);
@@ -89,7 +102,8 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
   }
 
   Stream<Duration> get playbackPositionStream => _positionController.stream;
-  Stream<Duration> get timelinePositionStream => _timelinePositionController.stream;
+  Stream<Duration> get timelinePositionStream =>
+      _timelinePositionController.stream;
   Duration get currentVersePosition => _currentVersePosition;
   Duration get currentTimelinePosition {
     if (state.mergedPreviewAudioPath != null) {
@@ -97,9 +111,15 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
         final elapsed = DateTime.now().difference(_playbackStartTime!);
         return _playbackStartTimelinePosition + elapsed;
       }
-      return state.calculateCumulativePosition(state.currentVerseIndex, _currentVersePosition);
+      return state.calculateCumulativePosition(
+        state.currentVerseIndex,
+        _currentVersePosition,
+      );
     }
-    return state.calculateCumulativePosition(state.currentVerseIndex, _currentVersePosition);
+    return state.calculateCumulativePosition(
+      state.currentVerseIndex,
+      _currentVersePosition,
+    );
   }
 
   @visibleForTesting
@@ -109,10 +129,17 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     _positionTicker?.cancel();
     _playbackStartTime = DateTime.now();
     _playbackStartPosition = _currentVersePosition;
-    _playbackStartTimelinePosition = state.calculateCumulativePosition(state.currentVerseIndex, _currentVersePosition);
+    _playbackStartTimelinePosition = state.calculateCumulativePosition(
+      state.currentVerseIndex,
+      _currentVersePosition,
+    );
     _positionTicker = Timer.periodic(const Duration(milliseconds: 20), (_) {
       if (_playbackStartTime == null) return;
-      if (_seekDepth > 0 || _verseSwitchDepth > 0 || _pendingSeekVerseIndex != null) return;
+      if (_seekDepth > 0 ||
+          _verseSwitchDepth > 0 ||
+          _pendingSeekVerseIndex != null) {
+        return;
+      }
       final elapsed = DateTime.now().difference(_playbackStartTime!);
 
       if (state.mergedPreviewAudioPath != null) {
@@ -135,7 +162,12 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
         }
 
         if (activeIdx != state.currentVerseIndex) {
-          add(VideoStudioActiveVerseIndexChanged(activeIdx, isUserInitiated: false));
+          add(
+            VideoStudioActiveVerseIndexChanged(
+              activeIdx,
+              isUserInitiated: false,
+            ),
+          );
         }
       } else {
         final pos = _playbackStartPosition + elapsed;
@@ -143,7 +175,10 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
         if (!_positionController.isClosed) {
           _positionController.add(pos);
         }
-        final cumulative = state.calculateCumulativePosition(state.currentVerseIndex, pos);
+        final cumulative = state.calculateCumulativePosition(
+          state.currentVerseIndex,
+          pos,
+        );
         if (!_timelinePositionController.isClosed) {
           _timelinePositionController.add(cumulative);
         }
@@ -173,7 +208,10 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
         }
       } else {
         _currentVersePosition = _playbackStartPosition + elapsed;
-        final cumulative = state.calculateCumulativePosition(state.currentVerseIndex, _currentVersePosition);
+        final cumulative = state.calculateCumulativePosition(
+          state.currentVerseIndex,
+          _currentVersePosition,
+        );
         if (!_timelinePositionController.isClosed) {
           _timelinePositionController.add(cumulative);
         }
@@ -188,23 +226,39 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
   }
 
   void _initAudioListeners() {
-    _playerStateSubscription = _previewPlayer.playerStateStream.listen((playerState) {
-      if (playerState.processingState == ProcessingState.completed && state.isPlaying && _verseSwitchDepth == 0 && _seekDepth == 0) {
+    _playerStateSubscription = _previewPlayer.playerStateStream.listen((
+      playerState,
+    ) {
+      if (playerState.processingState == ProcessingState.completed &&
+          state.isPlaying &&
+          _verseSwitchDepth == 0 &&
+          _seekDepth == 0) {
         if (state.mergedPreviewAudioPath != null) {
           add(const VideoStudioPlaybackReset());
           return;
         }
-        if (!kIsWeb && Platform.isWindows && state.currentVerseIndex < state.verses.length - 1) {
+        if (!kIsWeb &&
+            Platform.isWindows &&
+            state.currentVerseIndex < state.verses.length - 1) {
           // Windows drives one audio source per verse. Advance through the
           // SAME event the verse strip uses so there is exactly ONE swap of
           // the source (the handler reloads it and resumes playback).
-          add(VideoStudioActiveVerseIndexChanged(state.currentVerseIndex + 1, isUserInitiated: false));
+          add(
+            VideoStudioActiveVerseIndexChanged(
+              state.currentVerseIndex + 1,
+              isUserInitiated: false,
+            ),
+          );
           return;
         }
         add(const VideoStudioPlaybackReset());
       } else {
-        final isPlaying = playerState.playing && playerState.processingState != ProcessingState.completed;
-        if (_seekDepth == 0 && _verseSwitchDepth == 0 && _pendingSeekVerseIndex == null) {
+        final isPlaying =
+            playerState.playing &&
+            playerState.processingState != ProcessingState.completed;
+        if (_seekDepth == 0 &&
+            _verseSwitchDepth == 0 &&
+            _pendingSeekVerseIndex == null) {
           if (isPlaying) {
             if (_positionTicker == null) {
               _startPositionTicker();
@@ -219,11 +273,17 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       }
     });
 
-    _currentIndexSubscription = _previewPlayer.currentIndexStream.listen((index) {
+    _currentIndexSubscription = _previewPlayer.currentIndexStream.listen((
+      index,
+    ) {
       // When playing merged audio, the entire track is in a single audio source.
       // currentIndex is always 0 and must never override currentVerseIndex.
       if (state.mergedPreviewAudioPath != null) return;
-      if (_seekDepth > 0 || _pendingSeekVerseIndex != null || _verseSwitchDepth > 0) return;
+      if (_seekDepth > 0 ||
+          _pendingSeekVerseIndex != null ||
+          _verseSwitchDepth > 0) {
+        return;
+      }
       // On Windows we drive a single audio source, so currentIndex is always 0
       // and must never be mapped back onto currentVerseIndex (it would rewind
       // to verse 0 mid-playback). Verse advancement is handled by the
@@ -248,13 +308,15 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     Emitter<VideoStudioState> emit,
   ) {
     if (event.isReset) {
-      emit(state.copyWith(
-        isPlaying: event.isPlaying,
-        currentVerseIndex: 0,
-        playbackResetTrigger: state.playbackResetTrigger + 1,
-        seekTrigger: state.seekTrigger + 1,
-        lastSeekPosition: Duration.zero,
-      ));
+      emit(
+        state.copyWith(
+          isPlaying: event.isPlaying,
+          currentVerseIndex: 0,
+          playbackResetTrigger: state.playbackResetTrigger + 1,
+          seekTrigger: state.seekTrigger + 1,
+          lastSeekPosition: Duration.zero,
+        ),
+      );
       if (!_positionController.isClosed) {
         _positionController.add(Duration.zero);
       }
@@ -360,9 +422,14 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       }
     } catch (_) {}
 
-    final totalAyahs = QuranMetadata.getVerseCountForSurah(state.config.surahNumber);
+    final totalAyahs = QuranMetadata.getVerseCountForSurah(
+      state.config.surahNumber,
+    );
     final safeStart = event.startAyah.clamp(1, totalAyahs);
-    final safeEnd = event.endAyah.clamp(safeStart, (safeStart + 9).clamp(1, totalAyahs));
+    final safeEnd = event.endAyah.clamp(
+      safeStart,
+      (safeStart + 9).clamp(1, totalAyahs),
+    );
 
     emit(
       state.copyWith(
@@ -371,10 +438,7 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
         playbackResetTrigger: state.playbackResetTrigger + 1,
         seekTrigger: state.seekTrigger + 1,
         lastSeekPosition: Duration.zero,
-        config: state.config.copyWith(
-          startAyah: safeStart,
-          endAyah: safeEnd,
-        ),
+        config: state.config.copyWith(startAyah: safeStart, endAyah: safeEnd),
       ),
     );
 
@@ -387,7 +451,11 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     VideoStudioAspectRatioChanged event,
     Emitter<VideoStudioState> emit,
   ) {
-    emit(state.copyWith(config: state.config.copyWith(aspectRatio: event.aspectRatio)));
+    emit(
+      state.copyWith(
+        config: state.config.copyWith(aspectRatio: event.aspectRatio),
+      ),
+    );
   }
 
   void _onThemeChanged(
@@ -395,7 +463,9 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     Emitter<VideoStudioState> emit,
   ) {
     CanvasOverlayGenerator.clearLayoutCache();
-    emit(state.copyWith(config: state.config.copyWith(themePreset: event.theme)));
+    emit(
+      state.copyWith(config: state.config.copyWith(themePreset: event.theme)),
+    );
   }
 
   void _onBackgroundTypeChanged(
@@ -407,8 +477,10 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       state.copyWith(
         config: state.config.copyWith(
           backgroundType: event.backgroundType,
-          clearCustomImage: event.backgroundType != VideoBackgroundType.customImage,
-          clearCustomVideo: event.backgroundType != VideoBackgroundType.customVideo,
+          clearCustomImage:
+              event.backgroundType != VideoBackgroundType.customImage,
+          clearCustomVideo:
+              event.backgroundType != VideoBackgroundType.customVideo,
         ),
       ),
     );
@@ -492,7 +564,11 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       _pendingDimming = event.dimming;
       return;
     }
-    emit(state.copyWith(config: state.config.copyWith(backgroundDimming: event.dimming)));
+    emit(
+      state.copyWith(
+        config: state.config.copyWith(backgroundDimming: event.dimming),
+      ),
+    );
     _dimmingCoalesceTimer = Timer(const Duration(milliseconds: 60), () {
       _dimmingCoalesceTimer = null;
       final pending = _pendingDimming;
@@ -507,7 +583,9 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     VideoStudioTextStyleChanged event,
     Emitter<VideoStudioState> emit,
   ) {
-    emit(state.copyWith(config: state.config.copyWith(textStyle: event.textStyle)));
+    emit(
+      state.copyWith(config: state.config.copyWith(textStyle: event.textStyle)),
+    );
   }
 
   void _onTextDisplayModeChanged(
@@ -520,7 +598,8 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       event.mode,
       surahNumber: newConfig.surahNumber,
     );
-    final shouldReload = !isSupported || (event.mode == VideoTextDisplayMode.lineByLine);
+    final shouldReload =
+        !isSupported || (event.mode == VideoTextDisplayMode.lineByLine);
     if (!isSupported) {
       newConfig = newConfig.copyWith(
         reciterName: ReciterCatalog.defaultReciter,
@@ -538,7 +617,11 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     VideoStudioQualityChanged event,
     Emitter<VideoStudioState> emit,
   ) {
-    emit(state.copyWith(config: state.config.copyWith(videoQuality: event.quality)));
+    emit(
+      state.copyWith(
+        config: state.config.copyWith(videoQuality: event.quality),
+      ),
+    );
   }
 
   void _onOptionToggled(
@@ -594,10 +677,13 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     final isLastVerse = state.currentVerseIndex >= totalVerses - 1;
     final currentPos = _previewPlayer.position;
     final currentDur = _previewPlayer.duration ?? Duration.zero;
-    final isAtOrNearEnd = currentDur > Duration.zero &&
-        (currentPos >= currentDur || (currentDur - currentPos) <= const Duration(milliseconds: 250));
+    final isAtOrNearEnd =
+        currentDur > Duration.zero &&
+        (currentPos >= currentDur ||
+            (currentDur - currentPos) <= const Duration(milliseconds: 250));
 
-    final isCompleted = _previewPlayer.processingState == ProcessingState.completed ||
+    final isCompleted =
+        _previewPlayer.processingState == ProcessingState.completed ||
         (isLastVerse && isAtOrNearEnd);
 
     // If at the end of the recitation span, restart from Verse 0 on single tap
@@ -621,7 +707,9 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
           if (_previewPlayer.audioSource == null || _loadedVerseIndex != 0) {
             _verseSwitchDepth++;
             try {
-              await _previewPlayer.setAudioSource(_createAudioSource(state.mergedPreviewAudioPath!));
+              await _previewPlayer.setAudioSource(
+                _createAudioSource(state.mergedPreviewAudioPath!),
+              );
               _loadedVerseIndex = 0;
             } finally {
               _verseSwitchDepth--;
@@ -632,7 +720,9 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
           if (state.audioFilePaths.isNotEmpty) {
             _verseSwitchDepth++;
             try {
-              await _previewPlayer.setAudioSource(_createAudioSource(state.audioFilePaths[0]));
+              await _previewPlayer.setAudioSource(
+                _createAudioSource(state.audioFilePaths[0]),
+              );
               _loadedVerseIndex = 0;
             } finally {
               _verseSwitchDepth--;
@@ -644,10 +734,7 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
         }
 
         _playbackStartTime = DateTime.now();
-        emit(state.copyWith(
-          currentVerseIndex: 0,
-          isPlaying: true,
-        ));
+        emit(state.copyWith(currentVerseIndex: 0, isPlaying: true));
         _startPositionTicker();
         unawaited(_previewPlayer.play());
       } catch (_) {
@@ -661,10 +748,15 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
         final safeIndex = state.currentVerseIndex.clamp(0, totalVerses - 1);
         if (state.mergedPreviewAudioPath != null) {
           if (_previewPlayer.audioSource == null || _loadedVerseIndex != 0) {
-            await _previewPlayer.setAudioSource(_createAudioSource(state.mergedPreviewAudioPath!));
+            await _previewPlayer.setAudioSource(
+              _createAudioSource(state.mergedPreviewAudioPath!),
+            );
             _loadedVerseIndex = 0;
           }
-          final timelinePos = state.calculateCumulativePosition(safeIndex, _currentVersePosition);
+          final timelinePos = state.calculateCumulativePosition(
+            safeIndex,
+            _currentVersePosition,
+          );
           await _previewPlayer.seek(timelinePos);
         } else if (!kIsWeb && Platform.isWindows) {
           if (state.audioFilePaths.isNotEmpty) {
@@ -672,10 +764,13 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
             // the player still holds the LAST verse file while the UI reset
             // to verse 0. Always re-assert that the loaded file matches the
             // verse we are about to play.
-            if (_previewPlayer.audioSource == null || _loadedVerseIndex != safeIndex) {
+            if (_previewPlayer.audioSource == null ||
+                _loadedVerseIndex != safeIndex) {
               _verseSwitchDepth++;
               try {
-                await _previewPlayer.setAudioSource(_createAudioSource(state.audioFilePaths[safeIndex]));
+                await _previewPlayer.setAudioSource(
+                  _createAudioSource(state.audioFilePaths[safeIndex]),
+                );
                 _loadedVerseIndex = safeIndex;
               } finally {
                 _verseSwitchDepth--;
@@ -741,7 +836,9 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
         } else if (!kIsWeb && Platform.isWindows) {
           _verseSwitchDepth++;
           try {
-            await _previewPlayer.setAudioSource(_createAudioSource(state.audioFilePaths[0]));
+            await _previewPlayer.setAudioSource(
+              _createAudioSource(state.audioFilePaths[0]),
+            );
             _loadedVerseIndex = 0;
           } finally {
             _verseSwitchDepth--;
@@ -753,13 +850,15 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       }
     } catch (_) {}
 
-    emit(state.copyWith(
-      currentVerseIndex: 0,
-      isPlaying: false,
-      playbackResetTrigger: state.playbackResetTrigger + 1,
-      seekTrigger: state.seekTrigger + 1,
-      lastSeekPosition: Duration.zero,
-    ));
+    emit(
+      state.copyWith(
+        currentVerseIndex: 0,
+        isPlaying: false,
+        playbackResetTrigger: state.playbackResetTrigger + 1,
+        seekTrigger: state.seekTrigger + 1,
+        lastSeekPosition: Duration.zero,
+      ),
+    );
 
     if (!_positionController.isClosed) {
       _positionController.add(Duration.zero);
@@ -773,7 +872,10 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     VideoStudioActiveVerseIndexChanged event,
     Emitter<VideoStudioState> emit,
   ) async {
-    final safeIndex = event.activeIndex.clamp(0, state.verses.isNotEmpty ? state.verses.length - 1 : 0);
+    final safeIndex = event.activeIndex.clamp(
+      0,
+      state.verses.isNotEmpty ? state.verses.length - 1 : 0,
+    );
 
     if (state.mergedPreviewAudioPath != null) {
       if (!event.isUserInitiated) {
@@ -790,19 +892,24 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       _pendingSeekVerseIndex = safeIndex;
       try {
         _currentVersePosition = Duration.zero;
-        final targetSeekPos = state.calculateCumulativePosition(safeIndex, Duration.zero);
+        final targetSeekPos = state.calculateCumulativePosition(
+          safeIndex,
+          Duration.zero,
+        );
         final wasPlaying = state.isPlaying || _previewPlayer.playing;
 
         _playbackStartTimelinePosition = targetSeekPos;
         _playbackStartPosition = Duration.zero;
         _currentVersePosition = Duration.zero;
 
-        emit(state.copyWith(
-          currentVerseIndex: safeIndex,
-          seekTrigger: state.seekTrigger + 1,
-          lastSeekPosition: targetSeekPos,
-          isPlaying: wasPlaying,
-        ));
+        emit(
+          state.copyWith(
+            currentVerseIndex: safeIndex,
+            seekTrigger: state.seekTrigger + 1,
+            lastSeekPosition: targetSeekPos,
+            isPlaying: wasPlaying,
+          ),
+        );
         if (!_positionController.isClosed) {
           _positionController.add(Duration.zero);
         }
@@ -811,7 +918,9 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
         }
 
         if (_previewPlayer.audioSource == null) {
-          await _previewPlayer.setAudioSource(_createAudioSource(state.mergedPreviewAudioPath!));
+          await _previewPlayer.setAudioSource(
+            _createAudioSource(state.mergedPreviewAudioPath!),
+          );
           _loadedVerseIndex = 0;
         }
         await _previewPlayer.seek(targetSeekPos);
@@ -841,19 +950,26 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     try {
       _currentVersePosition = Duration.zero;
       final wasPlaying = state.isPlaying || _previewPlayer.playing;
-      final targetSeekPos = state.calculateCumulativePosition(safeIndex, Duration.zero);
-      final newSeekTrigger = event.isUserInitiated ? state.seekTrigger + 1 : state.seekTrigger;
+      final targetSeekPos = state.calculateCumulativePosition(
+        safeIndex,
+        Duration.zero,
+      );
+      final newSeekTrigger = event.isUserInitiated
+          ? state.seekTrigger + 1
+          : state.seekTrigger;
 
       _playbackStartTimelinePosition = targetSeekPos;
       _playbackStartPosition = Duration.zero;
       _currentVersePosition = Duration.zero;
 
-      emit(state.copyWith(
-        currentVerseIndex: safeIndex,
-        seekTrigger: newSeekTrigger,
-        lastSeekPosition: targetSeekPos,
-        isPlaying: wasPlaying,
-      ));
+      emit(
+        state.copyWith(
+          currentVerseIndex: safeIndex,
+          seekTrigger: newSeekTrigger,
+          lastSeekPosition: targetSeekPos,
+          isPlaying: wasPlaying,
+        ),
+      );
       if (!_positionController.isClosed) {
         _positionController.add(Duration.zero);
       }
@@ -862,7 +978,9 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       }
 
       if (!kIsWeb && Platform.isWindows && state.audioFilePaths.isNotEmpty) {
-        await _previewPlayer.setAudioSource(_createAudioSource(state.audioFilePaths[safeIndex]));
+        await _previewPlayer.setAudioSource(
+          _createAudioSource(state.audioFilePaths[safeIndex]),
+        );
         _loadedVerseIndex = safeIndex;
         if (safeIndex != state.currentVerseIndex) return;
         if (wasPlaying) {
@@ -910,16 +1028,21 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     Emitter<VideoStudioState> emit,
   ) async {
     if (state.verseDurations.isEmpty || state.audioFilePaths.isEmpty) {
-      emit(state.copyWith(
-        seekTrigger: state.seekTrigger + 1,
-        lastSeekPosition: event.position,
-      ));
+      emit(
+        state.copyWith(
+          seekTrigger: state.seekTrigger + 1,
+          lastSeekPosition: event.position,
+        ),
+      );
       return;
     }
 
     final (targetVerseIndex, verseOffset) = state.findVerseAt(event.position);
     final totalVerses = state.audioFilePaths.length;
-    final safeIndex = targetVerseIndex.clamp(0, totalVerses > 0 ? totalVerses - 1 : 0);
+    final safeIndex = targetVerseIndex.clamp(
+      0,
+      totalVerses > 0 ? totalVerses - 1 : 0,
+    );
     final wasPlaying = state.isPlaying || _previewPlayer.playing;
     final bool needsSourceSwap = safeIndex != state.currentVerseIndex;
 
@@ -930,12 +1053,14 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     _playbackStartTimelinePosition = event.position;
     _playbackStartPosition = verseOffset;
 
-    emit(state.copyWith(
-      currentVerseIndex: safeIndex,
-      seekTrigger: state.seekTrigger + 1,
-      lastSeekPosition: event.position,
-      isPlaying: wasPlaying,
-    ));
+    emit(
+      state.copyWith(
+        currentVerseIndex: safeIndex,
+        seekTrigger: state.seekTrigger + 1,
+        lastSeekPosition: event.position,
+        isPlaying: wasPlaying,
+      ),
+    );
     if (!_positionController.isClosed) {
       _positionController.add(verseOffset);
     }
@@ -946,7 +1071,9 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     try {
       if (state.mergedPreviewAudioPath != null) {
         if (_previewPlayer.audioSource == null || _loadedVerseIndex != 0) {
-          await _previewPlayer.setAudioSource(_createAudioSource(state.mergedPreviewAudioPath!));
+          await _previewPlayer.setAudioSource(
+            _createAudioSource(state.mergedPreviewAudioPath!),
+          );
           _loadedVerseIndex = 0;
         }
         await _previewPlayer.seek(event.position);
@@ -964,7 +1091,9 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
           if (_previewPlayer.audioSource == null || needsSourceSwap) {
             _verseSwitchDepth++;
             try {
-              await _previewPlayer.setAudioSource(_createAudioSource(state.audioFilePaths[safeIndex]));
+              await _previewPlayer.setAudioSource(
+                _createAudioSource(state.audioFilePaths[safeIndex]),
+              );
               _loadedVerseIndex = safeIndex;
             } finally {
               _verseSwitchDepth--;
@@ -1011,7 +1140,9 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     return AudioSource.file(path);
   }
 
-  Future<void> _loadAudioAndVersesForCurrentSpan(Emitter<VideoStudioState> emit) async {
+  Future<void> _loadAudioAndVersesForCurrentSpan(
+    Emitter<VideoStudioState> emit,
+  ) async {
     // Shared load generation: reciter/range/retry/init loads overlap freely
     // (restartable() is per event TYPE), so a stale load must never commit.
     // Snapshot the config up-front — reading state.config after awaits would
@@ -1027,158 +1158,164 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
 
     try {
       final verses = await repository.loadVersesForSpan(
-          surahNumber: loadConfig.surahNumber,
-          startAyah: loadConfig.startAyah,
-          endAyah: loadConfig.endAyah,
-        );
+        surahNumber: loadConfig.surahNumber,
+        startAyah: loadConfig.startAyah,
+        endAyah: loadConfig.endAyah,
+      );
+      if (myLoadGen != _loadGeneration || emit.isDone) return;
+
+      final effectiveVerses = verses.isNotEmpty ? verses : previousVerses;
+
+      // Immediately sync verses into state to prevent stale range if export starts
+      if (effectiveVerses.isNotEmpty) {
+        emit(state.copyWith(verses: effectiveVerses));
+      }
+
+      final paths = await repository.prepareVerseAudioFiles(
+        reciterPath: loadConfig.reciterPath,
+        surahNumber: loadConfig.surahNumber,
+        startAyah: loadConfig.startAyah,
+        endAyah: loadConfig.endAyah,
+      );
+      if (myLoadGen != _loadGeneration || emit.isDone) return;
+
+      final durations = await repository.measureVerseDurations(
+        audioFilePaths: paths,
+        firstAyahNumber: loadConfig.startAyah,
+      );
+      if (myLoadGen != _loadGeneration || emit.isDone) return;
+      final Map<int, List<WordTimingSegment>> timingsMap = {};
+
+      final isEn = loadConfig.isEnglish;
+      final isId = loadConfig.isIndonesian;
+      for (int i = 0; i < effectiveVerses.length; i++) {
         if (myLoadGen != _loadGeneration || emit.isDone) return;
-
-        final effectiveVerses = verses.isNotEmpty ? verses : previousVerses;
-
-        // Immediately sync verses into state to prevent stale range if export starts
-        if (effectiveVerses.isNotEmpty) {
-          emit(state.copyWith(verses: effectiveVerses));
-        }
-
-        final paths = await repository.prepareVerseAudioFiles(
-          reciterPath: loadConfig.reciterPath,
-          surahNumber: loadConfig.surahNumber,
-          startAyah: loadConfig.startAyah,
-          endAyah: loadConfig.endAyah,
-        );
-        if (myLoadGen != _loadGeneration || emit.isDone) return;
-
-        final durations = await repository.measureVerseDurations(
-          audioFilePaths: paths,
-          firstAyahNumber: loadConfig.startAyah,
-        );
-        if (myLoadGen != _loadGeneration || emit.isDone) return;
-        final Map<int, List<WordTimingSegment>> timingsMap = {};
-
-        final isEn = loadConfig.isEnglish;
-        final isId = loadConfig.isIndonesian;
-        for (int i = 0; i < effectiveVerses.length; i++) {
-          if (myLoadGen != _loadGeneration || emit.isDone) return;
-          final v = effectiveVerses[i];
-          if (i >= durations.length || durations[i] == Duration.zero) {
-            throw Exception(isId
+        final v = effectiveVerses[i];
+        if (i >= durations.length || durations[i] == Duration.zero) {
+          throw Exception(
+            isId
                 ? 'Gagal mengukur durasi audio yang tepat untuk ayat ${v.verseNumber}'
                 : (isEn
-                    ? 'Failed to measure exact audio duration for verse ${v.verseNumber}'
-                    : 'تعذر قياس المدة الصوتية الدقيقة للآية ${v.verseNumber}'));
-          }
-          final dur = durations[i];
-          final List<WordTimingSegment> timings;
-          if (loadConfig.textDisplayMode == VideoTextDisplayMode.staticFull) {
-            timings = [
-              WordTimingSegment(
-                wordPosition: 1,
-                startMs: 0,
-                endMs: dur.inMilliseconds,
-              ),
-            ];
-          } else {
-            timings = await _wordTimingService.getWordTimings(
-              surahNumber: loadConfig.surahNumber,
-              verse: v,
-              reciterPath: loadConfig.reciterPath,
-              totalAyahDuration: dur,
-            );
-            if (myLoadGen != _loadGeneration || emit.isDone) return;
-          }
-          timingsMap[v.verseNumber] = timings;
+                      ? 'Failed to measure exact audio duration for verse ${v.verseNumber}'
+                      : 'تعذر قياس المدة الصوتية الدقيقة للآية ${v.verseNumber}'),
+          );
         }
-
-        if (myLoadGen != _loadGeneration || emit.isDone) return;
-        _stopPositionTicker(commitFinalPosition: false);
-        _currentVersePosition = Duration.zero;
-        _playbackStartPosition = Duration.zero;
-        _playbackStartTimelinePosition = Duration.zero;
-        if (!_positionController.isClosed) {
-          _positionController.add(Duration.zero);
-        }
-        if (!_timelinePositionController.isClosed) {
-          _timelinePositionController.add(Duration.zero);
-        }
-        String? mergedAudioPath;
-        if (paths.isNotEmpty) {
-          mergedAudioPath = await repository.prepareMergedAudio(audioFilePaths: paths);
+        final dur = durations[i];
+        final List<WordTimingSegment> timings;
+        if (loadConfig.textDisplayMode == VideoTextDisplayMode.staticFull) {
+          timings = [
+            WordTimingSegment(
+              wordPosition: 1,
+              startMs: 0,
+              endMs: dur.inMilliseconds,
+            ),
+          ];
+        } else {
+          timings = await _wordTimingService.getWordTimings(
+            surahNumber: loadConfig.surahNumber,
+            verse: v,
+            reciterPath: loadConfig.reciterPath,
+            totalAyahDuration: dur,
+          );
           if (myLoadGen != _loadGeneration || emit.isDone) return;
-          try {
-            if (kIsWeb) {
-              // Web: never leave a stale playable source attached while the
-              // new one is being prepared (a failure below must not leave the
-              // previous reciter's audio playable).
-              await _previewPlayer.stop();
-            } else if (_previewPlayer.playing) {
-              await _previewPlayer.pause();
-            }
-            if (mergedAudioPath != null) {
-              _verseSwitchDepth++;
-              try {
-                await _previewPlayer.setAudioSource(_createAudioSource(mergedAudioPath));
-                _loadedVerseIndex = 0;
-              } finally {
-                _verseSwitchDepth--;
-              }
-            } else if (!kIsWeb && Platform.isWindows) {
-              _verseSwitchDepth++;
-              try {
-                await _previewPlayer.setAudioSource(_createAudioSource(paths[0]));
-                _loadedVerseIndex = 0;
-              } finally {
-                _verseSwitchDepth--;
-              }
-            } else {
-              // Web: flat root playlist (proven structure) — nested
-              // ConcatenatingAudioSource lazy preparation is unsupported in
-              // the browser engine and can stall inter-verse advancement.
-              await _previewPlayer.setAudioSources(
-                paths.map(_createAudioSource).toList(),
-                initialIndex: 0,
-                initialPosition: Duration.zero,
-                preload: true,
+        }
+        timingsMap[v.verseNumber] = timings;
+      }
+
+      if (myLoadGen != _loadGeneration || emit.isDone) return;
+      _stopPositionTicker(commitFinalPosition: false);
+      _currentVersePosition = Duration.zero;
+      _playbackStartPosition = Duration.zero;
+      _playbackStartTimelinePosition = Duration.zero;
+      if (!_positionController.isClosed) {
+        _positionController.add(Duration.zero);
+      }
+      if (!_timelinePositionController.isClosed) {
+        _timelinePositionController.add(Duration.zero);
+      }
+      String? mergedAudioPath;
+      if (paths.isNotEmpty) {
+        mergedAudioPath = await repository.prepareMergedAudio(
+          audioFilePaths: paths,
+        );
+        if (myLoadGen != _loadGeneration || emit.isDone) return;
+        try {
+          if (kIsWeb) {
+            // Web: never leave a stale playable source attached while the
+            // new one is being prepared (a failure below must not leave the
+            // previous reciter's audio playable).
+            await _previewPlayer.stop();
+          } else if (_previewPlayer.playing) {
+            await _previewPlayer.pause();
+          }
+          if (mergedAudioPath != null) {
+            _verseSwitchDepth++;
+            try {
+              await _previewPlayer.setAudioSource(
+                _createAudioSource(mergedAudioPath),
               );
+              _loadedVerseIndex = 0;
+            } finally {
+              _verseSwitchDepth--;
             }
-          } catch (e) {
-            if (kDebugMode) {
-              debugPrint('Failed to set audio source for preview player: $e');
+          } else if (!kIsWeb && Platform.isWindows) {
+            _verseSwitchDepth++;
+            try {
+              await _previewPlayer.setAudioSource(_createAudioSource(paths[0]));
+              _loadedVerseIndex = 0;
+            } finally {
+              _verseSwitchDepth--;
             }
+          } else {
+            // Web: flat root playlist (proven structure) — nested
+            // ConcatenatingAudioSource lazy preparation is unsupported in
+            // the browser engine and can stall inter-verse advancement.
+            await _previewPlayer.setAudioSources(
+              paths.map(_createAudioSource).toList(),
+              initialIndex: 0,
+              initialPosition: Duration.zero,
+              preload: true,
+            );
+          }
+        } catch (e) {
+          if (kDebugMode) {
+            debugPrint('Failed to set audio source for preview player: $e');
           }
         }
+      }
 
-        final String loadConfigKey =
-            '${loadConfig.surahNumber}:${loadConfig.startAyah}-${loadConfig.endAyah}:${loadConfig.reciterPath}';
+      final String loadConfigKey =
+          '${loadConfig.surahNumber}:${loadConfig.startAyah}-${loadConfig.endAyah}:${loadConfig.reciterPath}';
 
-        emit(
-          state.copyWith(
-            verses: effectiveVerses,
-            audioFilePaths: paths,
-            verseDurations: durations,
-            wordTimingsMap: timingsMap,
-            isPreparingAudio: false,
-            currentVerseIndex: 0,
-            // A reload always ends playback (the player is paused/reset above);
-            // without this, a play() issued on a stale source mid-load leaves
-            // the UI showing "playing" while nothing sounds.
-            isPlaying: false,
-            mergedPreviewAudioPath: mergedAudioPath,
-            // copyWith treats null as "keep" — explicitly clear a stale merged
-            // path so an unmerged/failed merge never resurrects previous audio.
-            clearMergedPreviewAudio: mergedAudioPath == null,
-            lastSeekPosition: Duration.zero,
-            seekTrigger: state.seekTrigger + 1,
-            playbackResetTrigger: state.playbackResetTrigger + 1,
-            loadedAudioKey: loadConfigKey,
-          ),
-        );
+      emit(
+        state.copyWith(
+          verses: effectiveVerses,
+          audioFilePaths: paths,
+          verseDurations: durations,
+          wordTimingsMap: timingsMap,
+          isPreparingAudio: false,
+          currentVerseIndex: 0,
+          // A reload always ends playback (the player is paused/reset above);
+          // without this, a play() issued on a stale source mid-load leaves
+          // the UI showing "playing" while nothing sounds.
+          isPlaying: false,
+          mergedPreviewAudioPath: mergedAudioPath,
+          // copyWith treats null as "keep" — explicitly clear a stale merged
+          // path so an unmerged/failed merge never resurrects previous audio.
+          clearMergedPreviewAudio: mergedAudioPath == null,
+          lastSeekPosition: Duration.zero,
+          seekTrigger: state.seekTrigger + 1,
+          playbackResetTrigger: state.playbackResetTrigger + 1,
+          loadedAudioKey: loadConfigKey,
+        ),
+      );
 
-        // Honor a play intent captured while this load was preparing: the
-        // user tapped play once and must not have to tap again.
-        if (!isClosed && _pendingPlayAfterPrepare && paths.isNotEmpty) {
-          _pendingPlayAfterPrepare = false;
-          add(const VideoStudioPlaybackToggled());
-        }
+      // Honor a play intent captured while this load was preparing: the
+      // user tapped play once and must not have to tap again.
+      if (!isClosed && _pendingPlayAfterPrepare && paths.isNotEmpty) {
+        _pendingPlayAfterPrepare = false;
+        add(const VideoStudioPlaybackToggled());
+      }
     } catch (e) {
       if (myLoadGen != _loadGeneration || emit.isDone) return;
       try {
@@ -1193,8 +1330,8 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       final defaultMsg = loadConfig.isIndonesian
           ? 'Gagal memuat murottal untuk qari yang dipilih'
           : (loadConfig.isEnglish
-              ? 'Failed to load recitation for selected reciter'
-              : 'تعذر تحميل التلاوة الصوتية للقارئ المحدد');
+                ? 'Failed to load recitation for selected reciter'
+                : 'تعذر تحميل التلاوة الصوتية للقارئ المحدد');
       // The queued play intent is void now: the load the user wanted to hear
       // failed, and auto-starting after some FUTURE load would surprise them.
       _pendingPlayAfterPrepare = false;
@@ -1237,15 +1374,17 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       } catch (_) {}
     }
 
-    emit(state.copyWith(
-      isPlaying: false,
-      pendingExportAction: event.action,
-      exportProgress: const VideoRenderProgress(
-        phase: VideoRenderPhase.generatingOverlays,
-        step: VideoProgressStep.initial,
-        progress: 0.05,
+    emit(
+      state.copyWith(
+        isPlaying: false,
+        pendingExportAction: event.action,
+        exportProgress: const VideoRenderProgress(
+          phase: VideoRenderPhase.generatingOverlays,
+          step: VideoProgressStep.initial,
+          progress: 0.05,
+        ),
       ),
-    ));
+    );
 
     // Strictly ensure all verses and audio files for the exact selected range are loaded.
     // This preparation runs BEFORE the export subscription exists, so any
@@ -1257,7 +1396,8 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     var currentDurations = state.verseDurations;
 
     try {
-      final isVersesStale = currentVerses.length != expectedCount ||
+      final isVersesStale =
+          currentVerses.length != expectedCount ||
           (currentVerses.isNotEmpty &&
               (currentVerses.first.verseNumber != state.config.startAyah ||
                   currentVerses.last.verseNumber != state.config.endAyah));
@@ -1276,7 +1416,8 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
         return;
       }
 
-      final isAudiosStale = !state.isAudioMatchingConfig ||
+      final isAudiosStale =
+          !state.isAudioMatchingConfig ||
           currentAudios.length != expectedCount ||
           currentDurations.length != expectedCount;
 
@@ -1294,7 +1435,9 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
           return;
         }
 
-        currentDurations = await repository.measureVerseDurations(audioFilePaths: currentAudios);
+        currentDurations = await repository.measureVerseDurations(
+          audioFilePaths: currentAudios,
+        );
 
         if (myExportGen != _exportGeneration ||
             state.exportProgress.step == VideoProgressStep.cancelled ||
@@ -1304,12 +1447,14 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
 
         final currentConfigKey =
             '${state.config.surahNumber}:${state.config.startAyah}-${state.config.endAyah}:${state.config.reciterPath}';
-        emit(state.copyWith(
-          verses: currentVerses,
-          audioFilePaths: currentAudios,
-          verseDurations: currentDurations,
-          loadedAudioKey: currentConfigKey,
-        ));
+        emit(
+          state.copyWith(
+            verses: currentVerses,
+            audioFilePaths: currentAudios,
+            verseDurations: currentDurations,
+            loadedAudioKey: currentConfigKey,
+          ),
+        );
       }
     } catch (e) {
       if (myExportGen != _exportGeneration ||
@@ -1318,13 +1463,15 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
         return;
       }
       final rawMsg = e.toString().replaceFirst('Exception: ', '').trim();
-      emit(state.copyWith(
-        exportProgress: VideoRenderProgress(
-          phase: VideoRenderPhase.failed,
-          step: VideoProgressStep.failed,
-          errorMessage: rawMsg.isNotEmpty ? rawMsg : null,
+      emit(
+        state.copyWith(
+          exportProgress: VideoRenderProgress(
+            phase: VideoRenderPhase.failed,
+            step: VideoProgressStep.failed,
+            errorMessage: rawMsg.isNotEmpty ? rawMsg : null,
+          ),
         ),
-      ));
+      );
       return;
     }
 
@@ -1373,14 +1520,16 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
   ) {
     _exportGeneration++;
     repository.cancelExport();
-    emit(state.copyWith(
-      pendingExportAction: null,
-      errorMessage: null,
-      exportProgress: const VideoRenderProgress(
-        phase: VideoRenderPhase.idle,
-        step: VideoProgressStep.cancelled,
+    emit(
+      state.copyWith(
+        pendingExportAction: null,
+        errorMessage: null,
+        exportProgress: const VideoRenderProgress(
+          phase: VideoRenderPhase.idle,
+          step: VideoProgressStep.cancelled,
+        ),
       ),
-    ));
+    );
   }
 
   @override

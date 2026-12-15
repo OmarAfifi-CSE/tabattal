@@ -1,8 +1,10 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/utils/app_snack_bar.dart';
@@ -180,10 +182,7 @@ class _TabletLandscapeHorizonBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardCream,
         borderRadius: BorderRadius.circular(22.r),
-        border: Border.all(
-          color: AppColors.bronzeIcon,
-          width: 1.2.r,
-        ),
+        border: Border.all(color: AppColors.bronzeIcon, width: 1.2.r),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -228,8 +227,9 @@ class _TabletLandscapeHorizonBar extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                           overflow: TextOverflow.ellipsis,
-                          textDirection:
-                              isAr ? TextDirection.rtl : TextDirection.ltr,
+                          textDirection: isAr
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
                         ),
                       ),
                       SizedBox(width: 5.w),
@@ -433,10 +433,7 @@ class _TabletLandscapeWhisperingPill extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.cardCream,
           borderRadius: BorderRadius.circular(18.r),
-          border: Border.all(
-            color: AppColors.bronzeIcon,
-            width: 1.2.r,
-          ),
+          border: Border.all(color: AppColors.bronzeIcon, width: 1.2.r),
         ),
         child: BlocBuilder<AudioBloc, AudioState>(
           builder: (context, state) {
@@ -468,14 +465,11 @@ class _TabletLandscapeWhisperingPill extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                     overflow: TextOverflow.ellipsis,
-                    textDirection:
-                        isAr ? TextDirection.rtl : TextDirection.ltr,
+                    textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
                   ),
                 ),
                 SizedBox(width: 5.w),
-                ReciterCategoryBadge(
-                  category: audioBloc.currentCategory,
-                ),
+                ReciterCategoryBadge(category: audioBloc.currentCategory),
                 SizedBox(width: 5.w),
                 SurahAudioSourceBadge(
                   surahNumber: audioBloc.currentPlayingSurah ?? 1,
@@ -579,10 +573,7 @@ class _TabletExpandedPlayer extends StatelessWidget {
 class _TabletMiniPlayer extends StatelessWidget {
   final VoidCallback onToggleExpanded;
 
-  const _TabletMiniPlayer({
-    super.key,
-    required this.onToggleExpanded,
-  });
+  const _TabletMiniPlayer({super.key, required this.onToggleExpanded});
 
   @override
   Widget build(BuildContext context) {
@@ -620,13 +611,15 @@ class _TabletMiniPlayer extends StatelessWidget {
                       Flexible(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          alignment:
-                              isAr ? Alignment.centerRight : Alignment.centerLeft,
+                          alignment: isAr
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
                           child: Text(
                             reciterName,
                             maxLines: 1,
-                            textDirection:
-                                isAr ? TextDirection.rtl : TextDirection.ltr,
+                            textDirection: isAr
+                                ? TextDirection.rtl
+                                : TextDirection.ltr,
                             style: AppTextStyles.menuItemText.copyWith(
                               color: AppColors.inkBrown,
                               fontSize: 13.5.sp,
@@ -636,9 +629,7 @@ class _TabletMiniPlayer extends StatelessWidget {
                         ),
                       ),
                       SizedBox(width: 5.w),
-                      ReciterCategoryBadge(
-                        category: audioBloc.currentCategory,
-                      ),
+                      ReciterCategoryBadge(category: audioBloc.currentCategory),
                       SizedBox(width: 5.w),
                       SurahAudioSourceBadge(
                         surahNumber: audioBloc.currentPlayingSurah ?? 1,
@@ -712,8 +703,9 @@ class _TabletReciterButton extends StatelessWidget {
                   );
                   return FittedBox(
                     fit: BoxFit.scaleDown,
-                    alignment:
-                        isAr ? Alignment.centerRight : Alignment.centerLeft,
+                    alignment: isAr
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
                     child: Text(
                       reciterName,
                       maxLines: 1,
@@ -723,8 +715,9 @@ class _TabletReciterButton extends StatelessWidget {
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w600,
                       ),
-                      textDirection:
-                          isAr ? TextDirection.rtl : TextDirection.ltr,
+                      textDirection: isAr
+                          ? TextDirection.rtl
+                          : TextDirection.ltr,
                     ),
                   );
                 },
@@ -792,7 +785,9 @@ class _TabletSleepTimerAndClose extends StatelessWidget {
                 ),
                 if (timerEndTime != null)
                   Text(
-                    _formatRemainingTime(timerEndTime!.difference(DateTime.now())),
+                    _formatRemainingTime(
+                      timerEndTime!.difference(DateTime.now()),
+                    ),
                     style: TextStyle(
                       fontSize: 8.5.sp,
                       color: AppColors.bronzeDark,

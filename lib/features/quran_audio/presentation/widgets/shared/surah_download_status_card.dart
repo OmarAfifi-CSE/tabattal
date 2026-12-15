@@ -1,11 +1,11 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../bloc/audio_bloc.dart';
-import '../../bloc/audio_event.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/network/audio_download_manager.dart';
 import '../../../../../core/theme/app_colors.dart';
@@ -13,6 +13,9 @@ import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/utils/app_snack_bar.dart';
 import '../../../../../core/utils/reciter_localization.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../bloc/audio_bloc.dart';
+import '../../bloc/audio_event.dart';
+
 export 'reciter_category_badge.dart';
 
 /// A luxury, unified card displaying the download status of a surah
@@ -34,7 +37,8 @@ class SurahDownloadStatusCard extends StatefulWidget {
   });
 
   @override
-  State<SurahDownloadStatusCard> createState() => _SurahDownloadStatusCardState();
+  State<SurahDownloadStatusCard> createState() =>
+      _SurahDownloadStatusCardState();
 }
 
 class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
@@ -153,8 +157,10 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
     final audioBloc = context.read<AudioBloc>();
     final rootMessenger = ScaffoldMessenger.maybeOf(context);
     final langCode = Localizations.localeOf(context).languageCode;
-    final surahName =
-        QuranMetadata.getSurahNameForLocale(langCode, widget.surahNumber);
+    final surahName = QuranMetadata.getSurahNameForLocale(
+      langCode,
+      widget.surahNumber,
+    );
     final l10n = AppLocalizations.of(context)!;
     final successMsg = l10n.audioDownloadSuccess(surahName);
 
@@ -312,9 +318,14 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
     if (kIsWeb) return const SizedBox.shrink();
 
     final langCode = Localizations.localeOf(context).languageCode;
-    final surahName =
-        QuranMetadata.getSurahNameForLocale(langCode, widget.surahNumber);
-    final reciterName = ReciterLocalization.localize(context, widget.reciterKey);
+    final surahName = QuranMetadata.getSurahNameForLocale(
+      langCode,
+      widget.surahNumber,
+    );
+    final reciterName = ReciterLocalization.localize(
+      context,
+      widget.reciterKey,
+    );
     final l10n = AppLocalizations.of(context)!;
 
     return Container(
@@ -341,21 +352,27 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.accentGold),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.accentGold,
+                      ),
                     ),
                   ),
                 ),
               )
             : _isDownloading
-                ? _buildDownloadingView(surahName, l10n)
-                : _isDownloaded
-                    ? _buildDownloadedView(surahName, reciterName, l10n)
-                    : _buildStreamingView(surahName, reciterName, l10n),
+            ? _buildDownloadingView(surahName, l10n)
+            : _isDownloaded
+            ? _buildDownloadedView(surahName, reciterName, l10n)
+            : _buildStreamingView(surahName, reciterName, l10n),
       ),
     );
   }
 
-  Widget _buildDownloadedView(String surahName, String reciterName, AppLocalizations l10n) {
+  Widget _buildDownloadedView(
+    String surahName,
+    String reciterName,
+    AppLocalizations l10n,
+  ) {
     return Row(
       key: const ValueKey('downloaded'),
       children: [
@@ -415,7 +432,11 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
     );
   }
 
-  Widget _buildStreamingView(String surahName, String reciterName, AppLocalizations l10n) {
+  Widget _buildStreamingView(
+    String surahName,
+    String reciterName,
+    AppLocalizations l10n,
+  ) {
     return Column(
       key: const ValueKey('streaming'),
       mainAxisSize: MainAxisSize.min,
@@ -529,7 +550,9 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
                   child: CircularProgressIndicator(
                     value: _downloadProgress,
                     strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.accentGold),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppColors.accentGold,
+                    ),
                   ),
                 ),
                 SizedBox(width: 8.w),
@@ -599,11 +622,18 @@ class SurahAudioSourceBadge extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return FutureBuilder<bool>(
-      future: manager.isSurahDownloaded(category, reciterKey, surahNumber, numAyahs),
+      future: manager.isSurahDownloaded(
+        category,
+        reciterKey,
+        surahNumber,
+        numAyahs,
+      ),
       builder: (context, snapshot) {
         final isDownloaded = snapshot.data == true;
         return Tooltip(
-          message: isDownloaded ? l10n.audioSourceOfflineTooltip : l10n.audioSourceLiveTooltip,
+          message: isDownloaded
+              ? l10n.audioSourceOfflineTooltip
+              : l10n.audioSourceLiveTooltip,
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
             decoration: BoxDecoration(
@@ -622,9 +652,13 @@ class SurahAudioSourceBadge extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  isDownloaded ? Icons.download_done_rounded : Icons.cloud_outlined,
+                  isDownloaded
+                      ? Icons.download_done_rounded
+                      : Icons.cloud_outlined,
                   size: 13.sp,
-                  color: isDownloaded ? AppColors.accentGold : AppColors.bronzeIcon,
+                  color: isDownloaded
+                      ? AppColors.accentGold
+                      : AppColors.bronzeIcon,
                 ),
                 SizedBox(width: 3.w),
                 Text(
@@ -632,7 +666,9 @@ class SurahAudioSourceBadge extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 9.5.sp,
                     fontWeight: FontWeight.w600,
-                    color: isDownloaded ? AppColors.accentGold : AppColors.bronzeIcon,
+                    color: isDownloaded
+                        ? AppColors.accentGold
+                        : AppColors.bronzeIcon,
                   ),
                 ),
               ],

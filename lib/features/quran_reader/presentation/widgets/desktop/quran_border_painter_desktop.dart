@@ -1,6 +1,7 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _BorderPathDataDesktop {
   final Path framePath;
@@ -52,8 +53,9 @@ class QuranBorderPainterDesktop extends CustomPainter {
 
     final String cacheKey =
         '${W.toStringAsFixed(1)}_${H.toStringAsFixed(1)}_${isLeftPage}_${isLandscape}_${hizbCutCenters.map((c) => c.toStringAsFixed(1)).join(',')}';
-    _BorderPathDataDesktop? data =
-        kDebugMode ? null : _borderCacheDesktop[cacheKey];
+    _BorderPathDataDesktop? data = kDebugMode
+        ? null
+        : _borderCacheDesktop[cacheKey];
 
     if (data == null) {
       // 2. Constants for positioning
@@ -129,10 +131,22 @@ class QuranBorderPainterDesktop extends CustomPainter {
           final Offset dir = tangent.vector;
           final Offset normal = Offset(-dir.dy, dir.dx);
 
-          allDiamondsPath.moveTo(pos.dx + dir.dx * diamondRadius, pos.dy + dir.dy * diamondRadius);
-          allDiamondsPath.lineTo(pos.dx + normal.dx * diamondRadius, pos.dy + normal.dy * diamondRadius);
-          allDiamondsPath.lineTo(pos.dx - dir.dx * diamondRadius, pos.dy - dir.dy * diamondRadius);
-          allDiamondsPath.lineTo(pos.dx - normal.dx * diamondRadius, pos.dy - normal.dy * diamondRadius);
+          allDiamondsPath.moveTo(
+            pos.dx + dir.dx * diamondRadius,
+            pos.dy + dir.dy * diamondRadius,
+          );
+          allDiamondsPath.lineTo(
+            pos.dx + normal.dx * diamondRadius,
+            pos.dy + normal.dy * diamondRadius,
+          );
+          allDiamondsPath.lineTo(
+            pos.dx - dir.dx * diamondRadius,
+            pos.dy - dir.dy * diamondRadius,
+          );
+          allDiamondsPath.lineTo(
+            pos.dx - normal.dx * diamondRadius,
+            pos.dy - normal.dy * diamondRadius,
+          );
           allDiamondsPath.close();
         }
       }

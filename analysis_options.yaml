@@ -1,17 +1,22 @@
-analyzer:
- exclude:
-   - build/**
-   - android/**
-   - ios/**
-   - web/**
-   - windows/**
-   - macos/**
-   - linux/**
 include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+
 linter:
- rules:
-   prefer_const_constructors: true
-   prefer_const_declarations: true
-   prefer_const_literals_to_create_immutables: true
-   always_use_package_imports: false
-   prefer_relative_imports: true
+  rules:
+    always_use_package_imports: false
+    combinators_ordering: true
+    directives_ordering: true
+    eol_at_end_of_file: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    prefer_const_literals_to_create_immutables: true
+    prefer_relative_imports: true

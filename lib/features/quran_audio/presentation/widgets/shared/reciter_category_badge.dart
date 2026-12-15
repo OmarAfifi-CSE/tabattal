@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/reciter_localization.dart';
 
@@ -7,10 +8,7 @@ import '../../../../../core/utils/reciter_localization.dart';
 class ReciterCategoryBadge extends StatelessWidget {
   final String category;
 
-  const ReciterCategoryBadge({
-    super.key,
-    required this.category,
-  });
+  const ReciterCategoryBadge({super.key, required this.category});
 
   @override
   Widget build(BuildContext context) {

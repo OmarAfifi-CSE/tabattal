@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+
 import '../../../quran_reader/data/models/verse_model.dart';
 import '../../domain/entities/video_enums.dart';
 import '../../domain/entities/video_project_config.dart';
@@ -44,7 +45,9 @@ class VideoStudioState extends Equatable {
   });
 
   VerseModel? get currentVerse {
-    if (verses.isEmpty || currentVerseIndex < 0 || currentVerseIndex >= verses.length) {
+    if (verses.isEmpty ||
+        currentVerseIndex < 0 ||
+        currentVerseIndex >= verses.length) {
       return verses.isNotEmpty ? verses.first : null;
     }
     return verses[currentVerseIndex];
@@ -73,27 +76,41 @@ class VideoStudioState extends Equatable {
     return '$minutes:${remainingSeconds.toString().padLeft(2, '0')}';
   }
 
-  Duration calculateCumulativePosition(int currentVerseIndex, Duration currentVersePosition) {
+  Duration calculateCumulativePosition(
+    int currentVerseIndex,
+    Duration currentVersePosition,
+  ) {
     if (verseDurations.isEmpty) return currentVersePosition;
     int accumulatedMs = 0;
     for (int i = 0; i < currentVerseIndex && i < verseDurations.length; i++) {
       accumulatedMs += verseDurations[i].inMilliseconds;
     }
     final totalMs = totalVideoDuration.inMilliseconds;
-    final currentDur = currentVerseIndex < verseDurations.length ? verseDurations[currentVerseIndex].inMilliseconds : 0;
-    final safeVersePosMs = currentDur > 0 ? currentVersePosition.inMilliseconds.clamp(0, currentDur) : currentVersePosition.inMilliseconds;
-    final resMs = (accumulatedMs + safeVersePosMs).clamp(0, totalMs > 0 ? totalMs : accumulatedMs + safeVersePosMs);
+    final currentDur = currentVerseIndex < verseDurations.length
+        ? verseDurations[currentVerseIndex].inMilliseconds
+        : 0;
+    final safeVersePosMs = currentDur > 0
+        ? currentVersePosition.inMilliseconds.clamp(0, currentDur)
+        : currentVersePosition.inMilliseconds;
+    final resMs = (accumulatedMs + safeVersePosMs).clamp(
+      0,
+      totalMs > 0 ? totalMs : accumulatedMs + safeVersePosMs,
+    );
     return Duration(milliseconds: resMs);
   }
 
-  (int verseIndex, Duration verseOffset) findVerseAt(Duration timelinePosition) {
+  (int verseIndex, Duration verseOffset) findVerseAt(
+    Duration timelinePosition,
+  ) {
     if (verseDurations.isEmpty) return (0, Duration.zero);
     int accumulatedMs = 0;
     for (int i = 0; i < verseDurations.length; i++) {
       final durMs = verseDurations[i].inMilliseconds;
       final nextMs = accumulatedMs + durMs;
-      if (timelinePosition.inMilliseconds < nextMs || i == verseDurations.length - 1) {
-        final offsetMs = (timelinePosition.inMilliseconds - accumulatedMs).clamp(0, durMs > 0 ? durMs : 0);
+      if (timelinePosition.inMilliseconds < nextMs ||
+          i == verseDurations.length - 1) {
+        final offsetMs = (timelinePosition.inMilliseconds - accumulatedMs)
+            .clamp(0, durMs > 0 ? durMs : 0);
         return (i, Duration(milliseconds: offsetMs));
       }
       accumulatedMs = nextMs;
@@ -154,32 +171,35 @@ class VideoStudioState extends Equatable {
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       playbackResetTrigger: playbackResetTrigger ?? this.playbackResetTrigger,
       seekTrigger: seekTrigger ?? this.seekTrigger,
-      lastSeekPosition: clearSeekPosition ? null : (lastSeekPosition ?? this.lastSeekPosition),
+      lastSeekPosition: clearSeekPosition
+          ? null
+          : (lastSeekPosition ?? this.lastSeekPosition),
       mergedPreviewAudioPath: clearMergedPreviewAudio
           ? null
           : (mergedPreviewAudioPath ?? this.mergedPreviewAudioPath),
-      loadedAudioKey: clearLoadedAudioKey ? null : (loadedAudioKey ?? this.loadedAudioKey),
+      loadedAudioKey: clearLoadedAudioKey
+          ? null
+          : (loadedAudioKey ?? this.loadedAudioKey),
     );
   }
 
   @override
   List<Object?> get props => [
-        config,
-        verses,
-        isPlaying,
-        currentVerseIndex,
-        audioFilePaths,
-        verseDurations,
-        wordTimingsMap,
-        isPreparingAudio,
-        exportProgress,
-        pendingExportAction,
-        errorMessage,
-        playbackResetTrigger,
-        seekTrigger,
-        lastSeekPosition,
-        mergedPreviewAudioPath,
-        loadedAudioKey,
-      ];
+    config,
+    verses,
+    isPlaying,
+    currentVerseIndex,
+    audioFilePaths,
+    verseDurations,
+    wordTimingsMap,
+    isPreparingAudio,
+    exportProgress,
+    pendingExportAction,
+    errorMessage,
+    playbackResetTrigger,
+    seekTrigger,
+    lastSeekPosition,
+    mergedPreviewAudioPath,
+    loadedAudioKey,
+  ];
 }
-

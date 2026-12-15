@@ -1,18 +1,18 @@
-import '../../../../core/error/either.dart';
-import '../../../../core/error/failures.dart';
-import '../../../../core/error/exceptions.dart';
 import '../../../../core/constants/quran_constants.dart';
 import '../../../../core/constants/quran_topics.dart';
+import '../../../../core/error/either.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/error/failures.dart';
 import '../../../../core/network/tafsir_download_service.dart';
-import '../entities/download_state.dart';
+import '../../../quran_search/data/models/search_verse_model.dart';
 import '../../data/datasources/quran_local_data_source.dart';
 import '../../data/datasources/quran_remote_data_source.dart';
-import '../../data/models/verse_model.dart';
 import '../../data/models/tafsir_model.dart';
 import '../../data/models/translation_model.dart';
-import '../../../quran_search/data/models/search_verse_model.dart';
+import '../../data/models/verse_model.dart';
 import '../../presentation/bloc/quran_page_cache.dart';
 import '../../presentation/bloc/quran_state.dart';
+import '../entities/download_state.dart';
 
 abstract class QuranRepository {
   Future<Either<Failure, List<LineData>>> getLinesByPage(int pageNumber);

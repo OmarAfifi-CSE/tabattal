@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../domain/entities/video_enums.dart';
@@ -16,7 +17,8 @@ class VideoOptionsSelectorDesktop extends StatelessWidget {
     bool? showTafsir,
     bool? showEnglishTranslation,
     bool? showAudioWaveform,
-  }) onToggleOption;
+  })
+  onToggleOption;
 
   const VideoOptionsSelectorDesktop({
     super.key,
@@ -283,11 +285,7 @@ class VideoOptionsSelectorDesktop extends StatelessWidget {
             Expanded(
               child: Row(
                 children: [
-                  Icon(
-                    icon,
-                    size: 20.0.sp,
-                    color: AppColors.accentGold,
-                  ),
+                  Icon(icon, size: 20.0.sp, color: AppColors.accentGold),
                   SizedBox(width: 10.0.w),
                   Expanded(
                     child: Text(

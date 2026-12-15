@@ -1,28 +1,26 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../../../l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../../../../core/constants/quran_constants.dart';
+import '../../../../../../core/constants/quran_metadata.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../../../../core/theme/app_text_styles.dart';
 import '../../../../../../core/utils/arabic_text_utils.dart';
-import '../../../../domain/repositories/quran_repository.dart';
-import '../../../../data/datasources/quran_local_data_source.dart';
+import '../../../../../../l10n/app_localizations.dart';
 import '../../../../../quran_audio/presentation/bloc/audio_bloc.dart';
 import '../../../../../quran_audio/presentation/bloc/audio_event.dart';
 import '../../../../../quran_audio/presentation/bloc/audio_state.dart';
-import '../../../../../../core/constants/quran_constants.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../../../../../core/constants/quran_metadata.dart';
 import '../../../../../quran_audio/presentation/widgets/desktop/audio_settings_sheet_desktop.dart';
-import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import '../../../../data/datasources/quran_local_data_source.dart';
+import '../../../../domain/repositories/quran_repository.dart';
 
 class QuranTranslationViewDesktop extends StatefulWidget {
   final int pageNumber;
-  const QuranTranslationViewDesktop({
-    super.key,
-    required this.pageNumber,
-  });
+  const QuranTranslationViewDesktop({super.key, required this.pageNumber});
 
   @override
   State<QuranTranslationViewDesktop> createState() =>
@@ -87,8 +85,9 @@ class _QuranTranslationViewDesktopState
 
   Future<void> _loadInitialTranslation(String lang) async {
     final prefs = await SharedPreferences.getInstance();
-    final saved =
-        prefs.getInt('${QuranConstants.preferredTranslationIdKey}_$lang');
+    final saved = prefs.getInt(
+      '${QuranConstants.preferredTranslationIdKey}_$lang',
+    );
     _translationResourceId =
         saved ?? QuranConstants.defaultTranslationIdForLocale(lang);
     if (mounted) {
@@ -278,8 +277,7 @@ class _QuranTranslationViewDesktopState
     final currentId =
         _translationResourceId ?? QuranConstants.defaultTranslationId;
     final isEn = currentId == QuranConstants.defaultTranslationId;
-    final isId =
-        currentId == QuranConstants.indonesianKemenagTranslationId;
+    final isId = currentId == QuranConstants.indonesianKemenagTranslationId;
 
     return Padding(
       padding: EdgeInsetsDirectional.only(end: 18.w),
@@ -405,9 +403,7 @@ class _QuranTranslationViewDesktopState
                 fontSize: 24.sp,
               ),
             ),
-            actions: [
-              _buildLanguageSwitcher(),
-            ],
+            actions: [_buildLanguageSwitcher()],
             leading: IconButton(
               icon: Icon(
                 Icons.arrow_back_rounded,
@@ -453,7 +449,9 @@ class _QuranTranslationViewDesktopState
                   ),
                 )
               : ScrollablePositionedList.separated(
-                  key: ValueKey('translation_list_${_translationResourceId}_$_currentSurahId'),
+                  key: ValueKey(
+                    'translation_list_${_translationResourceId}_$_currentSurahId',
+                  ),
                   itemScrollController: _itemScrollController,
                   itemPositionsListener: _itemPositionsListener,
                   initialScrollIndex: _initialScrollIndex,
@@ -465,196 +463,194 @@ class _QuranTranslationViewDesktopState
                   itemCount: _list.length + 1,
                   separatorBuilder: (context, index) => SizedBox(height: 20.h),
                   itemBuilder: (context, index) {
-                        if (index == _list.length) {
-                          return _isLoadingMore
-                              ? Padding(
-                                  padding: EdgeInsets.all(16.r),
-                                  child: Center(
-                                    child: CupertinoActivityIndicator(
-                                      color: AppColors.accentGold,
-                                      radius: 14.r,
-                                    ),
-                                  ),
-                                )
-                              : const SizedBox.shrink();
-                        }
-
-                        final item = _list[index];
-
-                        return Builder(
-                          builder: (context) {
-                            final audioStatus = context.select<AudioBloc, int>((
-                              bloc,
-                            ) {
-                              final state = bloc.state;
-                              if (state is AudioPlaying &&
-                                  state.currentVerseId == item.verseId) {
-                                return 1;
-                              }
-                              if (state is AudioPaused &&
-                                  state.currentVerseId == item.verseId) {
-                                return 2;
-                              }
-                              return 0;
-                            });
-                            final isPlaying = audioStatus != 0;
-
-                            return GestureDetector(
-                              onTap: () => Navigator.pop(context, {
-                                'page': item.page,
-                                'verseKey': item.verseKey,
-                              }),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
-                                padding: EdgeInsets.all(18.r),
-                                decoration: BoxDecoration(
-                                  color: isPlaying
-                                      ? AppColors.accentGold.withValues(alpha: 0.08)
-                                      : AppColors.cardCream,
-                                  borderRadius: BorderRadius.circular(18.r),
-                                  border: Border.all(
-                                    color: isPlaying
-                                        ? AppColors.accentGold
-                                        : AppColors.borderLight,
-                                    width: isPlaying ? 2.w : 1.w,
-                                  ),
+                    if (index == _list.length) {
+                      return _isLoadingMore
+                          ? Padding(
+                              padding: EdgeInsets.all(16.r),
+                              child: Center(
+                                child: CupertinoActivityIndicator(
+                                  color: AppColors.accentGold,
+                                  radius: 14.r,
                                 ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                              ),
+                            )
+                          : const SizedBox.shrink();
+                    }
+
+                    final item = _list[index];
+
+                    return Builder(
+                      builder: (context) {
+                        final audioStatus = context.select<AudioBloc, int>((
+                          bloc,
+                        ) {
+                          final state = bloc.state;
+                          if (state is AudioPlaying &&
+                              state.currentVerseId == item.verseId) {
+                            return 1;
+                          }
+                          if (state is AudioPaused &&
+                              state.currentVerseId == item.verseId) {
+                            return 2;
+                          }
+                          return 0;
+                        });
+                        final isPlaying = audioStatus != 0;
+
+                        return GestureDetector(
+                          onTap: () => Navigator.pop(context, {
+                            'page': item.page,
+                            'verseKey': item.verseKey,
+                          }),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            padding: EdgeInsets.all(18.r),
+                            decoration: BoxDecoration(
+                              color: isPlaying
+                                  ? AppColors.accentGold.withValues(alpha: 0.08)
+                                  : AppColors.cardCream,
+                              borderRadius: BorderRadius.circular(18.r),
+                              border: Border.all(
+                                color: isPlaying
+                                    ? AppColors.accentGold
+                                    : AppColors.borderLight,
+                                width: isPlaying ? 2.w : 1.w,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
                                   children: [
-                                    Row(
-                                      children: [
-                                        Container(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: 12.w,
-                                            vertical: 6.h,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.accentGold.withValues(
-                                              alpha: 0.12,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10.r,
-                                            ),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                Localizations.localeOf(
-                                                          context,
-                                                        ).languageCode ==
-                                                        'en'
-                                                    ? QuranMetadata.getSurahNameEnglish(
-                                                        item.surah,
-                                                      )
-                                                    : QuranMetadata.getSurahNameWithTashkeel(
-                                                        item.surah,
-                                                      ),
-                                                style: TextStyle(
-                                                  fontWeight: FontWeight.w600,
-                                                  color: AppColors.accentGold,
-                                                  fontSize: 20.sp,
-                                                ),
-                                              ),
-                                              SizedBox(width: 8.w),
-                                              Text(
-                                                Localizations.localeOf(
-                                                          context,
-                                                        ).languageCode ==
-                                                        'en'
-                                                    ? '(${item.ayah})'
-                                                    : '﴿${item.ayah.toArabicDigits}﴾',
-                                                style: TextStyle(
-                                                  fontWeight: FontWeight.w600,
-                                                  color: AppColors.accentGold,
-                                                  fontSize: 18.sp,
-                                                  fontFamily: 'Amiri',
-                                                ),
-                                              ),
-                                            ],
-                                          ),
+                                    Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 12.w,
+                                        vertical: 6.h,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.accentGold.withValues(
+                                          alpha: 0.12,
                                         ),
-                                        const Spacer(),
-                                        GestureDetector(
-                                          onTap: () {
-                                            if (audioStatus == 1) {
-                                              context.read<AudioBloc>().add(
-                                                const PauseAudio(),
-                                              );
-                                            } else if (audioStatus == 2) {
-                                              context.read<AudioBloc>().add(
-                                                const ResumeAudio(),
-                                              );
-                                            } else {
-                                              showAudioSettingsSheetDesktop(
-                                                context,
-                                                verseId: item.verseId,
-                                              );
-                                            }
-                                          },
-                                          child: Icon(
-                                            audioStatus == 1
-                                                ? Icons.pause_circle_filled_rounded
-                                                : Icons.play_circle_fill_rounded,
-                                            color: AppColors.accentGold,
-                                            size: 36.sp,
-                                          ),
+                                        borderRadius: BorderRadius.circular(
+                                          10.r,
                                         ),
-                                      ],
-                                    ),
-                                    SizedBox(height: 16.h),
-                                    Text.rich(
-                                      TextSpan(
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          TextSpan(
-                                            text:
-                                                '${ArabicTextUtils.removeExtendedUthmaniChars(item.textUthmani)} ',
-                                            style: AppTextStyles.quranText.copyWith(
-                                              fontSize: 28.sp,
-                                              height: 1.95.h,
-                                              color: AppColors.textPrimary,
+                                          Text(
+                                            Localizations.localeOf(context)
+                                                        .languageCode ==
+                                                    'en'
+                                                ? QuranMetadata.getSurahNameEnglish(
+                                                    item.surah,
+                                                  )
+                                                : QuranMetadata.getSurahNameWithTashkeel(
+                                                    item.surah,
+                                                  ),
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.accentGold,
+                                              fontSize: 20.sp,
                                             ),
                                           ),
-                                          TextSpan(
-                                            text: '﴿${item.ayah.toArabicDigits}﴾',
-                                            style: AppTextStyles.quranText.copyWith(
+                                          SizedBox(width: 8.w),
+                                          Text(
+                                            Localizations.localeOf(context)
+                                                        .languageCode ==
+                                                    'en'
+                                                ? '(${item.ayah})'
+                                                : '﴿${item.ayah.toArabicDigits}﴾',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.accentGold,
+                                              fontSize: 18.sp,
                                               fontFamily: 'Amiri',
-                                              fontSize: 26.sp,
-                                              height: 1.95.h,
-                                              color: AppColors.textPrimary,
                                             ),
                                           ),
                                         ],
                                       ),
-                                      textAlign: TextAlign.right,
-                                      textDirection: TextDirection.rtl,
                                     ),
-                                    SizedBox(height: 14.h),
-                                    Divider(color: AppColors.divider),
-                                    SizedBox(height: 12.h),
-                                    Text(
-                                      item.translationText,
-                                      textAlign: TextAlign.left,
-                                      textDirection: TextDirection.ltr,
-                                      style: TextStyle(
-                                        fontSize: 21.sp,
-                                        height: 1.8.h,
-                                        color: AppColors.textPrimary.withValues(
-                                          alpha: 0.88,
-                                        ),
+                                    const Spacer(),
+                                    GestureDetector(
+                                      onTap: () {
+                                        if (audioStatus == 1) {
+                                          context.read<AudioBloc>().add(
+                                            const PauseAudio(),
+                                          );
+                                        } else if (audioStatus == 2) {
+                                          context.read<AudioBloc>().add(
+                                            const ResumeAudio(),
+                                          );
+                                        } else {
+                                          showAudioSettingsSheetDesktop(
+                                            context,
+                                            verseId: item.verseId,
+                                          );
+                                        }
+                                      },
+                                      child: Icon(
+                                        audioStatus == 1
+                                            ? Icons.pause_circle_filled_rounded
+                                            : Icons.play_circle_fill_rounded,
+                                        color: AppColors.accentGold,
+                                        size: 36.sp,
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                            );
-                          },
+                                SizedBox(height: 16.h),
+                                Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text:
+                                            '${ArabicTextUtils.removeExtendedUthmaniChars(item.textUthmani)} ',
+                                        style: AppTextStyles.quranText.copyWith(
+                                          fontSize: 28.sp,
+                                          height: 1.95.h,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      TextSpan(
+                                        text: '﴿${item.ayah.toArabicDigits}﴾',
+                                        style: AppTextStyles.quranText.copyWith(
+                                          fontFamily: 'Amiri',
+                                          fontSize: 26.sp,
+                                          height: 1.95.h,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  textAlign: TextAlign.right,
+                                  textDirection: TextDirection.rtl,
+                                ),
+                                SizedBox(height: 14.h),
+                                Divider(color: AppColors.divider),
+                                SizedBox(height: 12.h),
+                                Text(
+                                  item.translationText,
+                                  textAlign: TextAlign.left,
+                                  textDirection: TextDirection.ltr,
+                                  style: TextStyle(
+                                    fontSize: 21.sp,
+                                    height: 1.8.h,
+                                    color: AppColors.textPrimary.withValues(
+                                      alpha: 0.88,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         );
                       },
-                    ),
-          ),
+                    );
+                  },
+                ),
         ),
-      );
+      ),
+    );
   }
 }

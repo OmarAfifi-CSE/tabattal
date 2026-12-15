@@ -1,21 +1,23 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../core/bloc/volume/app_volume_cubit.dart';
+import '../../../../../core/bloc/volume/app_volume_state.dart';
 import '../../../../../core/constants/reciter_catalog.dart';
-import '../../../../../core/utils/verse_ref.dart';
 import '../../../../../core/network/audio_download_manager.dart';
 import '../../../../../core/services/audio_preferences_service.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/reciter_localization.dart';
+import '../../../../../core/utils/verse_ref.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/audio_bloc.dart';
 import '../../bloc/audio_event.dart';
 import '../shared/audio_selector_button.dart';
-import '../shared/reciter_picker_modal.dart';
 import '../shared/listening_only_notice_banner.dart';
-import '../../../../../core/bloc/volume/app_volume_cubit.dart';
-import '../../../../../core/bloc/volume/app_volume_state.dart';
+import '../shared/reciter_picker_modal.dart';
 
 // ─── Public API ─────────────────────────────────────────────────────────────
 
@@ -43,8 +45,10 @@ void showAudioSettingsSheetWeb(BuildContext context, {int? verseId}) {
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: 480.w,
-            maxHeight:
-                math.min(760.h, MediaQuery.sizeOf(context).height * 0.92),
+            maxHeight: math.min(
+              760.h,
+              MediaQuery.sizeOf(context).height * 0.92,
+            ),
           ),
           child: Directionality(
             textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
@@ -149,8 +153,8 @@ class _AudioSettingsSheetContentState
   void _onCategoryChanged(String newCat) {
     setState(() {
       _selectedCategory = newCat;
-      final reciters =
-          AudioDownloadManager.reciterCategories[newCat]!.keys.toList();
+      final reciters = AudioDownloadManager.reciterCategories[newCat]!.keys
+          .toList();
       _selectedReciter = reciters.first;
     });
     widget.audioPrefs.saveCategory(newCat);
@@ -262,7 +266,9 @@ class _AudioSettingsSheetContentState
                         child: Container(
                           padding: EdgeInsets.all(4.r),
                           decoration: BoxDecoration(
-                            color: AppColors.textPrimary.withValues(alpha: 0.06),
+                            color: AppColors.textPrimary.withValues(
+                              alpha: 0.06,
+                            ),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
@@ -329,7 +335,9 @@ class _AudioSettingsSheetContentState
                 Builder(
                   builder: (context) {
                     final reciterPath = ReciterCatalog.getReciterPath(
-                        _selectedCategory, _selectedReciter);
+                      _selectedCategory,
+                      _selectedReciter,
+                    );
                     if (!ReciterCatalog.hasTimingForSurah(
                       reciterPath,
                       targetSurah,
@@ -406,8 +414,9 @@ class _AudioSettingsSheetContentState
                       ),
                       Switch(
                         value: _playOnce,
-                        activeTrackColor:
-                            AppColors.accentGold.withValues(alpha: 0.5),
+                        activeTrackColor: AppColors.accentGold.withValues(
+                          alpha: 0.5,
+                        ),
                         activeThumbColor: AppColors.accentGold,
                         onChanged: _onPlayOnceChanged,
                       ),
@@ -419,7 +428,8 @@ class _AudioSettingsSheetContentState
                 // ── App Volume Slider ──
                 BlocBuilder<AppVolumeCubit, AppVolumeState>(
                   builder: (context, volumeState) {
-                    final isMuted = volumeState.isMuted || volumeState.volume == 0.0;
+                    final isMuted =
+                        volumeState.isMuted || volumeState.volume == 0.0;
                     final percent = (volumeState.volume * 100).round();
                     return Container(
                       padding: EdgeInsets.symmetric(
@@ -443,20 +453,26 @@ class _AudioSettingsSheetContentState
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   GestureDetector(
-                                    onTap: () => context.read<AppVolumeCubit>().toggleMute(),
+                                    onTap: () => context
+                                        .read<AppVolumeCubit>()
+                                        .toggleMute(),
                                     child: Icon(
                                       isMuted
                                           ? Icons.volume_off_rounded
                                           : volumeState.volume < 0.5
-                                              ? Icons.volume_down_rounded
-                                              : Icons.volume_up_rounded,
+                                          ? Icons.volume_down_rounded
+                                          : Icons.volume_up_rounded,
                                       color: isMuted
-                                          ? AppColors.inkBrown.withValues(alpha: 0.5)
+                                          ? AppColors.inkBrown.withValues(
+                                              alpha: 0.5,
+                                            )
                                           : AppColors.accentGold,
                                       size: (isLandscape ? 22.0 : 26.0).sp,
                                     ),
                                   ),
-                                  SizedBox(width: (isLandscape ? 10.0 : 12.0).w),
+                                  SizedBox(
+                                    width: (isLandscape ? 10.0 : 12.0).w,
+                                  ),
                                   Text(
                                     AppLocalizations.of(context)!.appVolume,
                                     style: TextStyle(
@@ -468,12 +484,16 @@ class _AudioSettingsSheetContentState
                                 ],
                               ),
                               Text(
-                                isMuted ? AppLocalizations.of(context)!.mute : '$percent%',
+                                isMuted
+                                    ? AppLocalizations.of(context)!.mute
+                                    : '$percent%',
                                 style: TextStyle(
                                   fontSize: (isLandscape ? 13.0 : 16.0).sp,
                                   fontWeight: FontWeight.bold,
                                   color: isMuted
-                                      ? AppColors.inkBrown.withValues(alpha: 0.6)
+                                      ? AppColors.inkBrown.withValues(
+                                          alpha: 0.6,
+                                        )
                                       : AppColors.accentGold,
                                 ),
                               ),
@@ -485,8 +505,8 @@ class _AudioSettingsSheetContentState
                               activeTrackColor: isMuted
                                   ? AppColors.inkBrown.withValues(alpha: 0.3)
                                   : AppColors.accentGold,
-                              inactiveTrackColor:
-                                  AppColors.accentGold.withValues(alpha: 0.15),
+                              inactiveTrackColor: AppColors.accentGold
+                                  .withValues(alpha: 0.15),
                               thumbColor: isMuted
                                   ? AppColors.inkBrown.withValues(alpha: 0.6)
                                   : AppColors.accentGold,

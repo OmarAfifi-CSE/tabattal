@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -54,27 +55,101 @@ void main() {
 
   group('SurahAudioTimingService Tests', () {
     test('resolveRecitationId resolves known continuous reciters and returns null for non-timestamped/unknown reciters', () {
-      expect(SurahAudioTimingService.resolveRecitationId('Husary_Muallim_128kbps'), 12);
-      expect(SurahAudioTimingService.resolveRecitationId('Minshawy_Teacher_128kbps'), 168);
-      expect(SurahAudioTimingService.resolveRecitationId('mahmoud_ali_al_banna_32kbps'), 129);
-      expect(SurahAudioTimingService.resolveRecitationId('English/Sahih_Intnl_Ibrahim_Walk_192kbps'), 58);
+      expect(
+        SurahAudioTimingService.resolveRecitationId('Husary_Muallim_128kbps'),
+        12,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId('Minshawy_Teacher_128kbps'),
+        168,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId(
+          'mahmoud_ali_al_banna_32kbps',
+        ),
+        129,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId(
+          'English/Sahih_Intnl_Ibrahim_Walk_192kbps',
+        ),
+        58,
+      );
       // Reciters with MP3Quran human-annotated polygon reads return null for Quran.com to use MP3Quran directly
-      expect(SurahAudioTimingService.resolveRecitationId('Minshawy_Murattal_128kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Husary_128kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Abdul_Basit_Mujawwad_128kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Ghamadi_40kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('MaherAlMuaiqly128kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Yasser_Ad-Dussary_128kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Nasser_Alqatami_128kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Hudhaify_128kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Muhammad_Ayyoub_128kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Ibrahim_Akhdar_32kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Khaalid_Abdullaah_al-Qahtaanee_192kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Nabil_Rifa3i_48kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Yaser_Salamah_128kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Muhammad_AbdulKareem_128kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('mp3quran_232_128kbps'), isNull);
-      expect(SurahAudioTimingService.resolveRecitationId('Unknown_Reciter_999'), isNull);
+      expect(
+        SurahAudioTimingService.resolveRecitationId(
+          'Minshawy_Murattal_128kbps',
+        ),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId('Husary_128kbps'),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId(
+          'Abdul_Basit_Mujawwad_128kbps',
+        ),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId('Ghamadi_40kbps'),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId('MaherAlMuaiqly128kbps'),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId(
+          'Yasser_Ad-Dussary_128kbps',
+        ),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId('Nasser_Alqatami_128kbps'),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId('Hudhaify_128kbps'),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId('Muhammad_Ayyoub_128kbps'),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId('Ibrahim_Akhdar_32kbps'),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId(
+          'Khaalid_Abdullaah_al-Qahtaanee_192kbps',
+        ),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId('Nabil_Rifa3i_48kbps'),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId('Yaser_Salamah_128kbps'),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId(
+          'Muhammad_AbdulKareem_128kbps',
+        ),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId('mp3quran_232_128kbps'),
+        isNull,
+      );
+      expect(
+        SurahAudioTimingService.resolveRecitationId('Unknown_Reciter_999'),
+        isNull,
+      );
     });
 
     test('Fetches from API, parses timestamps, and stores to SQLite surah_audio_timings cache', () async {
@@ -110,7 +185,10 @@ void main() {
 
       expect(timings, isNotNull);
       expect(timings!.surah, 1);
-      expect(timings.audioUrl, 'https://download.quranicaudio.com/qdc/khalil_al_husary/muallim/1.mp3');
+      expect(
+        timings.audioUrl,
+        'https://download.quranicaudio.com/qdc/khalil_al_husary/muallim/1.mp3',
+      );
       expect(timings.verseTimings.length, 2);
       expect(timings.verseTimings[0].ayah, 1);
       expect(timings.verseTimings[1].start, const Duration(seconds: 5));
@@ -122,9 +200,18 @@ void main() {
         whereArgs: ['Husary_Muallim_128kbps', 1],
       );
       expect(rows.isNotEmpty, isTrue);
-      expect(rows.first['audio_url'], 'https://download.quranicaudio.com/qdc/khalil_al_husary/muallim/1.mp3');
-      expect((rows.first['verse_timings'] as String).contains('1:1'), isFalse); // JSON uses ayah/surah
-      expect((rows.first['verse_timings'] as String).contains('"ayah":1'), isTrue);
+      expect(
+        rows.first['audio_url'],
+        'https://download.quranicaudio.com/qdc/khalil_al_husary/muallim/1.mp3',
+      );
+      expect(
+        (rows.first['verse_timings'] as String).contains('1:1'),
+        isFalse,
+      ); // JSON uses ayah/surah
+      expect(
+        (rows.first['verse_timings'] as String).contains('"ayah":1'),
+        isTrue,
+      );
     });
 
     test('Loads directly from SQLite surah_audio_timings cache without network request', () async {
@@ -132,10 +219,30 @@ void main() {
         surah: 112,
         audioUrl: 'https://download.quranicaudio.com/quran/minshawi/112.mp3',
         verseTimings: [
-          VerseTimestamp(surah: 112, ayah: 1, start: Duration.zero, end: Duration(seconds: 3)),
-          VerseTimestamp(surah: 112, ayah: 2, start: Duration(seconds: 3), end: Duration(seconds: 6)),
-          VerseTimestamp(surah: 112, ayah: 3, start: Duration(seconds: 6), end: Duration(seconds: 9)),
-          VerseTimestamp(surah: 112, ayah: 4, start: Duration(seconds: 9), end: Duration(seconds: 13)),
+          VerseTimestamp(
+            surah: 112,
+            ayah: 1,
+            start: Duration.zero,
+            end: Duration(seconds: 3),
+          ),
+          VerseTimestamp(
+            surah: 112,
+            ayah: 2,
+            start: Duration(seconds: 3),
+            end: Duration(seconds: 6),
+          ),
+          VerseTimestamp(
+            surah: 112,
+            ayah: 3,
+            start: Duration(seconds: 6),
+            end: Duration(seconds: 9),
+          ),
+          VerseTimestamp(
+            surah: 112,
+            ayah: 4,
+            start: Duration(seconds: 9),
+            end: Duration(seconds: 13),
+          ),
         ],
       );
 
@@ -143,7 +250,9 @@ void main() {
         'reciter_path': 'Minshawy_Murattal_128kbps',
         'surah_number': 112,
         'audio_url': existingTimings.audioUrl,
-        'verse_timings': jsonEncode(existingTimings.verseTimings.map((e) => e.toJson()).toList()),
+        'verse_timings': jsonEncode(
+          existingTimings.verseTimings.map((e) => e.toJson()).toList(),
+        ),
         'created_at': DateTime.now().millisecondsSinceEpoch,
       });
 
@@ -161,13 +270,18 @@ void main() {
       expect(result, isNotNull);
       expect(result!.surah, 112);
       expect(result.verseTimings.length, 4);
-      expect(result.audioUrl, 'https://download.quranicaudio.com/quran/minshawi/112.mp3');
+      expect(
+        result.audioUrl,
+        'https://download.quranicaudio.com/quran/minshawi/112.mp3',
+      );
     });
 
     test('Seeds all reciter paths across 114 surahs into SQLite and retrieves default URL', () async {
       await SurahAudioTimingService.seedAllSurahs(testDb);
 
-      final rows = await testDb.rawQuery('SELECT COUNT(*) as cnt FROM surah_audio_timings');
+      final rows = await testDb.rawQuery(
+        'SELECT COUNT(*) as cnt FROM surah_audio_timings',
+      );
       final count = rows.first['cnt'] as int;
       expect(count, greaterThan(4000));
 
@@ -187,23 +301,11 @@ void main() {
     test('Fetches and parses real MP3Quran verse timestamps correctly for Muhammad AbdulKareem', () async {
       final mockResponse = {
         'value': [
-          {
-            'ayah': 0,
-            'start_time': 0,
-            'end_time': 3820,
-          },
-          {
-            'ayah': 1,
-            'start_time': 3820,
-            'end_time': 6500,
-          },
-          {
-            'ayah': 2,
-            'start_time': 6500,
-            'end_time': 10360,
-          }
+          {'ayah': 0, 'start_time': 0, 'end_time': 3820},
+          {'ayah': 1, 'start_time': 3820, 'end_time': 6500},
+          {'ayah': 2, 'start_time': 6500, 'end_time': 10360},
         ],
-        'Count': 3
+        'Count': 3,
       };
 
       final dio = Dio();
@@ -329,7 +431,11 @@ void main() {
       final mockResponse19 = {
         'value': [
           {'ayah': 97, 'start_time': 1342617, 'end_time': 1364764},
-          {'ayah': 98, 'start_time': 1364764, 'end_time': 962137}, // Typo: 962137 < 1364764
+          {
+            'ayah': 98,
+            'start_time': 1364764,
+            'end_time': 962137,
+          }, // Typo: 962137 < 1364764
         ],
       };
 
@@ -346,13 +452,20 @@ void main() {
       expect(result19!.verseTimings.length, 2);
       expect(result19.verseTimings[1].ayah, 98);
       expect(result19.verseTimings[1].start.inMilliseconds, 1364764);
-      expect(result19.verseTimings[1].end.inMilliseconds, 1379809); // Corrected to audio track end
+      expect(
+        result19.verseTimings[1].end.inMilliseconds,
+        1379809,
+      ); // Corrected to audio track end
 
       // Surah 36 Ya-Sin with source typo on Ayah 83
       final mockResponse36 = {
         'value': [
           {'ayah': 82, 'start_time': 1200000, 'end_time': 1228110},
-          {'ayah': 83, 'start_time': 1228110, 'end_time': 487305}, // Typo: 487305 < 1228110
+          {
+            'ayah': 83,
+            'start_time': 1228110,
+            'end_time': 487305,
+          }, // Typo: 487305 < 1228110
         ],
       };
       final dio36 = Dio();
@@ -366,7 +479,10 @@ void main() {
 
       expect(result36, isNotNull);
       expect(result36!.verseTimings[1].ayah, 83);
-      expect(result36.verseTimings[1].end.inMilliseconds, 1241255); // Corrected to audio track end
+      expect(
+        result36.verseTimings[1].end.inMilliseconds,
+        1241255,
+      ); // Corrected to audio track end
 
       // Surah 93 Ad-Duha with source duplicate on Ayahs 10 & 11
       final mockResponse93 = {

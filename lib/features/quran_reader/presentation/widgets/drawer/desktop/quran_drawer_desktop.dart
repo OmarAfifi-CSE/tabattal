@@ -1,18 +1,19 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../../../l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../../core/theme/app_colors.dart';
+import '../../../../../../l10n/app_localizations.dart';
+import '../../../../../quran_audio/presentation/widgets/desktop/quran_audio_manager_view_desktop.dart';
+import '../../../../../quran_bookmarks/presentation/bloc/bookmark_bloc.dart';
+import '../../../../../quran_bookmarks/presentation/bloc/bookmark_state.dart';
+import '../../../../../quran_bookmarks/presentation/widgets/desktop/quran_bookmarks_view_desktop.dart';
+import '../../../../../quran_search/presentation/screens/desktop/quran_search_screen_desktop.dart';
 import '../../../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../../../settings/presentation/bloc/settings_event.dart';
 import '../../../../../settings/presentation/bloc/settings_state.dart';
-import '../../../../../quran_bookmarks/presentation/bloc/bookmark_bloc.dart';
-import '../../../../../quran_bookmarks/presentation/bloc/bookmark_state.dart';
-import '../../../../../quran_search/presentation/screens/desktop/quran_search_screen_desktop.dart';
-import '../../../../../quran_audio/presentation/widgets/desktop/quran_audio_manager_view_desktop.dart';
 import '../../../../../settings/presentation/widgets/desktop/theme_and_language_sheet_desktop.dart';
-import '../../../../../quran_bookmarks/presentation/widgets/desktop/quran_bookmarks_view_desktop.dart';
 import 'quran_full_tafsir_view_desktop.dart';
 import 'quran_index_view_desktop.dart';
 import 'quran_translation_view_desktop.dart';
@@ -92,13 +93,12 @@ class QuranDrawerDesktop extends StatelessWidget {
                     subtitle: l10n.drawerSearchSubtitle,
                     onTap: () async {
                       Navigator.pop(context);
-                      final result =
-                          await Navigator.push<Map<String, dynamic>>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const QuranSearchScreenDesktop(),
-                            ),
-                          );
+                      final result = await Navigator.push<Map<String, dynamic>>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const QuranSearchScreenDesktop(),
+                        ),
+                      );
                       if (result != null) {
                         onNavigateToPage(
                           result['page'],
@@ -159,8 +159,9 @@ class QuranDrawerDesktop extends StatelessWidget {
                       final result = await Navigator.push<dynamic>(
                         context,
                         MaterialPageRoute(
-                          builder: (_) =>
-                              QuranFullTafsirViewDesktop(pageNumber: currentPage),
+                          builder: (_) => QuranFullTafsirViewDesktop(
+                            pageNumber: currentPage,
+                          ),
                         ),
                       );
                       if (result is Map<String, dynamic>) {
@@ -182,8 +183,9 @@ class QuranDrawerDesktop extends StatelessWidget {
                       final result = await Navigator.push<dynamic>(
                         context,
                         MaterialPageRoute(
-                          builder: (_) =>
-                              QuranTranslationViewDesktop(pageNumber: currentPage),
+                          builder: (_) => QuranTranslationViewDesktop(
+                            pageNumber: currentPage,
+                          ),
                         ),
                       );
                       if (result is Map<String, dynamic>) {
@@ -206,7 +208,8 @@ class QuranDrawerDesktop extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const QuranAudioManagerViewDesktop(),
+                            builder: (_) =>
+                                const QuranAudioManagerViewDesktop(),
                           ),
                         );
                       },
@@ -352,7 +355,8 @@ class _DesktopDrawerItem extends StatelessWidget {
                 color: AppColors.accentGold.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12.0.r),
               ),
-              child: iconWidget ??
+              child:
+                  iconWidget ??
                   (icon != null
                       ? Icon(
                           icon,
@@ -378,10 +382,7 @@ class _DesktopDrawerItem extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (badge != null) ...[
-                        SizedBox(width: 8.0.w),
-                        badge!,
-                      ],
+                      if (badge != null) ...[SizedBox(width: 8.0.w), badge!],
                     ],
                   ),
                   SizedBox(height: 2.0.h),
@@ -430,7 +431,10 @@ class ScrollDirectionToggle extends StatelessWidget {
     final isLandscape =
         MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
 
-    final activeTheme = context.watch<SettingsBloc>().state.effectiveMushafTheme;
+    final activeTheme = context
+        .watch<SettingsBloc>()
+        .state
+        .effectiveMushafTheme;
 
     final horizontalAlignment = isArabic
         ? Alignment.centerRight
@@ -457,8 +461,9 @@ class ScrollDirectionToggle extends StatelessWidget {
                 margin: EdgeInsets.all(3.0.r),
                 decoration: BoxDecoration(
                   color: activeTheme.backgroundColor,
-                  borderRadius:
-                      BorderRadius.circular((isLandscape ? 10.0 : 12.0).r),
+                  borderRadius: BorderRadius.circular(
+                    (isLandscape ? 10.0 : 12.0).r,
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.05),

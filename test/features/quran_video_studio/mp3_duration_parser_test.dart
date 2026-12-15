@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tabattal/features/quran_video_studio/data/services/audio_timeline_service.dart';
 import 'package:tabattal/features/quran_video_studio/data/services/mp3_duration_parser.dart';
@@ -106,12 +107,16 @@ void main() {
       builder.add(List.filled(16000 - 4, 0x00));
       file.writeAsBytesSync(builder.toBytes());
 
-      final durations = await service.measureDurations(audioFilePaths: [file.path]);
+      final durations = await service.measureDurations(
+        audioFilePaths: [file.path],
+      );
       expect(durations.length, 1);
       expect(durations.first.inMilliseconds, 1000);
 
       // Second call must hit cache immediately
-      final cachedDurations = await service.measureDurations(audioFilePaths: [file.path]);
+      final cachedDurations = await service.measureDurations(
+        audioFilePaths: [file.path],
+      );
       expect(cachedDurations.first.inMilliseconds, 1000);
     });
   });

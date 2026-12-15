@@ -1,17 +1,18 @@
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../core/constants/quran_metadata.dart';
 import '../../../../core/constants/reciter_catalog.dart';
 import '../../../quran_reader/data/models/verse_model.dart';
+import '../../../quran_verse_card/presentation/widgets/shared/helpers/verse_card_text_utils.dart';
 import '../../domain/entities/video_enums.dart';
 import '../../domain/entities/video_project_config.dart';
-
 import '../../domain/entities/word_timing_segment.dart';
 import 'custom_image_service.dart';
 import 'word_timing_service.dart';
-import '../../../quran_verse_card/presentation/widgets/shared/helpers/verse_card_text_utils.dart';
 
 class _CachedDynamicLayout {
   final TextPainter versePainter;
@@ -37,7 +38,8 @@ class _CachedDynamicLayout {
   });
 
   double get verseHeight => versePainter.height;
-  double get tafsirAndTranslationHeight => (totalContentHeight - versePainter.height).clamp(0.0, totalContentHeight);
+  double get tafsirAndTranslationHeight =>
+      (totalContentHeight - versePainter.height).clamp(0.0, totalContentHeight);
 }
 
 class VerseOverlayCropResult {
@@ -88,7 +90,10 @@ class CanvasOverlayGenerator {
     }
 
     final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()));
+    final canvas = Canvas(
+      recorder,
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+    );
 
     paintFrame(
       canvas,
@@ -128,7 +133,10 @@ class CanvasOverlayGenerator {
     }
 
     final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()));
+    final canvas = Canvas(
+      recorder,
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+    );
 
     paintStaticDecoration(
       canvas,
@@ -157,10 +165,20 @@ class CanvasOverlayGenerator {
     final int height = config.aspectRatio.getTargetHeight(config.videoQuality);
 
     final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()));
+    final canvas = Canvas(
+      recorder,
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+    );
     final baseScale = min(width, height).toDouble();
 
-    _drawSurahBadge(canvas, width.toDouble(), height.toDouble(), config, verse, baseScale);
+    _drawSurahBadge(
+      canvas,
+      width.toDouble(),
+      height.toDouble(),
+      config,
+      verse,
+      baseScale,
+    );
 
     final picture = recorder.endRecording();
     final image = await picture.toImage(width, height);
@@ -186,7 +204,10 @@ class CanvasOverlayGenerator {
     final int height = config.aspectRatio.getTargetHeight(config.videoQuality);
 
     final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()));
+    final canvas = Canvas(
+      recorder,
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+    );
 
     paintDynamicContent(
       canvas,
@@ -266,7 +287,10 @@ class CanvasOverlayGenerator {
     if (cropHeight <= 0) return null;
 
     final cropRecorder = ui.PictureRecorder();
-    final cropCanvas = Canvas(cropRecorder, Rect.fromLTWH(0, 0, width.toDouble(), cropHeight.toDouble()));
+    final cropCanvas = Canvas(
+      cropRecorder,
+      Rect.fromLTWH(0, 0, width.toDouble(), cropHeight.toDouble()),
+    );
     cropCanvas.translate(0, -cropY.toDouble());
 
     paintDynamicContent(
@@ -357,9 +381,18 @@ class CanvasOverlayGenerator {
       }
     }
 
-    final double availableHeight = (bottomLimit - topLimit).clamp(100.0, height);
-    final hasTafsir = (config.showTafsir && (tafsirText ?? verse.tafsir) != null && (tafsirText ?? verse.tafsir)!.isNotEmpty);
-    final hasTranslation = (config.showEnglishTranslation && (translationText ?? verse.translation) != null && (translationText ?? verse.translation)!.isNotEmpty);
+    final double availableHeight = (bottomLimit - topLimit).clamp(
+      100.0,
+      height,
+    );
+    final hasTafsir =
+        (config.showTafsir &&
+        (tafsirText ?? verse.tafsir) != null &&
+        (tafsirText ?? verse.tafsir)!.isNotEmpty);
+    final hasTranslation =
+        (config.showEnglishTranslation &&
+        (translationText ?? verse.translation) != null &&
+        (translationText ?? verse.translation)!.isNotEmpty);
 
     final cacheKey = buildDynamicLayoutCacheKey(
       verse: verse,
@@ -389,15 +422,18 @@ class CanvasOverlayGenerator {
       cached = _dynamicLayoutCache[cacheKey];
     }
 
-    final double totalContentHeight = cached?.totalContentHeight ?? (height * 0.35);
-    final double startY = topLimit + ((availableHeight - totalContentHeight) / 2);
+    final double totalContentHeight =
+        cached?.totalContentHeight ?? (height * 0.35);
+    final double startY =
+        topLimit + ((availableHeight - totalContentHeight) / 2);
 
     if (renderVerseText && !renderTafsirAndTranslation) {
       final double verseH = cached?.verseHeight ?? (totalContentHeight * 0.5);
       return Rect.fromLTWH(0, startY, width, verseH);
     } else if (!renderVerseText && renderTafsirAndTranslation) {
       final double verseH = cached?.verseHeight ?? 0.0;
-      final double tafsirTransH = cached?.tafsirAndTranslationHeight ?? (totalContentHeight * 0.5);
+      final double tafsirTransH =
+          cached?.tafsirAndTranslationHeight ?? (totalContentHeight * 0.5);
       return Rect.fromLTWH(0, startY + verseH, width, tafsirTransH);
     } else {
       return Rect.fromLTWH(0, startY, width, totalContentHeight);
@@ -445,13 +481,13 @@ class CanvasOverlayGenerator {
           ),
         );
         TextPainter layoutAt(double size) => TextPainter(
-              text: TextSpan(
-                style: TextStyle(fontSize: size, height: 1.95),
-                children: [span],
-              ),
-              textDirection: TextDirection.rtl,
-              textAlign: TextAlign.center,
-            )..layout(maxWidth: maxContentWidth);
+          text: TextSpan(
+            style: TextStyle(fontSize: size, height: 1.95),
+            children: [span],
+          ),
+          textDirection: TextDirection.rtl,
+          textAlign: TextAlign.center,
+        )..layout(maxWidth: maxContentWidth);
 
         var painter = layoutAt(baseSize);
         if (painter.computeLineMetrics().length > 1) {
@@ -482,24 +518,33 @@ class CanvasOverlayGenerator {
           final w = v.words[i];
           final pageNum = w.pageNumber > 0 ? w.pageNumber : pageNumber;
           final font = 'QCF_P${pageNum.toString().padLeft(3, '0')}';
-          final text = w.codeV2.isNotEmpty ? w.codeV2 : (w.code.isNotEmpty ? w.code : w.textUthmani);
+          final text = w.codeV2.isNotEmpty
+              ? w.codeV2
+              : (w.code.isNotEmpty ? w.code : w.textUthmani);
           children.add(const TextSpan(text: ' '));
-          children.add(TextSpan(text: text, style: TextStyle(fontFamily: font)));
+          children.add(
+            TextSpan(
+              text: text,
+              style: TextStyle(fontFamily: font),
+            ),
+          );
         }
         children.add(const TextSpan(text: ' '));
-        children.add(const TextSpan(
-          text: '\uFD5E',
-          style: TextStyle(fontFamily: 'KFGQPC HAFS Uthmanic Script Regular'),
-        ));
+        children.add(
+          const TextSpan(
+            text: '\uFD5E',
+            style: TextStyle(fontFamily: 'KFGQPC HAFS Uthmanic Script Regular'),
+          ),
+        );
 
         TextPainter layoutAt(double size) => TextPainter(
-              text: TextSpan(
-                style: TextStyle(fontSize: size, height: 1.95),
-                children: children,
-              ),
-              textDirection: TextDirection.rtl,
-              textAlign: TextAlign.center,
-            )..layout(maxWidth: maxContentWidth);
+          text: TextSpan(
+            style: TextStyle(fontSize: size, height: 1.95),
+            children: children,
+          ),
+          textDirection: TextDirection.rtl,
+          textAlign: TextAlign.center,
+        )..layout(maxWidth: maxContentWidth);
 
         var painter = layoutAt(baseSize);
         double segScale = 1.0;
@@ -548,8 +593,11 @@ class CanvasOverlayGenerator {
     return _wholeVerseProjectScaleCache.putIfAbsent(projectFitKey, () {
       double minScale = 1.0;
       for (final v in projectVerses) {
-        final vHasTafsir = hasTafsir && (v.tafsir != null && v.tafsir!.isNotEmpty);
-        final vHasTranslation = hasTranslation && (v.translation != null && v.translation!.isNotEmpty);
+        final vHasTafsir =
+            hasTafsir && (v.tafsir != null && v.tafsir!.isNotEmpty);
+        final vHasTranslation =
+            hasTranslation &&
+            (v.translation != null && v.translation!.isNotEmpty);
 
         double testScale = 1.0;
         double computeTotalH(double s) {
@@ -576,8 +624,8 @@ class CanvasOverlayGenerator {
           final gap = config.aspectRatio == VideoAspectRatio.landscape16x9
               ? height * 0.018
               : (config.aspectRatio == VideoAspectRatio.square1x1
-                  ? height * 0.022
-                  : height * 0.026);
+                    ? height * 0.022
+                    : height * 0.026);
 
           if (vHasTafsir) {
             final tp = TextPainter(
@@ -718,18 +766,30 @@ class CanvasOverlayGenerator {
     final height = size.height;
     final baseScale = min(width, height);
 
-    final effectiveTafsir = (config.showTafsir && (tafsirText ?? verse.tafsir) != null && (tafsirText ?? verse.tafsir)!.isNotEmpty)
+    final effectiveTafsir =
+        (config.showTafsir &&
+            (tafsirText ?? verse.tafsir) != null &&
+            (tafsirText ?? verse.tafsir)!.isNotEmpty)
         ? (tafsirText ?? verse.tafsir)
         : null;
 
-    final effectiveTranslation = (config.showEnglishTranslation && (translationText ?? verse.translation) != null && (translationText ?? verse.translation)!.isNotEmpty)
+    final effectiveTranslation =
+        (config.showEnglishTranslation &&
+            (translationText ?? verse.translation) != null &&
+            (translationText ?? verse.translation)!.isNotEmpty)
         ? (translationText ?? verse.translation)
         : null;
 
     if (contentOpacity < 1.0) {
       canvas.saveLayer(
         Rect.fromLTWH(0, 0, width, height),
-        Paint()..color = Color.fromRGBO(255, 255, 255, contentOpacity.clamp(0.0, 1.0)),
+        Paint()
+          ..color = Color.fromRGBO(
+            255,
+            255,
+            255,
+            contentOpacity.clamp(0.0, 1.0),
+          ),
       );
     }
 
@@ -771,7 +831,9 @@ class CanvasOverlayGenerator {
     final hasCustomImage = config.hasCustomImage;
 
     if (hasCustomImage) {
-      final uiImage = CustomImageService.getCachedUiImage(config.customImagePath!);
+      final uiImage = CustomImageService.getCachedUiImage(
+        config.customImagePath!,
+      );
       if (uiImage != null) {
         _paintImageCover(canvas, rect, uiImage);
       } else {
@@ -809,14 +871,18 @@ class CanvasOverlayGenerator {
   /// Resolves whether the background is light or dark (based on custom image or video dimming).
   static bool _isLightBackground(VideoProjectConfig config) {
     if (config.hasCustomImage) {
-      final rawLuminance = CustomImageService.getCachedLuminance(config.customImagePath!);
-      final effectiveLuminance = rawLuminance * (1.0 - config.backgroundDimming);
+      final rawLuminance = CustomImageService.getCachedLuminance(
+        config.customImagePath!,
+      );
+      final effectiveLuminance =
+          rawLuminance * (1.0 - config.backgroundDimming);
       return effectiveLuminance > 0.55;
     }
 
     if (config.hasCustomVideo) {
       const baseLuminance = 0.5;
-      final effectiveLuminance = baseLuminance * (1.0 - config.backgroundDimming);
+      final effectiveLuminance =
+          baseLuminance * (1.0 - config.backgroundDimming);
       return effectiveLuminance > 0.55;
     }
 
@@ -858,12 +924,18 @@ class CanvasOverlayGenerator {
       // platform UI covers the top ~220px and bottom ~470px of a 1080x1920
       // frame — so the card must live fully inside the always-visible zone
       // to keep reading as a complete framed design after upload.
-      final bool isPortraitRatio = config.aspectRatio == VideoAspectRatio.portrait9x16;
-      final double cardMarginH = config.aspectRatio == VideoAspectRatio.landscape16x9
+      final bool isPortraitRatio =
+          config.aspectRatio == VideoAspectRatio.portrait9x16;
+      final double cardMarginH =
+          config.aspectRatio == VideoAspectRatio.landscape16x9
           ? width * 0.08
           : (isPortraitRatio ? width * 0.115 : width * 0.05);
-      final double cardMarginTop = isPortraitRatio ? height * 0.122 : height * 0.05;
-      final double cardMarginBottom = isPortraitRatio ? height * 0.13 : height * 0.05;
+      final double cardMarginTop = isPortraitRatio
+          ? height * 0.122
+          : height * 0.05;
+      final double cardMarginBottom = isPortraitRatio
+          ? height * 0.13
+          : height * 0.05;
 
       final cardRect = RRect.fromRectAndRadius(
         Rect.fromLTWH(
@@ -897,14 +969,16 @@ class CanvasOverlayGenerator {
     }
 
     // Decorative Top Ornament (100% Matching VerseCard Star & Lines Header)
-    final double cardMarginV = config.aspectRatio == VideoAspectRatio.portrait9x16
+    final double cardMarginV =
+        config.aspectRatio == VideoAspectRatio.portrait9x16
         ? height * 0.122
         : height * 0.05;
-    final double ornamentCenterY = config.aspectRatio == VideoAspectRatio.landscape16x9
+    final double ornamentCenterY =
+        config.aspectRatio == VideoAspectRatio.landscape16x9
         ? cardMarginV + (height * 0.038)
         : (config.aspectRatio == VideoAspectRatio.square1x1
-            ? cardMarginV + (height * 0.038)
-            : cardMarginV + (height * 0.042));
+              ? cardMarginV + (height * 0.038)
+              : cardMarginV + (height * 0.042));
 
     final Color ornamentColor = _resolveAccentColor(config);
 
@@ -942,7 +1016,10 @@ class CanvasOverlayGenerator {
 
     starPainter.paint(
       canvas,
-      Offset((width - starPainter.width) / 2, ornamentCenterY - (starPainter.height / 2)),
+      Offset(
+        (width - starPainter.width) / 2,
+        ornamentCenterY - (starPainter.height / 2),
+      ),
     );
   }
 
@@ -960,16 +1037,21 @@ class CanvasOverlayGenerator {
     final isEn = config.isEnglish;
     final isId = config.isIndonesian;
     final langCode = config.languageCode;
-    final surahName = QuranMetadata.getSurahNameForLocale(langCode, config.surahNumber);
+    final surahName = QuranMetadata.getSurahNameForLocale(
+      langCode,
+      config.surahNumber,
+    );
 
-    final double cardMarginV = config.aspectRatio == VideoAspectRatio.portrait9x16
+    final double cardMarginV =
+        config.aspectRatio == VideoAspectRatio.portrait9x16
         ? height * 0.122
         : height * 0.05;
-    final double surahCenterY = config.aspectRatio == VideoAspectRatio.landscape16x9
+    final double surahCenterY =
+        config.aspectRatio == VideoAspectRatio.landscape16x9
         ? cardMarginV + (height * 0.105)
         : (config.aspectRatio == VideoAspectRatio.square1x1
-            ? cardMarginV + (height * 0.100)
-            : cardMarginV + (height * 0.088));
+              ? cardMarginV + (height * 0.100)
+              : cardMarginV + (height * 0.088));
 
     final bool hasCustomMedia = _hasCustomMedia(config);
     final bool isFramelessCustom = hasCustomMedia && !config.showCardFrame;
@@ -1028,7 +1110,10 @@ class CanvasOverlayGenerator {
 
     textPainter.paint(
       canvas,
-      Offset((width - textPainter.width) / 2, surahCenterY - (textPainter.height / 2)),
+      Offset(
+        (width - textPainter.width) / 2,
+        surahCenterY - (textPainter.height / 2),
+      ),
     );
   }
 
@@ -1044,16 +1129,21 @@ class CanvasOverlayGenerator {
     final isEn = config.isEnglish;
     final isId = config.isIndonesian;
     final langCode = config.languageCode;
-    final reciterName = ReciterCatalog.localizeForLocale(langCode, config.reciterName);
+    final reciterName = ReciterCatalog.localizeForLocale(
+      langCode,
+      config.reciterName,
+    );
 
-    final double cardMarginV = config.aspectRatio == VideoAspectRatio.portrait9x16
+    final double cardMarginV =
+        config.aspectRatio == VideoAspectRatio.portrait9x16
         ? height * 0.122
         : height * 0.05;
-    final double reciterCenterY = config.aspectRatio == VideoAspectRatio.landscape16x9
+    final double reciterCenterY =
+        config.aspectRatio == VideoAspectRatio.landscape16x9
         ? cardMarginV + (height * 0.165)
         : (config.aspectRatio == VideoAspectRatio.square1x1
-            ? cardMarginV + (height * 0.160)
-            : cardMarginV + (height * 0.138));
+              ? cardMarginV + (height * 0.160)
+              : cardMarginV + (height * 0.138));
 
     final textColors = _resolveTextColors(config);
     final reciterText = isId
@@ -1075,7 +1165,10 @@ class CanvasOverlayGenerator {
 
     textPainter.paint(
       canvas,
-      Offset((width - textPainter.width) / 2, reciterCenterY - (textPainter.height / 2)),
+      Offset(
+        (width - textPainter.width) / 2,
+        reciterCenterY - (textPainter.height / 2),
+      ),
     );
   }
 
@@ -1160,19 +1253,25 @@ class CanvasOverlayGenerator {
       }
     }
 
-    final double availableHeight = (bottomLimit - topLimit).clamp(100.0, height);
+    final double availableHeight = (bottomLimit - topLimit).clamp(
+      100.0,
+      height,
+    );
     // TikTok/Shorts side UI (like/comment/share rail) starts ~0.85W on 9:16.
     // Centered text with width w has its edges at (1+w)/2, so 0.66W keeps the
     // tips at 0.83W — clear of the platform overlay. The fit loops and wrap
     // below enforce this limit, shrinking/re-wrapping wide lines as needed.
-    final double maxContentWidth = config.aspectRatio == VideoAspectRatio.landscape16x9
+    final double maxContentWidth =
+        config.aspectRatio == VideoAspectRatio.landscape16x9
         ? width * 0.68
         : (config.aspectRatio == VideoAspectRatio.square1x1
-            ? width * 0.72
-            : width * 0.66);
+              ? width * 0.72
+              : width * 0.66);
 
-    final isLineByLine = config.textDisplayMode == VideoTextDisplayMode.lineByLine;
-    final bool hasProjectScope = projectVerses != null && projectVerses.isNotEmpty;
+    final isLineByLine =
+        config.textDisplayMode == VideoTextDisplayMode.lineByLine;
+    final bool hasProjectScope =
+        projectVerses != null && projectVerses.isNotEmpty;
 
     // 1. Dynamic length scaling matching Tabattal typography
     // In Whole Verse mode, if projectVerses has multiple verses, unify base length scaling
@@ -1219,11 +1318,12 @@ class CanvasOverlayGenerator {
       optionsScale = isLineByLine ? 0.90 : 0.88;
     }
 
-    final double baseVerseSize = config.aspectRatio == VideoAspectRatio.landscape16x9
+    final double baseVerseSize =
+        config.aspectRatio == VideoAspectRatio.landscape16x9
         ? baseScale * 0.046
         : (config.aspectRatio == VideoAspectRatio.square1x1
-            ? baseScale * 0.054
-            : baseScale * 0.060);
+              ? baseScale * 0.054
+              : baseScale * 0.060);
 
     // Determine active line segment for lineByLine mode
     List<LineTimingSegment> lineSegments = [];
@@ -1236,14 +1336,19 @@ class CanvasOverlayGenerator {
         wordTimings: timings,
         totalAyahDurationMs: totalDurationMs,
       );
-      if (overrideLineIndex != null && overrideLineIndex >= 0 && overrideLineIndex < lineSegments.length) {
+      if (overrideLineIndex != null &&
+          overrideLineIndex >= 0 &&
+          overrideLineIndex < lineSegments.length) {
         activeLine = lineSegments[overrideLineIndex];
         lineCrossfadeOpacity = 1.0;
       } else {
         for (int i = 0; i < lineSegments.length; i++) {
           final line = lineSegments[i];
           final isLast = i == lineSegments.length - 1;
-          if (isLast ? (playbackPositionMs >= line.startMs) : (playbackPositionMs >= line.startMs && playbackPositionMs < line.endMs)) {
+          if (isLast
+              ? (playbackPositionMs >= line.startMs)
+              : (playbackPositionMs >= line.startMs &&
+                    playbackPositionMs < line.endMs)) {
             activeLine = line;
             break;
           }
@@ -1262,10 +1367,14 @@ class CanvasOverlayGenerator {
           lineCrossfadeOpacity = 1.0;
         } else if (playbackPositionMs < lineStart + fadeMs && fadeMs > 0) {
           final t = (playbackPositionMs - lineStart) / fadeMs;
-          lineCrossfadeOpacity = Curves.easeInOutCubic.transform(t.clamp(0.0, 1.0));
+          lineCrossfadeOpacity = Curves.easeInOutCubic.transform(
+            t.clamp(0.0, 1.0),
+          );
         } else if (playbackPositionMs > lineEnd - fadeMs && fadeMs > 0) {
           final t = (lineEnd - playbackPositionMs) / fadeMs;
-          lineCrossfadeOpacity = Curves.easeInOutCubic.transform(t.clamp(0.0, 1.0));
+          lineCrossfadeOpacity = Curves.easeInOutCubic.transform(
+            t.clamp(0.0, 1.0),
+          );
         } else {
           lineCrossfadeOpacity = 1.0;
         }
@@ -1273,7 +1382,8 @@ class CanvasOverlayGenerator {
     } else {
       // Whole verse mode:
       // Smooth cubic fade-in at the start and fade-out at the tail end matching export video engine
-      final totalMs = totalDurationMs ?? (timings.isNotEmpty ? timings.last.endMs : 4000);
+      final totalMs =
+          totalDurationMs ?? (timings.isNotEmpty ? timings.last.endMs : 4000);
       final durSec = max(totalMs, 400) / 1000.0;
       final safeFadeSec = 0.30.clamp(0.05, durSec * 0.20);
       final fadeMs = (safeFadeSec * 1000).round();
@@ -1282,10 +1392,16 @@ class CanvasOverlayGenerator {
         lineCrossfadeOpacity = 1.0;
       } else if (playbackPositionMs < fadeMs && fadeMs > 0) {
         final t = playbackPositionMs / fadeMs;
-        lineCrossfadeOpacity = Curves.easeInOutCubic.transform(t.clamp(0.0, 1.0));
-      } else if (playbackPositionMs > totalMs - fadeMs && fadeMs > 0 && totalMs > fadeMs * 2) {
+        lineCrossfadeOpacity = Curves.easeInOutCubic.transform(
+          t.clamp(0.0, 1.0),
+        );
+      } else if (playbackPositionMs > totalMs - fadeMs &&
+          fadeMs > 0 &&
+          totalMs > fadeMs * 2) {
         final t = (totalMs - playbackPositionMs) / fadeMs;
-        lineCrossfadeOpacity = Curves.easeInOutCubic.transform(t.clamp(0.0, 1.0));
+        lineCrossfadeOpacity = Curves.easeInOutCubic.transform(
+          t.clamp(0.0, 1.0),
+        );
       } else {
         lineCrossfadeOpacity = 1.0;
       }
@@ -1293,7 +1409,8 @@ class CanvasOverlayGenerator {
 
     // Ayah-level crossfade: stays 100% solid and steady across lines within the same Ayah,
     // only fading at the beginning and ending boundaries of the entire Ayah.
-    final totalAyahMs = totalDurationMs ?? (timings.isNotEmpty ? timings.last.endMs : 4000);
+    final totalAyahMs =
+        totalDurationMs ?? (timings.isNotEmpty ? timings.last.endMs : 4000);
     final ayahDurSec = max(totalAyahMs, 400) / 1000.0;
     final safeAyahFadeSec = 0.30.clamp(0.05, ayahDurSec * 0.20);
     final ayahFadeMs = (safeAyahFadeSec * 1000).round();
@@ -1304,7 +1421,9 @@ class CanvasOverlayGenerator {
     } else if (playbackPositionMs < ayahFadeMs && ayahFadeMs > 0) {
       final t = playbackPositionMs / ayahFadeMs;
       ayahCrossfadeOpacity = Curves.easeInOutCubic.transform(t.clamp(0.0, 1.0));
-    } else if (playbackPositionMs > totalAyahMs - ayahFadeMs && ayahFadeMs > 0 && totalAyahMs > ayahFadeMs * 2) {
+    } else if (playbackPositionMs > totalAyahMs - ayahFadeMs &&
+        ayahFadeMs > 0 &&
+        totalAyahMs > ayahFadeMs * 2) {
       final t = (totalAyahMs - playbackPositionMs) / ayahFadeMs;
       ayahCrossfadeOpacity = Curves.easeInOutCubic.transform(t.clamp(0.0, 1.0));
     } else {
@@ -1363,9 +1482,11 @@ class CanvasOverlayGenerator {
       double transTotalHeight,
       double transBadgeHeight,
       double sectionGap,
-      double totalHeight
-    ) computeLayout(double scale) {
-      double effectiveVerseSize = baseVerseSize * lengthScale * optionsScale * scale * uniformLineScale;
+      double totalHeight,
+    )
+    computeLayout(double scale) {
+      double effectiveVerseSize =
+          baseVerseSize * lengthScale * optionsScale * scale * uniformLineScale;
       final effectiveTafsirSize = (baseScale * 0.033) * optionsScale * scale;
       final effectiveTransSize = (baseScale * 0.022) * optionsScale * scale;
 
@@ -1374,7 +1495,10 @@ class CanvasOverlayGenerator {
         if (verse.words.isNotEmpty) {
           final children = <InlineSpan>[];
           final wordsToRender = isLineByLine && activeLine != null
-              ? verse.words.sublist(activeLine.startWordIndex, min(activeLine.endWordIndex + 1, verse.words.length))
+              ? verse.words.sublist(
+                  activeLine.startWordIndex,
+                  min(activeLine.endWordIndex + 1, verse.words.length),
+                )
               : verse.words;
 
           final wordColor = textColors.primaryTextColor;
@@ -1398,7 +1522,9 @@ class CanvasOverlayGenerator {
             final pageNum = w.pageNumber > 0 ? w.pageNumber : pageNumber;
             final pageStr = pageNum.toString().padLeft(3, '0');
             final font = 'QCF_P$pageStr';
-            final text = w.codeV2.isNotEmpty ? w.codeV2 : (w.code.isNotEmpty ? w.code : w.textUthmani);
+            final text = w.codeV2.isNotEmpty
+                ? w.codeV2
+                : (w.code.isNotEmpty ? w.code : w.textUthmani);
 
             if (children.isNotEmpty) {
               children.add(const TextSpan(text: ' '));
@@ -1448,7 +1574,9 @@ class CanvasOverlayGenerator {
               color: textColors.primaryTextColor,
               fontSize: vSize,
               height: lineHeight,
-              fontFamily: isLineByLine ? 'KFGQPC HAFS Uthmanic Script Regular' : 'Amiri',
+              fontFamily: isLineByLine
+                  ? 'KFGQPC HAFS Uthmanic Script Regular'
+                  : 'Amiri',
             ),
           );
         }
@@ -1465,7 +1593,13 @@ class CanvasOverlayGenerator {
       if (isLineByLine && vPainter.computeLineMetrics().length > 1) {
         double fitScale = 0.92;
         while (vPainter.computeLineMetrics().length > 1 && fitScale >= 0.45) {
-          effectiveVerseSize = baseVerseSize * lengthScale * optionsScale * scale * uniformLineScale * fitScale;
+          effectiveVerseSize =
+              baseVerseSize *
+              lengthScale *
+              optionsScale *
+              scale *
+              uniformLineScale *
+              fitScale;
           verseTextSpan = buildVerseSpan(effectiveVerseSize);
           vPainter = TextPainter(
             text: verseTextSpan,
@@ -1483,7 +1617,9 @@ class CanvasOverlayGenerator {
       double tBadgeH = 0;
 
       if (hasTafsir) {
-        final Color badgeTextColor = isFramelessCustom ? badgeAccentColor : theme.accentColor;
+        final Color badgeTextColor = isFramelessCustom
+            ? badgeAccentColor
+            : theme.accentColor;
         final String tafsirBadgeText = isId
             ? 'Tafsir Al-Muyassar'
             : (isEn ? 'Al-Muyassar Tafsir' : 'التفسير الميسر');
@@ -1528,7 +1664,9 @@ class CanvasOverlayGenerator {
 
       if (hasTranslation) {
         if (hasTafsir) {
-          final Color badgeTextColor = isFramelessCustom ? badgeAccentColor : theme.accentColor;
+          final Color badgeTextColor = isFramelessCustom
+              ? badgeAccentColor
+              : theme.accentColor;
           final String trBadgeText = isId
               ? 'Terjemahan Bahasa Indonesia'
               : (isEn ? 'English Translation' : 'الترجمة الإنجليزية');
@@ -1542,7 +1680,9 @@ class CanvasOverlayGenerator {
                 fontFamily: (isEn || isId) ? null : 'Amiri',
               ),
             ),
-            textDirection: (isEn || isId) ? TextDirection.ltr : TextDirection.rtl,
+            textDirection: (isEn || isId)
+                ? TextDirection.ltr
+                : TextDirection.rtl,
             textAlign: TextAlign.center,
           )..layout(maxWidth: width * 0.6);
 
@@ -1563,14 +1703,16 @@ class CanvasOverlayGenerator {
           textAlign: TextAlign.center,
         )..layout(maxWidth: maxContentWidth);
 
-        trTotalH = (hasTafsir ? (trBadgeH + height * 0.008) : 0) + trTextPainter.height;
+        trTotalH =
+            (hasTafsir ? (trBadgeH + height * 0.008) : 0) +
+            trTextPainter.height;
       }
 
       final gap = config.aspectRatio == VideoAspectRatio.landscape16x9
           ? height * 0.018
           : (config.aspectRatio == VideoAspectRatio.square1x1
-              ? height * 0.022
-              : height * 0.026);
+                ? height * 0.022
+                : height * 0.026);
 
       double totH = vPainter.height;
       if (tTextPainter != null) {
@@ -1591,11 +1733,15 @@ class CanvasOverlayGenerator {
         trTotalH,
         trBadgeH,
         gap,
-        totH
+        totH,
       );
     }
 
-    final int effectiveLineIndex = overrideLineIndex ?? (isLineByLine && activeLine != null && lineSegments.isNotEmpty ? lineSegments.indexOf(activeLine) : -1);
+    final int effectiveLineIndex =
+        overrideLineIndex ??
+        (isLineByLine && activeLine != null && lineSegments.isNotEmpty
+            ? lineSegments.indexOf(activeLine)
+            : -1);
     final cacheKey = buildDynamicLayoutCacheKey(
       verse: verse,
       config: config,
@@ -1629,17 +1775,21 @@ class CanvasOverlayGenerator {
       );
     });
 
-    final double startY = topLimit + ((availableHeight - cached.totalContentHeight) / 2);
+    final double startY =
+        topLimit + ((availableHeight - cached.totalContentHeight) / 2);
     double currentY = startY;
 
     // In whole verse mode: wrap entire center content block (verse, tafsir, translation) for clean crossfade.
     // In lineByLine mode: ONLY the Quran line fades across line transitions; Tafsir & Translation belong
     // to the whole Ayah and stay steady without fading between lines, fading only at Ayah boundaries.
-    final bool isWholeContentFading = !isLineByLine && lineCrossfadeOpacity < 0.999;
+    final bool isWholeContentFading =
+        !isLineByLine && lineCrossfadeOpacity < 0.999;
     if (isWholeContentFading) {
       canvas.saveLayer(
         Rect.fromLTWH(0, startY - 20, width, cached.totalContentHeight + 40),
-        Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: lineCrossfadeOpacity.clamp(0.0, 1.0)),
+        Paint()
+          ..color = const Color(0xFFFFFFFF)
+              .withValues(alpha: lineCrossfadeOpacity.clamp(0.0, 1.0)),
       );
     }
 
@@ -1647,8 +1797,15 @@ class CanvasOverlayGenerator {
       final bool isLineFading = isLineByLine && lineCrossfadeOpacity < 0.999;
       if (isLineFading) {
         canvas.saveLayer(
-          Rect.fromLTWH(0, currentY - 10, width, cached.versePainter.height + 20),
-          Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: lineCrossfadeOpacity.clamp(0.0, 1.0)),
+          Rect.fromLTWH(
+            0,
+            currentY - 10,
+            width,
+            cached.versePainter.height + 20,
+          ),
+          Paint()
+            ..color = const Color(0xFFFFFFFF)
+                .withValues(alpha: lineCrossfadeOpacity.clamp(0.0, 1.0)),
         );
       }
 
@@ -1665,13 +1822,24 @@ class CanvasOverlayGenerator {
 
     if (renderTafsirAndTranslation) {
       // Tafsir & Translation in lineByLine mode: wrap in ayah-level fade layer only when the entire Ayah is transitioning
-      final double tafsirTransHeight = (cached.totalContentHeight - cached.versePainter.height).clamp(0.0, height);
-      final bool hasTafsirOrTranslation = cached.tafsirTextPainter != null || cached.translationTextPainter != null;
-      final bool isAyahTafsirFading = isLineByLine && hasTafsirOrTranslation && ayahCrossfadeOpacity < 0.999;
+      final double tafsirTransHeight =
+          (cached.totalContentHeight - cached.versePainter.height).clamp(
+            0.0,
+            height,
+          );
+      final bool hasTafsirOrTranslation =
+          cached.tafsirTextPainter != null ||
+          cached.translationTextPainter != null;
+      final bool isAyahTafsirFading =
+          isLineByLine &&
+          hasTafsirOrTranslation &&
+          ayahCrossfadeOpacity < 0.999;
       if (isAyahTafsirFading) {
         canvas.saveLayer(
           Rect.fromLTWH(0, currentY - 10, width, tafsirTransHeight + 20),
-          Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: ayahCrossfadeOpacity.clamp(0.0, 1.0)),
+          Paint()
+            ..color = const Color(0xFFFFFFFF)
+                .withValues(alpha: ayahCrossfadeOpacity.clamp(0.0, 1.0)),
         );
       }
 
@@ -1706,7 +1874,10 @@ class CanvasOverlayGenerator {
 
           cached.tafsirBadgePainter!.paint(
             canvas,
-            Offset((width - cached.tafsirBadgePainter!.width) / 2, currentY + ((badgeH - cached.tafsirBadgePainter!.height) / 2)),
+            Offset(
+              (width - cached.tafsirBadgePainter!.width) / 2,
+              currentY + ((badgeH - cached.tafsirBadgePainter!.height) / 2),
+            ),
           );
           currentY += badgeH + (height * 0.008);
         }
@@ -1722,7 +1893,8 @@ class CanvasOverlayGenerator {
       if (cached.translationTextPainter != null) {
         currentY += cached.sectionGap;
         if (cached.translationBadgePainter != null) {
-          final badgeW = cached.translationBadgePainter!.width + (baseScale * 0.04);
+          final badgeW =
+              cached.translationBadgePainter!.width + (baseScale * 0.04);
           final badgeH = cached.translationBadgeHeight;
           final badgeRect = RRect.fromRectAndRadius(
             Rect.fromCenter(
@@ -1749,7 +1921,11 @@ class CanvasOverlayGenerator {
 
           cached.translationBadgePainter!.paint(
             canvas,
-            Offset((width - cached.translationBadgePainter!.width) / 2, currentY + ((badgeH - cached.translationBadgePainter!.height) / 2)),
+            Offset(
+              (width - cached.translationBadgePainter!.width) / 2,
+              currentY +
+                  ((badgeH - cached.translationBadgePainter!.height) / 2),
+            ),
           );
           currentY += badgeH + (height * 0.008);
         }
@@ -1793,7 +1969,9 @@ class CanvasOverlayGenerator {
         style: TextStyle(
           fontFamily: 'MaterialIcons',
           fontSize: iconFontSize,
-          color: footerAccentColor.withValues(alpha: isFramelessCustom ? 0.90 : 0.85),
+          color: footerAccentColor.withValues(
+            alpha: isFramelessCustom ? 0.90 : 0.85,
+          ),
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -1812,44 +1990,49 @@ class CanvasOverlayGenerator {
         ),
         children: const [
           TextSpan(text: 'تَـبَـتَّـلْ • '),
-          TextSpan(
-            text: 'Tabattal',
-            style: TextStyle(letterSpacing: 0.6),
-          ),
+          TextSpan(text: 'Tabattal', style: TextStyle(letterSpacing: 0.6)),
         ],
       ),
       textDirection: TextDirection.rtl,
     )..layout();
 
     // Total width of items + spacing
-    final double totalFooterWidth = iconPainter.width + spacing + textPainter.width;
+    final double totalFooterWidth =
+        iconPainter.width + spacing + textPainter.width;
 
     // Center Y position inside card — anchored to the card's bottom edge so it
     // stays inside the post-crop visible area (the platform bottom tray starts
     // around 0.765H on 1080x1920 in the worst case).
-    final double cardBottomEdge = config.aspectRatio == VideoAspectRatio.portrait9x16
+    final double cardBottomEdge =
+        config.aspectRatio == VideoAspectRatio.portrait9x16
         ? height * 0.87
         : height - (height * 0.05);
-    final double bottomCenterY = config.aspectRatio == VideoAspectRatio.landscape16x9
+    final double bottomCenterY =
+        config.aspectRatio == VideoAspectRatio.landscape16x9
         ? cardBottomEdge - (height * 0.055)
         : (config.aspectRatio == VideoAspectRatio.square1x1
-            ? cardBottomEdge - (height * 0.058)
-            : cardBottomEdge - (height * 0.03));
+              ? cardBottomEdge - (height * 0.058)
+              : cardBottomEdge - (height * 0.03));
 
     // Visual RTL order: [Icon] -> [تَـبَـتَّـلْ • Tabattal]
     // Painted from left to right on canvas: Text (left) -> Icon (right)
     double startX = (width - totalFooterWidth) / 2;
 
-    textPainter.paint(canvas, Offset(startX, bottomCenterY - (textPainter.height / 2)));
+    textPainter.paint(
+      canvas,
+      Offset(startX, bottomCenterY - (textPainter.height / 2)),
+    );
     startX += textPainter.width + spacing;
 
-    iconPainter.paint(canvas, Offset(startX, bottomCenterY - (iconPainter.height / 2)));
+    iconPainter.paint(
+      canvas,
+      Offset(startX, bottomCenterY - (iconPainter.height / 2)),
+    );
   }
 
   /// Resolves optimal high-contrast text colors.
-  static ({Color primaryTextColor, Color secondaryTextColor}) _resolveTextColors(
-    VideoProjectConfig config,
-  ) {
+  static ({Color primaryTextColor, Color secondaryTextColor})
+  _resolveTextColors(VideoProjectConfig config) {
     final theme = config.themePreset;
     final hasMedia = _hasCustomMedia(config);
 

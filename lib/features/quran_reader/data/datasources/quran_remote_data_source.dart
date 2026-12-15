@@ -1,5 +1,5 @@
-import '../../../../core/network/api_client.dart';
 import '../../../../core/error/exceptions.dart';
+import '../../../../core/network/api_client.dart';
 import '../models/tafsir_model.dart';
 import '../models/translation_model.dart';
 

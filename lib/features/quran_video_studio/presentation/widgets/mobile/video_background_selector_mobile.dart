@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../domain/entities/video_project_config.dart';
@@ -84,10 +85,7 @@ class VideoBackgroundSelectorMobile extends StatelessWidget {
                 },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 6.w,
-                    vertical: 8.h,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 8.h),
                   decoration: BoxDecoration(
                     color: isDefaultTheme
                         ? AppColors.accentGold.withValues(alpha: 0.12)
@@ -120,8 +118,9 @@ class VideoBackgroundSelectorMobile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11.5.sp,
-                            fontWeight:
-                                isDefaultTheme ? FontWeight.w600 : FontWeight.w500,
+                            fontWeight: isDefaultTheme
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                             color: isDefaultTheme
                                 ? AppColors.textPrimary
                                 : AppColors.textSecondary,
@@ -149,10 +148,7 @@ class VideoBackgroundSelectorMobile extends StatelessWidget {
                 },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 6.w,
-                    vertical: 8.h,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 8.h),
                   decoration: BoxDecoration(
                     color: hasCustomImage
                         ? AppColors.accentGold.withValues(alpha: 0.15)
@@ -166,7 +162,9 @@ class VideoBackgroundSelectorMobile extends StatelessWidget {
                     ),
                     image: hasCustomImage
                         ? DecorationImage(
-                            image: getCustomImageProvider(config.customImagePath!),
+                            image: getCustomImageProvider(
+                              config.customImagePath!,
+                            ),
                             fit: BoxFit.cover,
                             colorFilter: ColorFilter.mode(
                               Colors.black.withValues(alpha: 0.45),
@@ -226,10 +224,7 @@ class VideoBackgroundSelectorMobile extends StatelessWidget {
                 },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 6.w,
-                    vertical: 8.h,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 8.h),
                   decoration: BoxDecoration(
                     color: hasCustomVideo
                         ? AppColors.accentGold.withValues(alpha: 0.15)
@@ -287,9 +282,7 @@ class VideoBackgroundSelectorMobile extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.surfaceCream,
               borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(
-                color: AppColors.divider,
-              ),
+              border: Border.all(color: AppColors.divider),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,13 +311,13 @@ class VideoBackgroundSelectorMobile extends StatelessWidget {
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     activeTrackColor: AppColors.accentGold,
-                    inactiveTrackColor:
-                        AppColors.accentGold.withValues(alpha: 0.2),
+                    inactiveTrackColor: AppColors.accentGold.withValues(
+                      alpha: 0.2,
+                    ),
                     thumbColor: AppColors.accentGold,
                     overlayColor: AppColors.accentGold.withValues(alpha: 0.15),
                     trackHeight: 3.h,
-                    thumbShape:
-                        RoundSliderThumbShape(enabledThumbRadius: 6.r),
+                    thumbShape: RoundSliderThumbShape(enabledThumbRadius: 6.r),
                   ),
                   child: Slider(
                     value: config.backgroundDimming.clamp(0.0, 0.85),

@@ -1,9 +1,10 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/settings/presentation/bloc/settings_bloc.dart';
 import '../bloc/volume/app_volume_cubit.dart';
 import '../bloc/volume/app_volume_state.dart';
-import '../../features/settings/presentation/bloc/settings_bloc.dart';
 
 class DesktopTitleBarVolumeControl extends StatefulWidget {
   const DesktopTitleBarVolumeControl({super.key});
@@ -17,7 +18,11 @@ class _DesktopTitleBarVolumeControlState
     extends State<DesktopTitleBarVolumeControl> {
   bool _isHovered = false;
 
-  void _handleScroll(PointerScrollEvent event, BuildContext context, double currentVolume) {
+  void _handleScroll(
+    PointerScrollEvent event,
+    BuildContext context,
+    double currentVolume,
+  ) {
     // Scroll up (negative delta) increases volume, scroll down decreases.
     final delta = event.scrollDelta.dy < 0 ? 0.05 : -0.05;
     final newVolume = (currentVolume + delta).clamp(0.0, 1.0);
@@ -26,7 +31,9 @@ class _DesktopTitleBarVolumeControlState
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.select((SettingsBloc bloc) => bloc.state.effectiveMushafTheme);
+    final theme = context.select(
+      (SettingsBloc bloc) => bloc.state.effectiveMushafTheme,
+    );
     final isDark = theme.isDarkTheme;
     final goldColor = theme.goldColor;
     final textColor = theme.textColor;
@@ -40,90 +47,90 @@ class _DesktopTitleBarVolumeControlState
         final IconData volumeIcon = isMuted
             ? Icons.volume_off_rounded
             : volume < 0.5
-                ? Icons.volume_down_rounded
-                : Icons.volume_up_rounded;
+            ? Icons.volume_down_rounded
+            : Icons.volume_up_rounded;
 
         return MouseRegion(
           onEnter: (_) => setState(() => _isHovered = true),
           onExit: (_) => setState(() => _isHovered = false),
           child: Listener(
-              onPointerSignal: (event) {
-                if (event is PointerScrollEvent) {
-                  _handleScroll(event, context, volume);
-                }
-              },
-              child: Container(
-                height: 24.0,
-                margin: const EdgeInsets.symmetric(horizontal: 6.0),
-                padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: _isHovered ? 0.08 : 0.04)
-                      : Colors.black.withValues(alpha: _isHovered ? 0.07 : 0.035),
-                  borderRadius: BorderRadius.circular(12.0),
-                  border: Border.all(
-                    color: goldColor.withValues(alpha: _isHovered ? 0.35 : 0.18),
-                    width: 0.8,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // Mute / Unmute Toggle Icon Button
-                    GestureDetector(
-                      onTap: () => context.read<AppVolumeCubit>().toggleMute(),
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: const EdgeInsets.all(2.0),
-                        child: Icon(
-                          volumeIcon,
-                          size: 14.5,
-                          color: isMuted
-                              ? textColor.withValues(alpha: 0.45)
-                              : goldColor,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 2.0),
-
-                    // Micro Slider
-                    _DesktopVolumeMicroSlider(
-                      volume: volume,
-                      isMuted: isMuted,
-                      activeColor: isMuted
-                          ? textColor.withValues(alpha: 0.35)
-                          : goldColor,
-                      inactiveColor: textColor.withValues(alpha: 0.14),
-                      onChanged: (val) {
-                        context.read<AppVolumeCubit>().setVolume(val);
-                      },
-                    ),
-                    const SizedBox(width: 4.0),
-
-                    // Percentage Text
-                    SizedBox(
-                      width: 28.0,
-                      child: Text(
-                        '$percent%',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w600,
-                          color: textColor.withValues(alpha: 0.85),
-                          height: 1.0,
-                        ),
-                      ),
-                    ),
-                  ],
+            onPointerSignal: (event) {
+              if (event is PointerScrollEvent) {
+                _handleScroll(event, context, volume);
+              }
+            },
+            child: Container(
+              height: 24.0,
+              margin: const EdgeInsets.symmetric(horizontal: 6.0),
+              padding: const EdgeInsets.symmetric(horizontal: 6.0),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.white.withValues(alpha: _isHovered ? 0.08 : 0.04)
+                    : Colors.black.withValues(alpha: _isHovered ? 0.07 : 0.035),
+                borderRadius: BorderRadius.circular(12.0),
+                border: Border.all(
+                  color: goldColor.withValues(alpha: _isHovered ? 0.35 : 0.18),
+                  width: 0.8,
                 ),
               ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Mute / Unmute Toggle Icon Button
+                  GestureDetector(
+                    onTap: () => context.read<AppVolumeCubit>().toggleMute(),
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.all(2.0),
+                      child: Icon(
+                        volumeIcon,
+                        size: 14.5,
+                        color: isMuted
+                            ? textColor.withValues(alpha: 0.45)
+                            : goldColor,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 2.0),
+
+                  // Micro Slider
+                  _DesktopVolumeMicroSlider(
+                    volume: volume,
+                    isMuted: isMuted,
+                    activeColor: isMuted
+                        ? textColor.withValues(alpha: 0.35)
+                        : goldColor,
+                    inactiveColor: textColor.withValues(alpha: 0.14),
+                    onChanged: (val) {
+                      context.read<AppVolumeCubit>().setVolume(val);
+                    },
+                  ),
+                  const SizedBox(width: 4.0),
+
+                  // Percentage Text
+                  SizedBox(
+                    width: 28.0,
+                    child: Text(
+                      '$percent%',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w600,
+                        color: textColor.withValues(alpha: 0.85),
+                        height: 1.0,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          );
-        },
-      );
-    }
+          ),
+        );
+      },
+    );
   }
+}
 
 class _DesktopVolumeMicroSlider extends StatelessWidget {
   final double volume;
@@ -222,15 +229,20 @@ class _DesktopVolumeSliderPainter extends CustomPainter {
     }
 
     // 3. Thumb
-    final thumbCenterX =
-        (size.width * volume).clamp(thumbRadius, size.width - thumbRadius);
+    final thumbCenterX = (size.width * volume).clamp(
+      thumbRadius,
+      size.width - thumbRadius,
+    );
     final thumbCenter = Offset(thumbCenterX, centerY);
 
     final shadowPaint = Paint()
       ..color = Colors.black.withValues(alpha: 0.25)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5);
     canvas.drawCircle(
-        thumbCenter + const Offset(0, 0.8), thumbRadius, shadowPaint);
+      thumbCenter + const Offset(0, 0.8),
+      thumbRadius,
+      shadowPaint,
+    );
 
     final thumbPaint = Paint()
       ..color = activeColor

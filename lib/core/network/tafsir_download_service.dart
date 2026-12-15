@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import '../../features/quran_reader/data/datasources/quran_local_data_source.dart';
 import '../../features/quran_reader/data/datasources/quran_remote_data_source.dart';
 import '../../features/quran_reader/domain/entities/download_state.dart';

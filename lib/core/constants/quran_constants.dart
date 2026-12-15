@@ -25,7 +25,8 @@ class QuranConstants {
   static const int defaultTafsirId = 16;
   static const int defaultTranslationId = 20; // Saheeh International (EN)
   static const int indonesianKemenagTranslationId = 33; // Kemenag (ID)
-  static const int indonesianComplexTranslationId = 134; // King Fahad Complex (ID)
+  static const int indonesianComplexTranslationId =
+      134; // King Fahad Complex (ID)
   static const int defaultIndonesianTranslationId = 33;
   static const String preferredTranslationIdKey = 'preferred_translation_id';
 

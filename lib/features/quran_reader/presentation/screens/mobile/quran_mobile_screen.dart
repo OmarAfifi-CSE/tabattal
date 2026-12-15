@@ -1,30 +1,31 @@
-import '../../widgets/drawer/mobile/quran_drawer_mobile.dart';
-import '../../../../quran_hifz/presentation/widgets/mobile/hifz_toolbar_widget_mobile.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../widgets/mobile/quran_page_widget_mobile.dart';
-import '../../widgets/page_navigation/quran_page_navigator.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../core/constants/quran_constants.dart';
+import '../../../../../core/constants/quran_metadata.dart';
+import '../../../../../core/services/app_update_service.dart';
+import '../../../../../core/services/audio_preferences_service.dart';
+import '../../../../../core/services/quran_font_service.dart';
+import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/app_snack_bar.dart';
+import '../../../../../core/utils/verse_ref.dart';
+import '../../../../../core/utils/web_launch_intent.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../../../../quran_audio/presentation/bloc/audio_bloc.dart';
 import '../../../../quran_audio/presentation/bloc/audio_state.dart';
 import '../../../../quran_audio/presentation/widgets/mobile/media_control_bar_mobile.dart';
-import '../../../../../core/services/audio_preferences_service.dart';
-import '../../../domain/repositories/quran_repository.dart';
+import '../../../../quran_hifz/presentation/widgets/mobile/hifz_toolbar_widget_mobile.dart';
 import '../../../../quran_search/data/models/search_verse_model.dart';
-import '../../../../../core/utils/verse_ref.dart';
-import '../../../../../core/constants/quran_constants.dart';
-import '../../../../../core/theme/app_colors.dart';
-import '../../../../settings/presentation/bloc/settings_bloc.dart';
-import 'package:flutter/services.dart';
-import '../../../../../l10n/app_localizations.dart';
-import '../../../../../core/services/app_update_service.dart';
-import '../../../../../core/utils/app_snack_bar.dart';
-import '../../../../../core/services/quran_font_service.dart';
-import '../../../../../core/utils/web_launch_intent.dart';
-import '../../../../../core/constants/quran_metadata.dart';
-import '../../../data/models/verse_model.dart';
 import '../../../../quran_verse_card/presentation/widgets/mobile/verse_card_generator_sheet_mobile.dart';
+import '../../../../settings/presentation/bloc/settings_bloc.dart';
+import '../../../data/models/verse_model.dart';
+import '../../../domain/repositories/quran_repository.dart';
+import '../../widgets/drawer/mobile/quran_drawer_mobile.dart';
+import '../../widgets/mobile/quran_page_widget_mobile.dart';
+import '../../widgets/page_navigation/quran_page_navigator.dart';
 
 class QuranMobileScreen extends StatefulWidget {
   final int? initialPage;
@@ -250,8 +251,8 @@ class _QuranMobileScreenState extends State<QuranMobileScreen> {
                         state is! AudioIdle && state is! AudioError;
                     final double paddingBottom = isVisible
                         ? (_isAudioExpanded
-                            ? (kIsWeb ? 145.h : 125.h)
-                            : (kIsWeb ? 45.h : 42.h))
+                              ? (kIsWeb ? 145.h : 125.h)
+                              : (kIsWeb ? 45.h : 42.h))
                         : 0;
                     return AnimatedContainer(
                       duration: const Duration(milliseconds: 300),

@@ -1,9 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/quran_constants.dart';
 
-typedef QuranPageSpreadBuilder =
-    Widget Function(BuildContext context, int pageNumber);
+typedef QuranPageSpreadBuilder = Widget Function(
+  BuildContext context,
+  int pageNumber,
+);
 
 /// Navigates Quran pages in a fixed viewport and commits changes after a swipe.
 class QuranPageNavigator extends StatefulWidget {

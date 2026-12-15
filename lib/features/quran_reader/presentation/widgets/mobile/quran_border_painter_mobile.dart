@@ -1,6 +1,7 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _BorderPathDataMobile {
   final Path framePath;
@@ -50,8 +51,9 @@ class QuranBorderPainterMobile extends CustomPainter {
 
     final String cacheKey =
         '${W.toStringAsFixed(1)}_${H.toStringAsFixed(1)}_${isLeftPage}_${hizbCutCenters.map((c) => c.toStringAsFixed(1)).join(',')}';
-    _BorderPathDataMobile? data =
-        kDebugMode ? null : _borderCacheMobile[cacheKey];
+    _BorderPathDataMobile? data = kDebugMode
+        ? null
+        : _borderCacheMobile[cacheKey];
 
     if (data == null) {
       // 2. Constants for positioning
@@ -127,10 +129,22 @@ class QuranBorderPainterMobile extends CustomPainter {
           final Offset dir = tangent.vector;
           final Offset normal = Offset(-dir.dy, dir.dx);
 
-          allDiamondsPath.moveTo(pos.dx + dir.dx * diamondRadius, pos.dy + dir.dy * diamondRadius);
-          allDiamondsPath.lineTo(pos.dx + normal.dx * diamondRadius, pos.dy + normal.dy * diamondRadius);
-          allDiamondsPath.lineTo(pos.dx - dir.dx * diamondRadius, pos.dy - dir.dy * diamondRadius);
-          allDiamondsPath.lineTo(pos.dx - normal.dx * diamondRadius, pos.dy - normal.dy * diamondRadius);
+          allDiamondsPath.moveTo(
+            pos.dx + dir.dx * diamondRadius,
+            pos.dy + dir.dy * diamondRadius,
+          );
+          allDiamondsPath.lineTo(
+            pos.dx + normal.dx * diamondRadius,
+            pos.dy + normal.dy * diamondRadius,
+          );
+          allDiamondsPath.lineTo(
+            pos.dx - dir.dx * diamondRadius,
+            pos.dy - dir.dy * diamondRadius,
+          );
+          allDiamondsPath.lineTo(
+            pos.dx - normal.dx * diamondRadius,
+            pos.dy - normal.dy * diamondRadius,
+          );
           allDiamondsPath.close();
         }
       }

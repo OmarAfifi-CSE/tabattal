@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Global registry for the current Quran page repaint boundary key.
 class QuranPageRepaintRegistry {

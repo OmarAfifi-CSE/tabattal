@@ -1,9 +1,9 @@
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
+
 import '../../features/settings/presentation/bloc/settings_bloc.dart';
+import '../services/desktop_window_service.dart';
 import 'desktop_title_bar_volume_control.dart';
 
 /// Luxury custom desktop window title bar for Tabattal.
@@ -26,7 +26,9 @@ class DesktopTitleBar extends StatefulWidget implements PreferredSizeWidget {
   State<DesktopTitleBar> createState() => _DesktopTitleBarState();
 }
 
-class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
+class _DesktopTitleBarState extends State<DesktopTitleBar> {
+  Window? _window;
+  ListenerId? _windowListenerId;
   bool _isMaximized = false;
   bool _isHoverMinimize = false;
   bool _isHoverMaximize = false;
@@ -35,53 +37,44 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
   @override
   void initState() {
     super.initState();
-    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-      windowManager.addListener(this);
-      _checkMaximized();
+    if (DesktopWindowService.isDesktop) {
+      _window = DesktopWindowService.currentWindow;
+      _windowListenerId = DesktopWindowService.addListener(_onWindowEvent);
+      _isMaximized = DesktopWindowService.isMaximized;
     }
   }
 
   @override
   void dispose() {
-    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-      windowManager.removeListener(this);
-    }
+    DesktopWindowService.removeListener(_windowListenerId);
+    _windowListenerId = null;
     super.dispose();
   }
 
-  Future<void> _checkMaximized() async {
-    try {
-      final maximized = await windowManager.isMaximized();
-      if (mounted) {
-        setState(() => _isMaximized = maximized);
-      }
-    } catch (_) {}
+  void _onWindowEvent(WindowEvent event) {
+    switch (event) {
+      case WindowMaximizedEvent():
+      case WindowRestoredEvent():
+        final isMaximized = DesktopWindowService.isMaximized;
+        if (isMaximized != _isMaximized && mounted) {
+          setState(() => _isMaximized = isMaximized);
+        }
+      default:
+        break;
+    }
   }
 
-  @override
-  void onWindowMaximize() {
-    if (mounted) setState(() => _isMaximized = true);
-  }
-
-  @override
-  void onWindowUnmaximize() {
-    if (mounted) setState(() => _isMaximized = false);
-  }
-
-  Future<void> _toggleMaximize() async {
-    try {
-      final isMax = await windowManager.isMaximized();
-      if (isMax) {
-        await windowManager.unmaximize();
-      } else {
-        await windowManager.maximize();
-      }
-    } catch (_) {}
+  void _toggleMaximize() {
+    DesktopWindowService.toggleMaximize();
+    final isMaximized = DesktopWindowService.isMaximized;
+    if (isMaximized != _isMaximized && mounted) {
+      setState(() => _isMaximized = isMaximized);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb || (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS)) {
+    if (!DesktopWindowService.isDesktop) {
       return const SizedBox.shrink();
     }
 
@@ -110,6 +103,7 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
             children: [
               // 1. App Icon & Branding (Draggable Area)
               DragToMoveArea(
+                window: _window,
                 child: Container(
                   height: DesktopTitleBar.barHeight,
                   padding: const EdgeInsets.symmetric(horizontal: 12.0),
@@ -146,10 +140,7 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
                                 decoration: TextDecoration.none,
                               ),
                             ),
-                            TextSpan(
-                              text: '  •  ',
-                              
-                            ),
+                            TextSpan(text: '  •  '),
                             TextSpan(
                               text: 'تَـبَـتَّـلْ',
                               style: TextStyle(
@@ -166,103 +157,106 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
                 ),
               ),
 
-            // 2. Center Draggable & Double-Click Expand Area
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onDoubleTap: _toggleMaximize,
-                child: const DragToMoveArea(
-                  child: SizedBox(
-                    height: DesktopTitleBar.barHeight,
+              // 2. Center Draggable & Double-Click Expand Area
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onDoubleTap: _toggleMaximize,
+                  child: DragToMoveArea(
+                    window: _window,
+                    child: const SizedBox(height: DesktopTitleBar.barHeight),
                   ),
                 ),
               ),
-            ),
 
-            // Volume Control
-            const DesktopTitleBarVolumeControl(),
+              // Volume Control
+              const DesktopTitleBarVolumeControl(),
 
-            // 3. Desktop Window Controls (Minimize, Maximize / Restore, Close)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Minimize Button
-                MouseRegion(
-                  onEnter: (_) => setState(() => _isHoverMinimize = true),
-                  onExit: (_) => setState(() => _isHoverMinimize = false),
-                  child: GestureDetector(
-                    onTap: () => windowManager.minimize(),
-                    behavior: HitTestBehavior.opaque,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      width: 46.0,
-                      height: DesktopTitleBar.barHeight,
-                      color: _isHoverMinimize ? buttonHoverColor : Colors.transparent,
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.remove_rounded,
-                        size: 16.0,
-                        color: textColor.withValues(alpha: 0.85),
+              // 3. Desktop Window Controls (Minimize, Maximize / Restore, Close)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Minimize Button
+                  MouseRegion(
+                    onEnter: (_) => setState(() => _isHoverMinimize = true),
+                    onExit: (_) => setState(() => _isHoverMinimize = false),
+                    child: GestureDetector(
+                      onTap: DesktopWindowService.minimize,
+                      behavior: HitTestBehavior.opaque,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        width: 46.0,
+                        height: DesktopTitleBar.barHeight,
+                        color: _isHoverMinimize
+                            ? buttonHoverColor
+                            : Colors.transparent,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.remove_rounded,
+                          size: 16.0,
+                          color: textColor.withValues(alpha: 0.85),
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-                // Maximize / Restore Button
-                MouseRegion(
-                  onEnter: (_) => setState(() => _isHoverMaximize = true),
-                  onExit: (_) => setState(() => _isHoverMaximize = false),
-                  child: GestureDetector(
-                    onTap: _toggleMaximize,
-                    behavior: HitTestBehavior.opaque,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      width: 46.0,
-                      height: DesktopTitleBar.barHeight,
-                      color: _isHoverMaximize ? buttonHoverColor : Colors.transparent,
-                      alignment: Alignment.center,
-                      child: Icon(
-                        _isMaximized
-                            ? Icons.filter_none_rounded
-                            : Icons.crop_square_rounded,
-                        size: _isMaximized ? 12.0 : 13.5,
-                        color: textColor.withValues(alpha: 0.85),
+                  // Maximize / Restore Button
+                  MouseRegion(
+                    onEnter: (_) => setState(() => _isHoverMaximize = true),
+                    onExit: (_) => setState(() => _isHoverMaximize = false),
+                    child: GestureDetector(
+                      onTap: _toggleMaximize,
+                      behavior: HitTestBehavior.opaque,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        width: 46.0,
+                        height: DesktopTitleBar.barHeight,
+                        color: _isHoverMaximize
+                            ? buttonHoverColor
+                            : Colors.transparent,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          _isMaximized
+                              ? Icons.filter_none_rounded
+                              : Icons.crop_square_rounded,
+                          size: _isMaximized ? 12.0 : 13.5,
+                          color: textColor.withValues(alpha: 0.85),
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-                // Close Button
-                MouseRegion(
-                  onEnter: (_) => setState(() => _isHoverClose = true),
-                  onExit: (_) => setState(() => _isHoverClose = false),
-                  child: GestureDetector(
-                    onTap: () => windowManager.close(),
-                    behavior: HitTestBehavior.opaque,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      width: 46.0,
-                      height: DesktopTitleBar.barHeight,
-                      color: _isHoverClose
-                          ? const Color(0xFFE81123)
-                          : Colors.transparent,
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 15.0,
+                  // Close Button
+                  MouseRegion(
+                    onEnter: (_) => setState(() => _isHoverClose = true),
+                    onExit: (_) => setState(() => _isHoverClose = false),
+                    child: GestureDetector(
+                      onTap: DesktopWindowService.close,
+                      behavior: HitTestBehavior.opaque,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        width: 46.0,
+                        height: DesktopTitleBar.barHeight,
                         color: _isHoverClose
-                            ? Colors.white
-                            : textColor.withValues(alpha: 0.85),
+                            ? const Color(0xFFE81123)
+                            : Colors.transparent,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 15.0,
+                          color: _isHoverClose
+                              ? Colors.white
+                              : textColor.withValues(alpha: 0.85),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class VideoThemePreset {
   final String id;
@@ -207,9 +207,6 @@ class VideoThemePreset {
   ];
 
   static VideoThemePreset getById(String id) {
-    return allPresets.firstWhere(
-      (p) => p.id == id,
-      orElse: () => cream,
-    );
+    return allPresets.firstWhere((p) => p.id == id, orElse: () => cream);
   }
 }

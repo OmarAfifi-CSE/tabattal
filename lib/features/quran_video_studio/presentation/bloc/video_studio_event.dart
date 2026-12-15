@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+
 import '../../../quran_reader/data/models/verse_model.dart';
 import '../../domain/entities/video_enums.dart';
 import '../../domain/entities/video_theme_preset.dart';
@@ -139,13 +140,13 @@ class VideoStudioOptionToggled extends VideoStudioEvent {
 
   @override
   List<Object?> get props => [
-        showSurahBadge,
-        showReciterName,
-        showCardFrame,
-        showTafsir,
-        showEnglishTranslation,
-        showAudioWaveform,
-      ];
+    showSurahBadge,
+    showReciterName,
+    showCardFrame,
+    showTafsir,
+    showEnglishTranslation,
+    showAudioWaveform,
+  ];
 }
 
 class VideoStudioPlaybackToggled extends VideoStudioEvent {
@@ -164,10 +165,7 @@ class VideoStudioPlaybackStateChanged extends VideoStudioEvent {
   final bool isPlaying;
   final bool isReset;
 
-  const VideoStudioPlaybackStateChanged(
-    this.isPlaying, {
-    this.isReset = false,
-  });
+  const VideoStudioPlaybackStateChanged(this.isPlaying, {this.isReset = false});
 
   @override
   List<Object?> get props => [isPlaying, isReset];
@@ -198,7 +196,9 @@ class VideoStudioQualityChanged extends VideoStudioEvent {
 class VideoStudioExportStarted extends VideoStudioEvent {
   final VideoExportAction action;
 
-  const VideoStudioExportStarted({this.action = VideoExportAction.saveToGallery});
+  const VideoStudioExportStarted({
+    this.action = VideoExportAction.saveToGallery,
+  });
 
   @override
   List<Object?> get props => [action];

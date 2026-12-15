@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../theme/app_colors.dart';
 
 /// Standardized, premium floating SnackBar for Tabattal app.
@@ -44,7 +45,8 @@ class AppSnackBar {
     if (!context.mounted) return;
 
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    final effectiveIcon = icon ??
+    final effectiveIcon =
+        icon ??
         (isError
             ? Icons.error_outline_rounded
             : Icons.check_circle_outline_rounded);
@@ -70,11 +72,7 @@ class AppSnackBar {
                   color: activeColor.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  effectiveIcon,
-                  color: activeColor,
-                  size: 20.r,
-                ),
+                child: Icon(effectiveIcon, color: activeColor, size: 20.r),
               ),
               SizedBox(width: 12.w),
               Expanded(

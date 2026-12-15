@@ -1,5 +1,6 @@
 // ignore_for_file: depend_on_referenced_packages
 import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
@@ -22,13 +23,14 @@ class _MockPlatform extends JustAudioPlatform {
       player = _MockPlayer(request.id);
 
   @override
-  Future<DisposePlayerResponse> disposePlayer(DisposePlayerRequest request) async =>
-      DisposePlayerResponse();
+  Future<DisposePlayerResponse> disposePlayer(
+    DisposePlayerRequest request,
+  ) async => DisposePlayerResponse();
 
   @override
   Future<DisposeAllPlayersResponse> disposeAllPlayers(
-          DisposeAllPlayersRequest request) async =>
-      DisposeAllPlayersResponse();
+    DisposeAllPlayersRequest request,
+  ) async => DisposeAllPlayersResponse();
 }
 
 class _MockPlayer extends AudioPlayerPlatform {
@@ -55,16 +57,18 @@ class _MockPlayer extends AudioPlayerPlatform {
     if (currentIndex != null) {
       _currentIndex = currentIndex;
     }
-    events.add(PlaybackEventMessage(
-      processingState: state,
-      updateTime: DateTime.now(),
-      updatePosition: position,
-      bufferedPosition: const Duration(minutes: 5),
-      duration: const Duration(minutes: 5),
-      currentIndex: _currentIndex,
-      icyMetadata: null,
-      androidAudioSessionId: null,
-    ));
+    events.add(
+      PlaybackEventMessage(
+        processingState: state,
+        updateTime: DateTime.now(),
+        updatePosition: position,
+        bufferedPosition: const Duration(minutes: 5),
+        duration: const Duration(minutes: 5),
+        currentIndex: _currentIndex,
+        icyMetadata: null,
+        androidAudioSessionId: null,
+      ),
+    );
   }
 
   LoadRequest? lastLoadRequest;
@@ -114,13 +118,13 @@ class _MockPlayer extends AudioPlayerPlatform {
       SetLoopModeResponse();
 
   @override
-  Future<SetShuffleModeResponse> setShuffleMode(SetShuffleModeRequest request) async =>
-      SetShuffleModeResponse();
+  Future<SetShuffleModeResponse> setShuffleMode(
+    SetShuffleModeRequest request,
+  ) async => SetShuffleModeResponse();
 
   @override
   Future<SetPitchResponse> setPitch(SetPitchRequest request) async =>
       SetPitchResponse();
-
 }
 
 class _MockPreferencesService extends Fake implements AudioPreferencesService {
@@ -158,24 +162,24 @@ class _MockDownloadManager extends Fake implements AudioDownloadManager {
   String? mockLocalVerse;
 
   @override
-  Future<String> getReciterDirectory(String category, String reciterKey) async =>
-      '/mock/reciter';
+  Future<String> getReciterDirectory(
+    String category,
+    String reciterKey,
+  ) async => '/mock/reciter';
 
   @override
   Future<String?> getLocalVersePath(
     String category,
     String reciterKey,
     int verseId,
-  ) async =>
-      mockLocalVerse;
+  ) async => mockLocalVerse;
 
   @override
   Future<String?> getLocalSurahPath(
     String category,
     String reciterKey,
     int surah,
-  ) async =>
-      mockLocalSurah;
+  ) async => mockLocalSurah;
 
   @override
   Future<void> autoCacheSurah(
@@ -232,7 +236,10 @@ class _MockAudioHandler extends Fake implements QuranAudioHandler {
   }
 
   @override
-  Future<void> showStoppedNotification({required String title, required String subtitle}) async {
+  Future<void> showStoppedNotification({
+    required String title,
+    required String subtitle,
+  }) async {
     lastStoppedTitle = title;
     lastStoppedSubtitle = subtitle;
   }
@@ -265,13 +272,48 @@ class _MockTimingService extends Fake implements SurahAudioTimingService {
         surah: 1,
         audioUrl: 'https://download.quranicaudio.com/quran/minshawi/001.mp3',
         verseTimings: [
-          VerseTimestamp(surah: 1, ayah: 1, start: Duration.zero, end: Duration(seconds: 5)),
-          VerseTimestamp(surah: 1, ayah: 2, start: Duration(seconds: 5), end: Duration(seconds: 11)),
-          VerseTimestamp(surah: 1, ayah: 3, start: Duration(seconds: 11), end: Duration(seconds: 16)),
-          VerseTimestamp(surah: 1, ayah: 4, start: Duration(seconds: 16), end: Duration(seconds: 21)),
-          VerseTimestamp(surah: 1, ayah: 5, start: Duration(seconds: 21), end: Duration(seconds: 28)),
-          VerseTimestamp(surah: 1, ayah: 6, start: Duration(seconds: 28), end: Duration(seconds: 35)),
-          VerseTimestamp(surah: 1, ayah: 7, start: Duration(seconds: 35), end: Duration(seconds: 48)),
+          VerseTimestamp(
+            surah: 1,
+            ayah: 1,
+            start: Duration.zero,
+            end: Duration(seconds: 5),
+          ),
+          VerseTimestamp(
+            surah: 1,
+            ayah: 2,
+            start: Duration(seconds: 5),
+            end: Duration(seconds: 11),
+          ),
+          VerseTimestamp(
+            surah: 1,
+            ayah: 3,
+            start: Duration(seconds: 11),
+            end: Duration(seconds: 16),
+          ),
+          VerseTimestamp(
+            surah: 1,
+            ayah: 4,
+            start: Duration(seconds: 16),
+            end: Duration(seconds: 21),
+          ),
+          VerseTimestamp(
+            surah: 1,
+            ayah: 5,
+            start: Duration(seconds: 21),
+            end: Duration(seconds: 28),
+          ),
+          VerseTimestamp(
+            surah: 1,
+            ayah: 6,
+            start: Duration(seconds: 28),
+            end: Duration(seconds: 35),
+          ),
+          VerseTimestamp(
+            surah: 1,
+            ayah: 7,
+            start: Duration(seconds: 35),
+            end: Duration(seconds: 48),
+          ),
         ],
       );
     }
@@ -279,8 +321,18 @@ class _MockTimingService extends Fake implements SurahAudioTimingService {
       surah: 2,
       audioUrl: 'https://download.quranicaudio.com/quran/minshawi/002.mp3',
       verseTimings: [
-        VerseTimestamp(surah: 2, ayah: 1, start: Duration.zero, end: Duration(seconds: 8)),
-        VerseTimestamp(surah: 2, ayah: 2, start: Duration(seconds: 8), end: Duration(seconds: 18)),
+        VerseTimestamp(
+          surah: 2,
+          ayah: 1,
+          start: Duration.zero,
+          end: Duration(seconds: 8),
+        ),
+        VerseTimestamp(
+          surah: 2,
+          ayah: 2,
+          start: Duration(seconds: 8),
+          end: Duration(seconds: 18),
+        ),
       ],
     );
   }
@@ -325,37 +377,54 @@ void main() {
       expect(bloc.currentRepeatCount, 1);
     });
 
-    test('PlayVerse emits AudioLoading then AudioPlaying with correct verseId', () async {
-      final states = <AudioState>[];
-      final sub = bloc.stream.listen(states.add);
+    test(
+      'PlayVerse emits AudioLoading then AudioPlaying with correct verseId',
+      () async {
+        final states = <AudioState>[];
+        final sub = bloc.stream.listen(states.add);
 
-      bloc.add(const PlayVerse('', 1001));
-      await Future.delayed(const Duration(milliseconds: 100));
+        bloc.add(const PlayVerse('', 1001));
+        await Future.delayed(const Duration(milliseconds: 100));
 
-      expect(states, [
-        isA<AudioLoading>(),
-        isA<AudioPlaying>().having((s) => s.currentVerseId, 'currentVerseId', 1001),
-      ]);
+        expect(states, [
+          isA<AudioLoading>(),
+          isA<AudioPlaying>().having(
+            (s) => s.currentVerseId,
+            'currentVerseId',
+            1001,
+          ),
+        ]);
 
-      await sub.cancel();
-    });
+        await sub.cancel();
+      },
+    );
 
-    test('NextAyah within same surah advances ayah via sub-millisecond seek', () async {
-      final states = <AudioState>[];
-      final sub = bloc.stream.listen(states.add);
+    test(
+      'NextAyah within same surah advances ayah via sub-millisecond seek',
+      () async {
+        final states = <AudioState>[];
+        final sub = bloc.stream.listen(states.add);
 
-      // Play 1:1 first
-      bloc.add(const PlayVerse('', 1001));
-      await Future.delayed(const Duration(milliseconds: 50));
+        // Play 1:1 first
+        bloc.add(const PlayVerse('', 1001));
+        await Future.delayed(const Duration(milliseconds: 50));
 
-      // Advance to 1:2
-      bloc.add(const NextAyah());
-      await Future.delayed(const Duration(milliseconds: 50));
+        // Advance to 1:2
+        bloc.add(const NextAyah());
+        await Future.delayed(const Duration(milliseconds: 50));
 
-      expect(states.last, isA<AudioPlaying>().having((s) => s.currentVerseId, 'currentVerseId', 1002));
+        expect(
+          states.last,
+          isA<AudioPlaying>().having(
+            (s) => s.currentVerseId,
+            'currentVerseId',
+            1002,
+          ),
+        );
 
-      await sub.cancel();
-    });
+        await sub.cancel();
+      },
+    );
 
     test('PreviousAyah within same surah rewinds to previous ayah', () async {
       final states = <AudioState>[];
@@ -369,7 +438,14 @@ void main() {
       bloc.add(const PreviousAyah());
       await Future.delayed(const Duration(milliseconds: 50));
 
-      expect(states.last, isA<AudioPlaying>().having((s) => s.currentVerseId, 'currentVerseId', 1001));
+      expect(
+        states.last,
+        isA<AudioPlaying>().having(
+          (s) => s.currentVerseId,
+          'currentVerseId',
+          1001,
+        ),
+      );
 
       await sub.cancel();
     });
@@ -383,11 +459,25 @@ void main() {
 
       bloc.add(const PauseAudio());
       await Future.delayed(const Duration(milliseconds: 50));
-      expect(states.last, isA<AudioPaused>().having((s) => s.currentVerseId, 'currentVerseId', 1003));
+      expect(
+        states.last,
+        isA<AudioPaused>().having(
+          (s) => s.currentVerseId,
+          'currentVerseId',
+          1003,
+        ),
+      );
 
       bloc.add(const ResumeAudio());
       await Future.delayed(const Duration(milliseconds: 50));
-      expect(states.last, isA<AudioPlaying>().having((s) => s.currentVerseId, 'currentVerseId', 1003));
+      expect(
+        states.last,
+        isA<AudioPlaying>().having(
+          (s) => s.currentVerseId,
+          'currentVerseId',
+          1003,
+        ),
+      );
 
       await sub.cancel();
     });
@@ -407,16 +497,19 @@ void main() {
       await sub.cancel();
     });
 
-    test('ChangeRepeatCount saves to preferences and updates active state', () async {
-      bloc.add(const PlayVerse('', 1001));
-      await Future.delayed(const Duration(milliseconds: 50));
+    test(
+      'ChangeRepeatCount saves to preferences and updates active state',
+      () async {
+        bloc.add(const PlayVerse('', 1001));
+        await Future.delayed(const Duration(milliseconds: 50));
 
-      bloc.add(const ChangeRepeatCount(3));
-      await Future.delayed(const Duration(milliseconds: 50));
+        bloc.add(const ChangeRepeatCount(3));
+        await Future.delayed(const Duration(milliseconds: 50));
 
-      expect(bloc.currentRepeatCount, 3);
-      expect(mockPrefs.repeatCount, 3);
-    });
+        expect(bloc.currentRepeatCount, 3);
+        expect(mockPrefs.repeatCount, 3);
+      },
+    );
 
     test('PlayVerse with same surah performs instant seek without re-loading audio', () async {
       final states = <AudioState>[];
@@ -432,7 +525,14 @@ void main() {
       // Notice NO second AudioLoading() is emitted because the surah is already loaded!
       final loadingCount = states.whereType<AudioLoading>().length;
       expect(loadingCount, 1);
-      expect(states.last, isA<AudioPlaying>().having((s) => s.currentVerseId, 'currentVerseId', 1005));
+      expect(
+        states.last,
+        isA<AudioPlaying>().having(
+          (s) => s.currentVerseId,
+          'currentVerseId',
+          1005,
+        ),
+      );
 
       await sub.cancel();
     });
@@ -461,7 +561,10 @@ void main() {
       bloc.add(const PlayVerse('', 1001));
       await Future.delayed(const Duration(milliseconds: 50));
 
-      expect(states.any((s) => s is AudioPlaying && s.currentVerseId == 1001), isTrue);
+      expect(
+        states.any((s) => s is AudioPlaying && s.currentVerseId == 1001),
+        isTrue,
+      );
 
       // Next Ayah in direct stream skips 15 seconds forward
       bloc.add(const NextAyah());
@@ -473,7 +576,14 @@ void main() {
 
       final loadingCount = states.whereType<AudioLoading>().length;
       expect(loadingCount, 1);
-      expect(states.last, isA<AudioPlaying>().having((s) => s.currentVerseId, 'currentVerseId', 1005));
+      expect(
+        states.last,
+        isA<AudioPlaying>().having(
+          (s) => s.currentVerseId,
+          'currentVerseId',
+          1005,
+        ),
+      );
 
       // Previous Ayah rewinds
       bloc.add(const PreviousAyah());
@@ -526,7 +636,13 @@ void main() {
       expect(playStateCountBefore, 1);
 
       // 2. Change reciter with restartPlayback: false (e.g. from bottom sheet)
-      bloc.add(const ChangeReciter('مرتل', 'محمود خليل الحصري', restartPlayback: false));
+      bloc.add(
+        const ChangeReciter(
+          'مرتل',
+          'محمود خليل الحصري',
+          restartPlayback: false,
+        ),
+      );
       await Future.delayed(const Duration(milliseconds: 60));
 
       // Notice reciter is saved without triggering duplicate PlayVerse!
@@ -547,7 +663,10 @@ void main() {
       bloc.add(const PlayVerse('', 1001));
       await Future.delayed(const Duration(milliseconds: 60));
 
-      expect(states.any((s) => s is AudioPlaying && s.currentVerseId == 1001), isTrue);
+      expect(
+        states.any((s) => s is AudioPlaying && s.currentVerseId == 1001),
+        isTrue,
+      );
 
       await sub.cancel();
     });
@@ -563,26 +682,37 @@ void main() {
       bloc.add(const PlayVerse('', 1001));
       await Future.delayed(const Duration(milliseconds: 60));
 
-      expect(states.any((s) => s is AudioPlaying && s.currentVerseId == 1001), isTrue);
+      expect(
+        states.any((s) => s is AudioPlaying && s.currentVerseId == 1001),
+        isTrue,
+      );
 
       await sub.cancel();
     });
 
-    test('PlayVerse offline emits audioErrorNoInternet when no local files exist', () async {
-      mockTiming.returnNull = true; // Offline
-      mockDownload.mockLocalSurah = null;
-      mockDownload.mockLocalVerse = null;
+    test(
+      'PlayVerse offline emits audioErrorNoInternet when no local files exist',
+      () async {
+        mockTiming.returnNull = true; // Offline
+        mockDownload.mockLocalSurah = null;
+        mockDownload.mockLocalVerse = null;
 
-      final states = <AudioState>[];
-      final sub = bloc.stream.listen(states.add);
+        final states = <AudioState>[];
+        final sub = bloc.stream.listen(states.add);
 
-      bloc.add(const PlayVerse('', 1001));
-      await Future.delayed(const Duration(milliseconds: 60));
+        bloc.add(const PlayVerse('', 1001));
+        await Future.delayed(const Duration(milliseconds: 60));
 
-      expect(states.any((s) => s is AudioError && s.message == 'audioErrorNoInternet'), isTrue);
+        expect(
+          states.any(
+            (s) => s is AudioError && s.message == 'audioErrorNoInternet',
+          ),
+          isTrue,
+        );
 
-      await sub.cancel();
-    });
+        await sub.cancel();
+      },
+    );
 
     test('SurahDeletedEvent hot-swaps active playing local surah to remote stream without error', () async {
       mockDownload.mockLocalSurah = '/local/surahs/001.mp3';
@@ -594,18 +724,30 @@ void main() {
       bloc.add(const PlayVerse('', 1001));
       await Future.delayed(const Duration(milliseconds: 60));
 
-      expect(states.any((s) => s is AudioPlaying && s.currentVerseId == 1001), isTrue);
+      expect(
+        states.any((s) => s is AudioPlaying && s.currentVerseId == 1001),
+        isTrue,
+      );
 
       // Now user deletes surah 1
-      bloc.add(const SurahDeletedEvent(
-        surahNumber: 1,
-        category: 'murattal',
-        reciterKey: 'abdul_basit',
-      ));
+      bloc.add(
+        const SurahDeletedEvent(
+          surahNumber: 1,
+          category: 'murattal',
+          reciterKey: 'abdul_basit',
+        ),
+      );
       await Future.delayed(const Duration(milliseconds: 60));
 
       // Playback remains in AudioPlaying state without throwing AudioError
-      expect(states.last, isA<AudioPlaying>().having((s) => s.currentVerseId, 'currentVerseId', 1001));
+      expect(
+        states.last,
+        isA<AudioPlaying>().having(
+          (s) => s.currentVerseId,
+          'currentVerseId',
+          1001,
+        ),
+      );
       expect(states.any((s) => s is AudioError), isFalse);
 
       await sub.cancel();
@@ -621,7 +763,10 @@ void main() {
       bloc.add(const PlayVerse('', 1001));
       await Future.delayed(const Duration(milliseconds: 60));
 
-      expect(states.any((s) => s is AudioPlaying && s.currentVerseId == 1001), isTrue);
+      expect(
+        states.any((s) => s is AudioPlaying && s.currentVerseId == 1001),
+        isTrue,
+      );
 
       // Now mock that the local file is no longer on disk / deleted
       mockDownload.mockLocalSurah = null;
@@ -631,7 +776,14 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 60));
 
       // Successfully transitioned to ayah 3 via remote stream without error
-      expect(states.last, isA<AudioPlaying>().having((s) => s.currentVerseId, 'currentVerseId', 1003));
+      expect(
+        states.last,
+        isA<AudioPlaying>().having(
+          (s) => s.currentVerseId,
+          'currentVerseId',
+          1003,
+        ),
+      );
       expect(states.any((s) => s is AudioError), isFalse);
 
       await sub.cancel();
@@ -647,19 +799,31 @@ void main() {
       bloc.add(const PlayVerse('', 1001));
       await Future.delayed(const Duration(milliseconds: 60));
 
-      expect(states.any((s) => s is AudioPlaying && s.currentVerseId == 1001), isTrue);
+      expect(
+        states.any((s) => s is AudioPlaying && s.currentVerseId == 1001),
+        isTrue,
+      );
 
       // Now surah finishes downloading
       mockDownload.mockLocalSurah = '/local/surahs/001.mp3';
-      bloc.add(const SurahDownloadedEvent(
-        surahNumber: 1,
-        category: 'murattal',
-        reciterKey: 'abdul_basit',
-      ));
+      bloc.add(
+        const SurahDownloadedEvent(
+          surahNumber: 1,
+          category: 'murattal',
+          reciterKey: 'abdul_basit',
+        ),
+      );
       await Future.delayed(const Duration(milliseconds: 60));
 
       // Playback continues playing smoothly as local file
-      expect(states.last, isA<AudioPlaying>().having((s) => s.currentVerseId, 'currentVerseId', 1001));
+      expect(
+        states.last,
+        isA<AudioPlaying>().having(
+          (s) => s.currentVerseId,
+          'currentVerseId',
+          1001,
+        ),
+      );
       expect(states.any((s) => s is AudioError), isFalse);
 
       await sub.cancel();
@@ -671,7 +835,14 @@ void main() {
       bloc.add(const PlayVerse('', 1001));
       await Future.delayed(const Duration(milliseconds: 60));
 
-      expect(bloc.state, isA<AudioPlaying>().having((s) => s.currentVerseId, 'currentVerseId', 1001));
+      expect(
+        bloc.state,
+        isA<AudioPlaying>().having(
+          (s) => s.currentVerseId,
+          'currentVerseId',
+          1001,
+        ),
+      );
       // Must be null to avoid scheduling an explicit seek-to-0 in ExoPlayer/AVPlayer/WinRT
       expect(mockPlatform.player.lastLoadRequest?.initialPosition, isNull);
     });
@@ -682,27 +853,46 @@ void main() {
       bloc.add(const PlayVerse('', 1002));
       await Future.delayed(const Duration(milliseconds: 60));
 
-      expect(bloc.state, isA<AudioPlaying>().having((s) => s.currentVerseId, 'currentVerseId', 1002));
+      expect(
+        bloc.state,
+        isA<AudioPlaying>().having(
+          (s) => s.currentVerseId,
+          'currentVerseId',
+          1002,
+        ),
+      );
       // Ayah 2 starts at 5 seconds; +50ms keeps the native landing inside ayah 2
-      expect(mockPlatform.player.lastLoadRequest?.initialPosition, equals(const Duration(milliseconds: 5050)));
+      expect(
+        mockPlatform.player.lastLoadRequest?.initialPosition,
+        equals(const Duration(milliseconds: 5050)),
+      );
     });
 
-    test('Media notification title includes Ayah for reciters with verse tracking', () async {
-      mockPrefs.appLocale = 'ar';
-      bloc.add(const PlayVerse('', 1001));
-      await Future.delayed(const Duration(milliseconds: 60));
+    test(
+      'Media notification title includes Ayah for reciters with verse tracking',
+      () async {
+        mockPrefs.appLocale = 'ar';
+        bloc.add(const PlayVerse('', 1001));
+        await Future.delayed(const Duration(milliseconds: 60));
 
-      expect(mockHandler.lastUpdatedItem?.title, contains('آية'));
-      expect(mockHandler.lastUpdatedItem?.title, equals('${QuranMetadata.getSurahNameWithTashkeel(1)} • آية ١'));
+        expect(mockHandler.lastUpdatedItem?.title, contains('آية'));
+        expect(
+          mockHandler.lastUpdatedItem?.title,
+          equals('${QuranMetadata.getSurahNameWithTashkeel(1)} • آية ١'),
+        );
 
-      // Test English locale
-      mockPrefs.appLocale = 'en';
-      bloc.add(const PlayVerse('', 1002));
-      await Future.delayed(const Duration(milliseconds: 60));
+        // Test English locale
+        mockPrefs.appLocale = 'en';
+        bloc.add(const PlayVerse('', 1002));
+        await Future.delayed(const Duration(milliseconds: 60));
 
-      expect(mockHandler.lastUpdatedItem?.title, contains('Ayah'));
-      expect(mockHandler.lastUpdatedItem?.title, equals('Surah ${QuranMetadata.getSurahNameEnglish(1)} • Ayah 2'));
-    });
+        expect(mockHandler.lastUpdatedItem?.title, contains('Ayah'));
+        expect(
+          mockHandler.lastUpdatedItem?.title,
+          equals('Surah ${QuranMetadata.getSurahNameEnglish(1)} • Ayah 2'),
+        );
+      },
+    );
 
     test('Media notification title omits Ayah for untimed reciters without verse tracking', () async {
       mockTiming.returnDirectNoTimings = true;
@@ -713,7 +903,10 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 60));
 
       expect(mockHandler.lastUpdatedItem?.title, isNot(contains('آية')));
-      expect(mockHandler.lastUpdatedItem?.title, equals(QuranMetadata.getSurahNameWithTashkeel(1)));
+      expect(
+        mockHandler.lastUpdatedItem?.title,
+        equals(QuranMetadata.getSurahNameWithTashkeel(1)),
+      );
 
       // English locale
       mockPrefs.appLocale = 'en';
@@ -721,7 +914,10 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 60));
 
       expect(mockHandler.lastUpdatedItem?.title, isNot(contains('Ayah')));
-      expect(mockHandler.lastUpdatedItem?.title, equals('Surah ${QuranMetadata.getSurahNameEnglish(1)}'));
+      expect(
+        mockHandler.lastUpdatedItem?.title,
+        equals('Surah ${QuranMetadata.getSurahNameEnglish(1)}'),
+      );
     });
 
     test('Stopped notification omits Ayah and customizes subtitle for untimed reciters', () async {
@@ -731,12 +927,22 @@ void main() {
       bloc.add(const PlayVerse('', 1001));
       await Future.delayed(const Duration(milliseconds: 60));
 
-      bloc.add(AudioPlatformError(PlayerException(0, 'Failed host lookup socketexception', 0)));
+      bloc.add(
+        AudioPlatformError(
+          PlayerException(0, 'Failed host lookup socketexception', 0),
+        ),
+      );
       await Future.delayed(const Duration(milliseconds: 60));
 
-      expect(mockHandler.lastStoppedTitle, equals('${QuranMetadata.getSurahNameWithTashkeel(1)} (توقفت)'));
+      expect(
+        mockHandler.lastStoppedTitle,
+        equals('${QuranMetadata.getSurahNameWithTashkeel(1)} (توقفت)'),
+      );
       expect(mockHandler.lastStoppedTitle, isNot(contains('آية')));
-      expect(mockHandler.lastStoppedSubtitle, equals('يلزم الإنترنت لتشغيل السور غير المحملة'));
+      expect(
+        mockHandler.lastStoppedSubtitle,
+        equals('يلزم الإنترنت لتشغيل السور غير المحملة'),
+      );
     });
 
     test('Switching to untimed reciter emits AudioPlaying with isTimingUnavailable=true and preserves flag on resume and state change', () async {
@@ -749,7 +955,13 @@ void main() {
 
       // 2. Switch to untimed reciter
       mockTiming.returnDirectNoTimings = true;
-      bloc.add(const ChangeReciter('famousReciters', 'ماهر المعيقلي', restartPlayback: true));
+      bloc.add(
+        const ChangeReciter(
+          'famousReciters',
+          'ماهر المعيقلي',
+          restartPlayback: true,
+        ),
+      );
       await Future.delayed(const Duration(milliseconds: 100));
 
       expect(bloc.state, isA<AudioPlaying>());
@@ -781,7 +993,10 @@ void main() {
 
       // Ayah 2 starts at 5 seconds; the +50ms offset guarantees the native
       // pipeline lands inside ayah 2 instead of on ayah 1's trailing frame.
-      expect(mockPlatform.player.seeks.last, equals(const Duration(milliseconds: 5050)));
+      expect(
+        mockPlatform.player.seeks.last,
+        equals(const Duration(milliseconds: 5050)),
+      );
     });
 
     test('Seek landing at previous verse tail after NextAyah is guarded and repeat logic stays intact', () async {
@@ -798,40 +1013,68 @@ void main() {
       // The transient landing must not rewind verse tracking nor re-trigger
       // a bogus repeat of ayah 1 (the old symptom-2 bug).
       expect(bloc.currentPlayingAyah, 2);
-      expect(mockPlatform.player.seeks.where((p) => p == Duration.zero), isEmpty);
-      expect(bloc.state, isA<AudioPlaying>().having((s) => s.currentVerseId, 'currentVerseId', 1002));
+      expect(
+        mockPlatform.player.seeks.where((p) => p == Duration.zero),
+        isEmpty,
+      );
+      expect(
+        bloc.state,
+        isA<AudioPlaying>().having(
+          (s) => s.currentVerseId,
+          'currentVerseId',
+          1002,
+        ),
+      );
 
       // Once the corrected position arrives inside ayah 2, the lock releases
       // and normal repeat tracking resumes: end of ayah 2 triggers its repeat.
       mockPlatform.player.seekLandingSkew = Duration.zero;
-      mockPlatform.player.broadcast(ProcessingStateMessage.ready, const Duration(milliseconds: 5050));
+      mockPlatform.player.broadcast(
+        ProcessingStateMessage.ready,
+        const Duration(milliseconds: 5050),
+      );
       await Future.delayed(const Duration(milliseconds: 350));
-      mockPlatform.player.broadcast(ProcessingStateMessage.ready, const Duration(milliseconds: 10950));
+      mockPlatform.player.broadcast(
+        ProcessingStateMessage.ready,
+        const Duration(milliseconds: 10950),
+      );
       await Future.delayed(const Duration(milliseconds: 350));
 
       expect(mockPlatform.player.seeks.length, 2);
-      expect(mockPlatform.player.seeks.last, equals(const Duration(milliseconds: 5050)));
+      expect(
+        mockPlatform.player.seeks.last,
+        equals(const Duration(milliseconds: 5050)),
+      );
       expect(bloc.currentPlayingAyah, 2);
     });
 
-    test('Repeat twice replays the verse exactly once more without counter reset', () async {
-      bloc.add(const ChangeRepeatCount(2));
-      bloc.add(const PlayVerse('', 1001));
-      // Let the seek echo hold expire so the initial-load lock releases.
-      await Future.delayed(const Duration(milliseconds: 700));
-      expect(mockPlatform.player.seeks, isEmpty);
+    test(
+      'Repeat twice replays the verse exactly once more without counter reset',
+      () async {
+        bloc.add(const ChangeRepeatCount(2));
+        bloc.add(const PlayVerse('', 1001));
+        // Let the seek echo hold expire so the initial-load lock releases.
+        await Future.delayed(const Duration(milliseconds: 700));
+        expect(mockPlatform.player.seeks, isEmpty);
 
-      // End of ayah 1 -> repeat seek #1 back to its start.
-      mockPlatform.player.broadcast(ProcessingStateMessage.ready, const Duration(milliseconds: 4950));
-      await Future.delayed(const Duration(milliseconds: 700));
-      expect(mockPlatform.player.seeks, [Duration.zero]);
+        // End of ayah 1 -> repeat seek #1 back to its start.
+        mockPlatform.player.broadcast(
+          ProcessingStateMessage.ready,
+          const Duration(milliseconds: 4950),
+        );
+        await Future.delayed(const Duration(milliseconds: 700));
+        expect(mockPlatform.player.seeks, [Duration.zero]);
 
-      // Second pass through the end: repeat count exhausted -> no more seeks.
-      mockPlatform.player.broadcast(ProcessingStateMessage.ready, const Duration(milliseconds: 4950));
-      await Future.delayed(const Duration(milliseconds: 700));
+        // Second pass through the end: repeat count exhausted -> no more seeks.
+        mockPlatform.player.broadcast(
+          ProcessingStateMessage.ready,
+          const Duration(milliseconds: 4950),
+        );
+        await Future.delayed(const Duration(milliseconds: 700));
 
-      expect(mockPlatform.player.seeks, [Duration.zero]);
-    });
+        expect(mockPlatform.player.seeks, [Duration.zero]);
+      },
+    );
 
     test('Play once stops after completing all repeats instead of advancing to next ayah', () async {
       bloc.add(const ChangeRepeatCount(2));
@@ -840,16 +1083,21 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 700));
 
       // First pass ends -> repeat seek #1.
-      mockPlatform.player.broadcast(ProcessingStateMessage.ready, const Duration(milliseconds: 4950));
+      mockPlatform.player.broadcast(
+        ProcessingStateMessage.ready,
+        const Duration(milliseconds: 4950),
+      );
       await Future.delayed(const Duration(milliseconds: 700));
       expect(mockPlatform.player.seeks, [Duration.zero]);
 
       // Second pass ends -> repeats exhausted -> must stop, not advance.
-      mockPlatform.player.broadcast(ProcessingStateMessage.ready, const Duration(milliseconds: 4950));
+      mockPlatform.player.broadcast(
+        ProcessingStateMessage.ready,
+        const Duration(milliseconds: 4950),
+      );
       await Future.delayed(const Duration(milliseconds: 700));
 
       expect(bloc.state, isA<AudioIdle>());
     });
   });
 }
-

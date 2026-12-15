@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 
 class OverlayPositionDelegate extends SingleChildLayoutDelegate {
@@ -49,7 +50,8 @@ class OverlayPositionDelegate extends SingleChildLayoutDelegate {
         // Position relative to user's tap point so the menu remains accessible
         if (tapPosition.dy + verticalSpacing + childSize.height <= maxBottom) {
           top = tapPosition.dy + verticalSpacing;
-        } else if (tapPosition.dy - childSize.height - verticalSpacing >= minTop) {
+        } else if (tapPosition.dy - childSize.height - verticalSpacing >=
+            minTop) {
           top = tapPosition.dy - childSize.height - verticalSpacing;
         } else {
           top = minTop + (maxBottom - minTop - childSize.height) / 2;

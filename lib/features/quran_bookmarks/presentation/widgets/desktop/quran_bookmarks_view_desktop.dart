@@ -1,12 +1,13 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../core/constants/quran_metadata.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/arabic_text_utils.dart';
 import '../../../../../core/utils/verse_ref.dart';
 import '../../../../../l10n/app_localizations.dart';
-import '../../../../../core/constants/quran_metadata.dart';
-import '../../../../../core/theme/app_colors.dart';
 import '../../../../quran_reader/domain/repositories/quran_repository.dart';
 import '../../bloc/bookmark_bloc.dart';
 import '../../bloc/bookmark_event.dart';
@@ -49,7 +50,8 @@ class QuranBookmarksViewDesktop extends StatelessWidget {
           }
 
           final isLandscape =
-              MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
+              MediaQuery.sizeOf(context).width >
+              MediaQuery.sizeOf(context).height;
 
           if (isLandscape) {
             return GridView.builder(
@@ -248,7 +250,10 @@ class _BookmarkCardState extends State<_BookmarkCard>
         borderRadius: BorderRadius.circular(16.r),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
-          contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 16.w,
+            vertical: 10.h,
+          ),
           onTap: (_isLoadingPage || _hasError)
               ? null
               : () => widget.onNavigate(_surahStartPage),
@@ -277,8 +282,14 @@ class _BookmarkCardState extends State<_BookmarkCard>
             padding: EdgeInsets.only(top: 3.h),
             child: Text(
               l10n.verseBookmarkSubtitle(
-                isAr ? widget.ayahNum.toArabicDigits : widget.ayahNum.toString(),
-                _hasError ? '—' : (isAr ? _surahStartPage.toArabicDigits : _surahStartPage.toString()),
+                isAr
+                    ? widget.ayahNum.toArabicDigits
+                    : widget.ayahNum.toString(),
+                _hasError
+                    ? '—'
+                    : (isAr
+                          ? _surahStartPage.toArabicDigits
+                          : _surahStartPage.toString()),
               ),
               style: TextStyle(
                 fontSize: 16.sp,
@@ -296,7 +307,9 @@ class _BookmarkCardState extends State<_BookmarkCard>
                 )
               else
                 Icon(
-                  _hasError ? Icons.error_outline : Icons.arrow_back_ios_rounded,
+                  _hasError
+                      ? Icons.error_outline
+                      : Icons.arrow_back_ios_rounded,
                   size: 20.sp,
                   color: _hasError
                       ? Colors.red.withValues(alpha: 0.6)

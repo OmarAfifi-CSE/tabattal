@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../../core/constants/quran_constants.dart';
 import '../../../../core/constants/quran_metadata.dart';
 import '../../../../core/database/database_helper.dart';
@@ -18,8 +19,8 @@ class VideoStudioRepositoryImpl implements IVideoStudioRepository {
   VideoStudioRepositoryImpl({
     AudioTimelineService? audioService,
     IVideoExportService? exportService,
-  })  : _audioService = audioService ?? AudioTimelineService(),
-        _exportService = exportService ?? VideoExportService();
+  }) : _audioService = audioService ?? AudioTimelineService(),
+       _exportService = exportService ?? VideoExportService();
 
   @override
   Future<List<VerseModel>> loadVersesForSpan({
@@ -111,17 +112,19 @@ class VideoStudioRepositoryImpl implements IVideoStudioRepository {
       final Map<String, List<WordModel>> wordsByVerse = {};
       for (final row in wordMaps) {
         final vk = (row['verse_key'] as String?) ?? '';
-        wordsByVerse.putIfAbsent(vk, () => []).add(
-          WordModel(
-            id: row['id'] as int? ?? 0,
-            textUthmani: (row['text_uthmani'] as String?) ?? '',
-            codeV2: (row['code_v2'] as String?) ?? '',
-            lineNumber: (row['line_number'] as int?) ?? 1,
-            charTypeName: (row['char_type_name'] as String?) ?? 'word',
-            verseKey: vk,
-            pageNumber: (row['page'] as int?) ?? 1,
-          ),
-        );
+        wordsByVerse
+            .putIfAbsent(vk, () => [])
+            .add(
+              WordModel(
+                id: row['id'] as int? ?? 0,
+                textUthmani: (row['text_uthmani'] as String?) ?? '',
+                codeV2: (row['code_v2'] as String?) ?? '',
+                lineNumber: (row['line_number'] as int?) ?? 1,
+                charTypeName: (row['char_type_name'] as String?) ?? 'word',
+                verseKey: vk,
+                pageNumber: (row['page'] as int?) ?? 1,
+              ),
+            );
       }
 
       final List<VerseModel> result = [];
@@ -138,7 +141,9 @@ class VideoStudioRepositoryImpl implements IVideoStudioRepository {
             .where((w) => w.charTypeName == 'word')
             .map((w) => w.textUthmani)
             .join(' ');
-        final textUthmani = searchUthmani.isNotEmpty ? searchUthmani : wordsUthmani;
+        final textUthmani = searchUthmani.isNotEmpty
+            ? searchUthmani
+            : wordsUthmani;
         final page = (searchRow['page'] as int?) ?? (words.isNotEmpty ? 1 : 1);
         final juz = QuranMetadata.getJuzNumberByPage(page);
 
@@ -232,9 +237,7 @@ class VideoStudioRepositoryImpl implements IVideoStudioRepository {
   }
 
   @override
-  Future<String?> prepareMergedAudio({
-    required List<String> audioFilePaths,
-  }) {
+  Future<String?> prepareMergedAudio({required List<String> audioFilePaths}) {
     return _exportService.createMergedPreviewAudio(
       audioFilePaths: audioFilePaths,
     );

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -75,24 +76,20 @@ class QuranAudioHandler extends BaseAudioHandler with SeekHandler {
     _playbackSubscription?.cancel();
     _durationSubscription?.cancel();
 
-    _playbackSubscription = _player.playbackEventStream.map(_transformEvent).listen(
-      (state) {
-        if (!playbackState.isClosed) {
-          playbackState.add(state);
-        }
-      },
-      onError: (_) {},
-    );
+    _playbackSubscription = _player.playbackEventStream
+        .map(_transformEvent)
+        .listen((state) {
+          if (!playbackState.isClosed) {
+            playbackState.add(state);
+          }
+        }, onError: (_) {});
 
-    _durationSubscription = _player.durationStream.listen(
-      (duration) {
-        final currentItem = mediaItem.valueOrNull;
-        if (currentItem != null && duration != null) {
-          mediaItem.add(currentItem.copyWith(duration: duration));
-        }
-      },
-      onError: (_) {},
-    );
+    _durationSubscription = _player.durationStream.listen((duration) {
+      final currentItem = mediaItem.valueOrNull;
+      if (currentItem != null && duration != null) {
+        mediaItem.add(currentItem.copyWith(duration: duration));
+      }
+    }, onError: (_) {});
   }
 
   /// Releases the handler's own streams and subscriptions. The handler is a
@@ -120,13 +117,15 @@ class QuranAudioHandler extends BaseAudioHandler with SeekHandler {
         MediaAction.seekBackward,
       },
       androidCompactActionIndices: const [1, 2, 3],
-      processingState: const {
-        ProcessingState.idle: AudioProcessingState.idle,
-        ProcessingState.loading: AudioProcessingState.loading,
-        ProcessingState.buffering: AudioProcessingState.buffering,
-        ProcessingState.ready: AudioProcessingState.ready,
-        ProcessingState.completed: AudioProcessingState.completed,
-      }[event.processingState] ?? AudioProcessingState.idle,
+      processingState:
+          const {
+            ProcessingState.idle: AudioProcessingState.idle,
+            ProcessingState.loading: AudioProcessingState.loading,
+            ProcessingState.buffering: AudioProcessingState.buffering,
+            ProcessingState.ready: AudioProcessingState.ready,
+            ProcessingState.completed: AudioProcessingState.completed,
+          }[event.processingState] ??
+          AudioProcessingState.idle,
       playing: _player.playing,
       updatePosition: _player.position,
       bufferedPosition: _player.bufferedPosition,

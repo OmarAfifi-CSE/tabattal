@@ -1,16 +1,18 @@
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import '../../../../../l10n/app_localizations.dart';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../../core/constants/quran_topics.dart';
+import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/utils/arabic_text_utils.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../../../../quran_reader/domain/repositories/quran_repository.dart';
 import '../../../data/models/search_verse_model.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../../core/constants/quran_metadata.dart';
-import '../../../../../../core/constants/quran_topics.dart';
 
 class QuranSearchScreenMobile extends StatefulWidget {
   const QuranSearchScreenMobile({super.key});
@@ -236,7 +238,10 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
     r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED\u0640]',
   );
   static final _alefRegex = RegExp(r'[اأإآٱى]');
-  static final _surahPrefixRegex = RegExp(r'^(سورة|سوره|surah)\s*', caseSensitive: false);
+  static final _surahPrefixRegex = RegExp(
+    r'^(سورة|سوره|surah)\s*',
+    caseSensitive: false,
+  );
   static final _delimiterRegex = RegExp(r'[,،|]+');
   static final _whitespaceRegex = RegExp(r'\s+');
   static final _nonAlphaNumeric = RegExp(r'[^a-z0-9]');
@@ -262,13 +267,16 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
     return c;
   }
 
-  static final List<({int surahNum, String normArabic, String normEnglish})> _normalizedSurahCache = [
+  static final List<({int surahNum, String normArabic, String normEnglish})>
+  _normalizedSurahCache = [
     for (int i = 1; i <= 114; i++)
       (
         surahNum: i,
         normArabic: _smartNormalize(QuranMetadata.getSurahName(i)),
-        normEnglish: QuranMetadata.getSurahNameEnglish(i).toLowerCase().replaceAll(_nonAlphaNumeric, ''),
-      )
+        normEnglish: QuranMetadata.getSurahNameEnglish(i)
+            .toLowerCase()
+            .replaceAll(_nonAlphaNumeric, ''),
+      ),
   ];
 
   List<int> _getMatchingSurahs(String rawQuery) {
@@ -288,7 +296,8 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
     for (final s in _normalizedSurahCache) {
       if (s.normArabic == normQuery || s.normEnglish == normQueryLower) {
         exactMatches.add(s.surahNum);
-      } else if (s.normArabic.contains(normQuery) || s.normEnglish.contains(normQueryLower)) {
+      } else if (s.normArabic.contains(normQuery) ||
+          s.normEnglish.contains(normQueryLower)) {
         partialMatches.add(s.surahNum);
       }
     }
@@ -322,7 +331,9 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
     final spans = <TextSpan>[];
 
     for (int i = 0; i < uthmaniWords.length; i++) {
-      final cleanW = i < cleanWords.length ? _smartNormalize(cleanWords[i]) : '';
+      final cleanW = i < cleanWords.length
+          ? _smartNormalize(cleanWords[i])
+          : '';
       bool isMatch = false;
 
       for (final qw in queryWords) {
@@ -332,7 +343,9 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
         }
       }
 
-      final wordText = i < uthmaniWords.length - 1 ? '${uthmaniWords[i]} ' : uthmaniWords[i];
+      final wordText = i < uthmaniWords.length - 1
+          ? '${uthmaniWords[i]} '
+          : uthmaniWords[i];
 
       if (isMatch) {
         spans.add(
@@ -419,10 +432,7 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
               child: TextField(
                 controller: _searchController,
                 textAlignVertical: TextAlignVertical.center,
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  color: AppColors.textPrimary,
-                ),
+                style: TextStyle(fontSize: 16.sp, color: AppColors.textPrimary),
                 onChanged: _onSearchChanged,
                 textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
                 textAlign: isAr ? TextAlign.right : TextAlign.left,
@@ -448,16 +458,8 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
       padding: EdgeInsets.symmetric(horizontal: 16.0.w, vertical: 8.0.h),
       child: Row(
         children: isAr
-            ? [
-                backButton,
-                SizedBox(width: 12.w),
-                searchField,
-              ]
-            : [
-                searchField,
-                SizedBox(width: 12.w),
-                backButton,
-              ],
+            ? [backButton, SizedBox(width: 12.w), searchField]
+            : [searchField, SizedBox(width: 12.w), backButton],
       ),
     );
   }
@@ -524,7 +526,10 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
               return GestureDetector(
                 onTap: () => _selectTopic(topic),
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 8.h,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.cardCream,
                     borderRadius: BorderRadius.circular(12.r),
@@ -536,11 +541,7 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        topic.icon,
-                        size: 20.r,
-                        color: AppColors.accentGold,
-                      ),
+                      Icon(topic.icon, size: 20.r, color: AppColors.accentGold),
                       SizedBox(width: 8.w),
                       Flexible(
                         child: FittedBox(
@@ -720,7 +721,7 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
                     Icon(
                       Icons.search_off_rounded,
                       size: 52.r,
-                    color: AppColors.textPrimary.withValues(alpha: 0.3),
+                      color: AppColors.textPrimary.withValues(alpha: 0.3),
                     ),
                     SizedBox(height: 12.h),
                     Text(
@@ -744,7 +745,8 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
                 itemBuilder: (context, index) {
                   final verse = _results[index];
                   return GestureDetector(
-                    onTap: () => _navigateToPage(verse.page, verseKey: verse.verseKey),
+                    onTap: () =>
+                        _navigateToPage(verse.page, verseKey: verse.verseKey),
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 12.0.h),
                       child: Column(
@@ -761,14 +763,18 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
                                 ),
                                 style: TextStyle(
                                   fontSize: 12.sp,
-                                  color: AppColors.textPrimary.withValues(alpha: 0.6),
+                                  color: AppColors.textPrimary.withValues(
+                                    alpha: 0.6,
+                                  ),
                                 ),
                               ),
                               Text(
                                 l10n.surahAndAyah(
                                   !isAr
                                       ? QuranMetadata.getSurahNameForLocale(
-                                          langCode, verse.surah)
+                                          langCode,
+                                          verse.surah,
+                                        )
                                       : QuranMetadata.getSurahName(verse.surah),
                                   !isAr
                                       ? verse.ayah.toString()
@@ -794,9 +800,10 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
                               ),
                               children: [
                                 TextSpan(
-                                  text: ArabicTextUtils.removeExtendedUthmaniChars(
-                                    verse.textUthmani,
-                                  ),
+                                  text:
+                                      ArabicTextUtils.removeExtendedUthmaniChars(
+                                        verse.textUthmani,
+                                      ),
                                 ),
                               ],
                             ),
@@ -902,7 +909,9 @@ class _QuranSearchScreenMobileState extends State<QuranSearchScreenMobile> {
                       l10n.surahAndAyah(
                         !isAr
                             ? QuranMetadata.getSurahNameForLocale(
-                                langCode, verse.surah)
+                                langCode,
+                                verse.surah,
+                              )
                             : QuranMetadata.getSurahName(verse.surah),
                         !isAr
                             ? verse.ayah.toString()

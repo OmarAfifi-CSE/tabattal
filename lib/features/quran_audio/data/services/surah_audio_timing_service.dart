@@ -1,7 +1,9 @@
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import '../../../../core/constants/reciter_catalog.dart';
 import '../../../../core/database/database_helper.dart';
 import '../models/surah_timing_model.dart';
@@ -11,10 +13,7 @@ class Mp3QuranReadInfo {
   final int readId;
   final String folderUrl;
 
-  const Mp3QuranReadInfo({
-    required this.readId,
-    required this.folderUrl,
-  });
+  const Mp3QuranReadInfo({required this.readId, required this.folderUrl});
 }
 
 class SurahAudioTimingService {
@@ -28,20 +27,19 @@ class SurahAudioTimingService {
   static const int _maxCachedTimings = 20;
 
   SurahAudioTimingService({Dio? dio})
-      : _dio = dio ??
-            Dio(
-              BaseOptions(
-                connectTimeout: const Duration(seconds: 8),
-                receiveTimeout: const Duration(seconds: 12),
-                validateStatus: (status) => status != null && status < 500,
-                headers: {
-                  if (!kIsWeb)
-                    'User-Agent':
-                        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                  'Accept': 'application/json',
-                },
-              ),
-            );
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 8),
+              receiveTimeout: const Duration(seconds: 12),
+              validateStatus: (status) => status != null && status < 500,
+              headers: {
+                if (!kIsWeb) 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                'Accept': 'application/json',
+              },
+            ),
+          );
 
   /// 100% verified MP3Quran.net v3 Ayat Timing API reads mapped to reciter paths.
   /// Provides millisecond-accurate verse timestamps and matching server audio streams for 114 surahs.
@@ -124,7 +122,8 @@ class SurahAudioTimingService {
     ),
     'Haitham_AlDukhin_128kbps': Mp3QuranReadInfo(
       readId: 273,
-      folderUrl: 'https://server16.mp3quran.net/h_dukhain/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/h_dukhain/Rewayat-Hafs-A-n-Assem/',
     ),
     'Hani_Rifai_192kbps': Mp3QuranReadInfo(
       readId: 89,
@@ -132,7 +131,8 @@ class SurahAudioTimingService {
     ),
     'Hasan_Saleh_128kbps': Mp3QuranReadInfo(
       readId: 299,
-      folderUrl: 'https://server16.mp3quran.net/h_saleh/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/h_saleh/Rewayat-Hafs-A-n-Assem/',
     ),
     'Hudhaify_128kbps': Mp3QuranReadInfo(
       readId: 74,
@@ -208,7 +208,8 @@ class SurahAudioTimingService {
     ),
     'Peshawa_Kurdi_128kbps': Mp3QuranReadInfo(
       readId: 268,
-      folderUrl: 'https://server16.mp3quran.net/peshawa/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/peshawa/Rewayat-Hafs-A-n-Assem/',
     ),
     'Raad_AlKurdi_128kbps': Mp3QuranReadInfo(
       readId: 221,
@@ -248,7 +249,8 @@ class SurahAudioTimingService {
     ),
     'dori/dori_husary_128kbps': Mp3QuranReadInfo(
       readId: 269,
-      folderUrl: 'https://server13.mp3quran.net/husr/Rewayat-Aldori-A-n-Abi-Amr/',
+      folderUrl:
+          'https://server13.mp3quran.net/husr/Rewayat-Aldori-A-n-Abi-Amr/',
     ),
     'mahmoud_ali_al_banna_mujawwad_128kbps': Mp3QuranReadInfo(
       readId: 122,
@@ -264,35 +266,43 @@ class SurahAudioTimingService {
     ),
     'mp3quran_10904_128kbps': Mp3QuranReadInfo(
       readId: 10904,
-      folderUrl: 'https://server16.mp3quran.net/Y_ALaidroos/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/Y_ALaidroos/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_10905_128kbps': Mp3QuranReadInfo(
       readId: 10905,
-      folderUrl: 'https://server16.mp3quran.net/H-Aldaghriri/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/H-Aldaghriri/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_10906_128kbps': Mp3QuranReadInfo(
       readId: 10906,
-      folderUrl: 'https://server16.mp3quran.net/M_Alfaqih/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/M_Alfaqih/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_10908_128kbps': Mp3QuranReadInfo(
       readId: 10908,
-      folderUrl: 'https://server16.mp3quran.net/J-Abdullah/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/J-Abdullah/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_10909_128kbps': Mp3QuranReadInfo(
       readId: 10909,
-      folderUrl: 'https://server16.mp3quran.net/K-Alzadi/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/K-Alzadi/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_10913_128kbps': Mp3QuranReadInfo(
       readId: 10913,
-      folderUrl: 'https://server16.mp3quran.net/A-AlBadr/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/A-AlBadr/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_10914_128kbps': Mp3QuranReadInfo(
       readId: 10914,
-      folderUrl: 'https://server16.mp3quran.net/a_alqrafi/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/a_alqrafi/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_10915_128kbps': Mp3QuranReadInfo(
       readId: 10915,
-      folderUrl: 'https://server16.mp3quran.net/A-Ghailan/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/A-Ghailan/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_10917_128kbps': Mp3QuranReadInfo(
       readId: 10917,
@@ -300,7 +310,8 @@ class SurahAudioTimingService {
     ),
     'mp3quran_10918_128kbps': Mp3QuranReadInfo(
       readId: 10918,
-      folderUrl: 'https://server16.mp3quran.net/M-AlZubaidi/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/M-AlZubaidi/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_10922_128kbps': Mp3QuranReadInfo(
       readId: 10922,
@@ -308,7 +319,8 @@ class SurahAudioTimingService {
     ),
     'mp3quran_10923_128kbps': Mp3QuranReadInfo(
       readId: 10923,
-      folderUrl: 'https://server16.mp3quran.net/M-Harfoush/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/M-Harfoush/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_110_128kbps': Mp3QuranReadInfo(
       readId: 110,
@@ -332,7 +344,8 @@ class SurahAudioTimingService {
     ),
     'mp3quran_136_128kbps': Mp3QuranReadInfo(
       readId: 136,
-      folderUrl: 'https://server16.mp3quran.net/a_binaoun/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/a_binaoun/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_139_128kbps': Mp3QuranReadInfo(
       readId: 139,
@@ -424,7 +437,8 @@ class SurahAudioTimingService {
     ),
     'mp3quran_232_128kbps': Mp3QuranReadInfo(
       readId: 232,
-      folderUrl: 'https://server10.mp3quran.net/ibrahim_dosri/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server10.mp3quran.net/ibrahim_dosri/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_236_128kbps': Mp3QuranReadInfo(
       readId: 236,
@@ -456,7 +470,8 @@ class SurahAudioTimingService {
     ),
     'mp3quran_256_128kbps': Mp3QuranReadInfo(
       readId: 256,
-      folderUrl: 'https://server16.mp3quran.net/shaheen/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/shaheen/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_257_128kbps': Mp3QuranReadInfo(
       readId: 257,
@@ -476,7 +491,8 @@ class SurahAudioTimingService {
     ),
     'mp3quran_260_128kbps': Mp3QuranReadInfo(
       readId: 260,
-      folderUrl: 'https://server16.mp3quran.net/darweez/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/darweez/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_265_128kbps': Mp3QuranReadInfo(
       readId: 265,
@@ -488,19 +504,23 @@ class SurahAudioTimingService {
     ),
     'mp3quran_271_128kbps': Mp3QuranReadInfo(
       readId: 271,
-      folderUrl: 'https://server16.mp3quran.net/nathier/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/nathier/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_277_128kbps': Mp3QuranReadInfo(
       readId: 277,
-      folderUrl: 'https://server16.mp3quran.net/m_abdelhakam/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/m_abdelhakam/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_282_128kbps': Mp3QuranReadInfo(
       readId: 282,
-      folderUrl: 'https://server16.mp3quran.net/a_turki/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/a_turki/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_283_128kbps': Mp3QuranReadInfo(
       readId: 283,
-      folderUrl: 'https://server16.mp3quran.net/mukhtar_haj/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/mukhtar_haj/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_284_128kbps': Mp3QuranReadInfo(
       readId: 284,
@@ -512,23 +532,28 @@ class SurahAudioTimingService {
     ),
     'mp3quran_289_128kbps': Mp3QuranReadInfo(
       readId: 289,
-      folderUrl: 'https://server16.mp3quran.net/a_maasaraawi/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/a_maasaraawi/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_292_128kbps': Mp3QuranReadInfo(
       readId: 292,
-      folderUrl: 'https://server16.mp3quran.net/h_abudalal/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/h_abudalal/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_293_128kbps': Mp3QuranReadInfo(
       readId: 293,
-      folderUrl: 'https://server16.mp3quran.net/f_khamery/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/f_khamery/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_294_128kbps': Mp3QuranReadInfo(
       readId: 294,
-      folderUrl: 'https://server16.mp3quran.net/s_hashemi/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/s_hashemi/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_295_128kbps': Mp3QuranReadInfo(
       readId: 295,
-      folderUrl: 'https://server16.mp3quran.net/kh_mohammadi/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/kh_mohammadi/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_297_128kbps': Mp3QuranReadInfo(
       readId: 297,
@@ -536,35 +561,43 @@ class SurahAudioTimingService {
     ),
     'mp3quran_298_128kbps': Mp3QuranReadInfo(
       readId: 298,
-      folderUrl: 'https://server16.mp3quran.net/s_sadeiq/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/s_sadeiq/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_300_128kbps': Mp3QuranReadInfo(
       readId: 300,
-      folderUrl: 'https://server16.mp3quran.net/shamrani/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/shamrani/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_302_128kbps': Mp3QuranReadInfo(
       readId: 302,
-      folderUrl: 'https://server16.mp3quran.net/a_alshahhat/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/a_alshahhat/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_303_128kbps': Mp3QuranReadInfo(
       readId: 303,
-      folderUrl: 'https://server16.mp3quran.net/i_sanankoua/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/i_sanankoua/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_306_128kbps': Mp3QuranReadInfo(
       readId: 306,
-      folderUrl: 'https://server16.mp3quran.net/s_alquraishi/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/s_alquraishi/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_307_128kbps': Mp3QuranReadInfo(
       readId: 307,
-      folderUrl: 'https://server16.mp3quran.net/f_hajry/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/f_hajry/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_314_128kbps': Mp3QuranReadInfo(
       readId: 314,
-      folderUrl: 'https://server16.mp3quran.net/a_alemadi/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/a_alemadi/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_316_128kbps': Mp3QuranReadInfo(
       readId: 316,
-      folderUrl: 'https://server16.mp3quran.net/a_alhazmi/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/a_alhazmi/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_33_128kbps': Mp3QuranReadInfo(
       readId: 33,
@@ -572,7 +605,8 @@ class SurahAudioTimingService {
     ),
     'mp3quran_340_128kbps': Mp3QuranReadInfo(
       readId: 340,
-      folderUrl: 'https://server16.mp3quran.net/M_Burhaji/Rewayat-Hafs-A-n-Assem/',
+      folderUrl:
+          'https://server16.mp3quran.net/M_Burhaji/Rewayat-Hafs-A-n-Assem/',
     ),
     'mp3quran_36_128kbps': Mp3QuranReadInfo(
       readId: 36,
@@ -680,7 +714,8 @@ class SurahAudioTimingService {
     ),
     'sousi/sousi_soufi_128kbps': Mp3QuranReadInfo(
       readId: 65,
-      folderUrl: 'https://server16.mp3quran.net/soufi/Rewayat-Assosi-A-n-Abi-Amr/',
+      folderUrl:
+          'https://server16.mp3quran.net/soufi/Rewayat-Assosi-A-n-Abi-Amr/',
     ),
   };
 
@@ -767,7 +802,10 @@ class SurahAudioTimingService {
 
   /// Direct full-surah audio streams for high-fidelity reciters without Quran.com timestamp records.
   /// Sourced from Quranicaudio, MP3Quran, and Internet Archive.
-  static String? resolveDirectFullSurahUrl(String reciterPath, int surahNumber) {
+  static String? resolveDirectFullSurahUrl(
+    String reciterPath,
+    int surahNumber,
+  ) {
     final lower = reciterPath.toLowerCase();
     final surah3 = surahNumber.toString().padLeft(3, '0');
 
@@ -942,17 +980,13 @@ class SurahAudioTimingService {
       for (int surah = 1; surah <= 114; surah++) {
         final url = resolveDefaultAudioUrl(path, surah);
         if (url != null && url.isNotEmpty) {
-          batch.insert(
-            'surah_audio_timings',
-            {
-              'reciter_path': path,
-              'surah_number': surah,
-              'audio_url': url,
-              'verse_timings': '[]',
-              'created_at': now,
-            },
-            conflictAlgorithm: ConflictAlgorithm.ignore,
-          );
+          batch.insert('surah_audio_timings', {
+            'reciter_path': path,
+            'surah_number': surah,
+            'audio_url': url,
+            'verse_timings': '[]',
+            'created_at': now,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
         }
       }
     }
@@ -1053,7 +1087,8 @@ class SurahAudioTimingService {
 
         // Return cached DB timings if valid and non-empty.
         // For MP3Quran-supported reciters, ensure cached audio URL is from MP3Quran (not legacy quranicaudio)
-        final isMatchingSource = mp3QuranInfo == null ||
+        final isMatchingSource =
+            mp3QuranInfo == null ||
             (dbAudioUrl != null && dbAudioUrl.contains('mp3quran.net'));
 
         if (isMatchingSource &&
@@ -1123,9 +1158,13 @@ class SurahAudioTimingService {
             }
 
             if (audioUrl.isNotEmpty && verseTimings.isNotEmpty) {
-              final isValid = _validateTimingIntegrity(verseTimings, surahNumber);
-              final effectiveTimings =
-                  isValid ? verseTimings : const <VerseTimestamp>[];
+              final isValid = _validateTimingIntegrity(
+                verseTimings,
+                surahNumber,
+              );
+              final effectiveTimings = isValid
+                  ? verseTimings
+                  : const <VerseTimestamp>[];
 
               final timings = SurahTimings(
                 surah: surahNumber,
@@ -1137,19 +1176,15 @@ class SurahAudioTimingService {
               if (isValid) {
                 try {
                   final db = await DatabaseHelper().database;
-                  await db.insert(
-                    'surah_audio_timings',
-                    {
-                      'reciter_path': reciterPath,
-                      'surah_number': surahNumber,
-                      'audio_url': audioUrl,
-                      'verse_timings': jsonEncode(
-                        effectiveTimings.map((v) => v.toJson()).toList(),
-                      ),
-                      'created_at': DateTime.now().millisecondsSinceEpoch,
-                    },
-                    conflictAlgorithm: ConflictAlgorithm.replace,
-                  );
+                  await db.insert('surah_audio_timings', {
+                    'reciter_path': reciterPath,
+                    'surah_number': surahNumber,
+                    'audio_url': audioUrl,
+                    'verse_timings': jsonEncode(
+                      effectiveTimings.map((v) => v.toJson()).toList(),
+                    ),
+                    'created_at': DateTime.now().millisecondsSinceEpoch,
+                  }, conflictAlgorithm: ConflictAlgorithm.replace);
                 } catch (_) {}
               }
 
@@ -1160,7 +1195,8 @@ class SurahAudioTimingService {
       } catch (e) {
         if (kDebugMode) {
           debugPrint(
-              'SurahAudioTimingService Quran.com error fetching $cacheKey: $e');
+            'SurahAudioTimingService Quran.com error fetching $cacheKey: $e',
+          );
         }
       }
     }
@@ -1251,7 +1287,9 @@ class SurahAudioTimingService {
       // Case B: Reciters with Isti'adhah audio segment recorded as item 0 (e.g. Minshawy readId 112: 8 items, 0 is Isti'adhah, 1..7 are ayahs)
       if (parsed.length == 8 && parsed.first.ayah == 0) {
         for (final item in parsed) {
-          if (item.ayah == 0) continue; // Skip recorded Isti'adhah, keep Basmalah and verses 1..7
+          if (item.ayah == 0) {
+            continue; // Skip recorded Isti'adhah, keep Basmalah and verses 1..7
+          }
           verseTimings.add(
             VerseTimestamp(
               surah: 1,
@@ -1267,7 +1305,9 @@ class SurahAudioTimingService {
 
     // Standard handling for Surahs 2..114 and standard Surah 1 (where verses are 1..N)
     for (final item in parsed) {
-      if (item.ayah == 0) continue; // Skip introductory Basmalah in surahs 2..114
+      if (item.ayah == 0) {
+        continue; // Skip introductory Basmalah in surahs 2..114
+      }
       verseTimings.add(
         VerseTimestamp(
           surah: surahNumber,
@@ -1317,8 +1357,8 @@ class SurahAudioTimingService {
         final rawList = response.data is Map<String, dynamic>
             ? (response.data['value'] as List<dynamic>? ?? [])
             : (response.data is List
-                ? response.data as List<dynamic>
-                : <dynamic>[]);
+                  ? response.data as List<dynamic>
+                  : <dynamic>[]);
 
         if (rawList.isNotEmpty) {
           final normalizedTimings = _normalizeVerseTimings(
@@ -1331,8 +1371,9 @@ class SurahAudioTimingService {
             normalizedTimings,
             surahNumber,
           );
-          final verseTimings =
-              isValid ? normalizedTimings : const <VerseTimestamp>[];
+          final verseTimings = isValid
+              ? normalizedTimings
+              : const <VerseTimestamp>[];
 
           final surah3 = surahNumber.toString().padLeft(3, '0');
           final folder = info.folderUrl.endsWith('/')
@@ -1350,19 +1391,15 @@ class SurahAudioTimingService {
           if (isValid) {
             try {
               final db = await DatabaseHelper().database;
-              await db.insert(
-                'surah_audio_timings',
-                {
-                  'reciter_path': reciterPath,
-                  'surah_number': surahNumber,
-                  'audio_url': audioUrl,
-                  'verse_timings': jsonEncode(
-                    verseTimings.map((v) => v.toJson()).toList(),
-                  ),
-                  'created_at': DateTime.now().millisecondsSinceEpoch,
-                },
-                conflictAlgorithm: ConflictAlgorithm.replace,
-              );
+              await db.insert('surah_audio_timings', {
+                'reciter_path': reciterPath,
+                'surah_number': surahNumber,
+                'audio_url': audioUrl,
+                'verse_timings': jsonEncode(
+                  verseTimings.map((v) => v.toJson()).toList(),
+                ),
+                'created_at': DateTime.now().millisecondsSinceEpoch,
+              }, conflictAlgorithm: ConflictAlgorithm.replace);
             } catch (_) {}
           }
 
@@ -1372,7 +1409,8 @@ class SurahAudioTimingService {
     } catch (e) {
       if (kDebugMode) {
         debugPrint(
-            'SurahAudioTimingService MP3Quran error fetching $cacheKey: $e');
+          'SurahAudioTimingService MP3Quran error fetching $cacheKey: $e',
+        );
       }
     }
     return null;

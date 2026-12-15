@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+
 import '../constants/reciter_catalog.dart';
 
 /// Unified utility facade for Reciter and Category localization.

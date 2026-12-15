@@ -153,7 +153,7 @@ enum VideoBackgroundType {
   solid,
   ambientLoop,
   customImage,
-  customVideo;
+  customVideo,
 }
 
 enum VideoTextStyle {
@@ -191,13 +191,10 @@ enum VideoRenderPhase {
   encodingVideo,
   completed,
   failed,
-  cancelled;
+  cancelled,
 }
 
-enum VideoExportAction {
-  saveToGallery,
-  share;
-}
+enum VideoExportAction { saveToGallery, share }
 
 enum VideoTextDisplayMode {
   lineByLine,
@@ -221,4 +218,3 @@ enum VideoTextDisplayMode {
     }
   }
 }
-

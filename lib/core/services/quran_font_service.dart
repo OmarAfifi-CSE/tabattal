@@ -73,7 +73,9 @@ class QuranFontService {
           '/app/assets/assets/fonts/quran/QCF_P$pageStr.ttf',
           // Resolved via Uri.base
           Uri.base.resolve('assets/fonts/quran/QCF_P$pageStr.ttf').toString(),
-          Uri.base.resolve('assets/assets/fonts/quran/QCF_P$pageStr.ttf').toString(),
+          Uri.base
+              .resolve('assets/assets/fonts/quran/QCF_P$pageStr.ttf')
+              .toString(),
         };
 
         for (final url in candidateUrls) {
@@ -104,15 +106,21 @@ class QuranFontService {
           await fontLoader.load();
         } catch (e) {
           if (!e.toString().toLowerCase().contains('already')) {
-            debugPrint('QuranFontService: FontLoader error for $fontFamily: $e');
+            debugPrint(
+              'QuranFontService: FontLoader error for $fontFamily: $e',
+            );
           }
         }
         _loadedPages.add(pageNumber);
       } else {
-        debugPrint('QuranFontService: Could not retrieve font bytes for $fontFamily');
+        debugPrint(
+          'QuranFontService: Could not retrieve font bytes for $fontFamily',
+        );
       }
     } catch (e) {
-      debugPrint('QuranFontService: Error loading font for page $pageNumber: $e');
+      debugPrint(
+        'QuranFontService: Error loading font for page $pageNumber: $e',
+      );
     }
   }
 
@@ -122,10 +130,14 @@ class QuranFontService {
     for (int i = 1; i <= distance; i++) {
       final next = currentPage + i;
       final prev = currentPage - i;
-      if (next <= 604 && !_loadedPages.contains(next) && !_inFlightLoads.containsKey(next)) {
+      if (next <= 604 &&
+          !_loadedPages.contains(next) &&
+          !_inFlightLoads.containsKey(next)) {
         ensurePageFontLoaded(next);
       }
-      if (prev >= 1 && !_loadedPages.contains(prev) && !_inFlightLoads.containsKey(prev)) {
+      if (prev >= 1 &&
+          !_loadedPages.contains(prev) &&
+          !_inFlightLoads.containsKey(prev)) {
         ensurePageFontLoaded(prev);
       }
     }

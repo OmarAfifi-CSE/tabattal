@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../models/verse_card_theme.dart';
 
 /// Pure text and style helper methods for the Verse Card Generator.

@@ -18,7 +18,8 @@ class WordTimingSegment extends Equatable {
   });
 
   /// Duration of this specific word's recitation.
-  Duration get duration => Duration(milliseconds: (endMs - startMs).clamp(0, 3600000));
+  Duration get duration =>
+      Duration(milliseconds: (endMs - startMs).clamp(0, 3600000));
 
   /// Checks whether a given millisecond timestamp falls within this word.
   bool contains(int positionMs) => positionMs >= startMs && positionMs <= endMs;
@@ -53,10 +54,17 @@ class LineTimingSegment extends Equatable {
     required this.endMs,
   });
 
-  Duration get duration => Duration(milliseconds: (endMs - startMs).clamp(0, 3600000));
+  Duration get duration =>
+      Duration(milliseconds: (endMs - startMs).clamp(0, 3600000));
 
   bool contains(int positionMs) => positionMs >= startMs && positionMs <= endMs;
 
   @override
-  List<Object?> get props => [lineNumber, startWordIndex, endWordIndex, startMs, endMs];
+  List<Object?> get props => [
+    lineNumber,
+    startWordIndex,
+    endWordIndex,
+    startMs,
+    endMs,
+  ];
 }

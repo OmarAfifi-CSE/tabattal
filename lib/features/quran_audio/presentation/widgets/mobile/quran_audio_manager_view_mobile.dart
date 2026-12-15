@@ -1,18 +1,20 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../../l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../../core/utils/app_snack_bar.dart';
 import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/network/audio_download_manager.dart';
+import '../../../../../core/services/audio_preferences_service.dart';
 import '../../../../../core/theme/app_colors.dart';
-import '../../../../../../core/utils/app_snack_bar.dart';
 import '../../../../../core/utils/reciter_localization.dart';
-import 'package:flutter/services.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/audio_bloc.dart';
 import '../../bloc/audio_event.dart';
-import '../../../../../core/services/audio_preferences_service.dart';
 import '../shared/audio_selector_button.dart';
 import '../shared/reciter_picker_modal.dart';
 
@@ -20,10 +22,12 @@ class QuranAudioManagerViewMobile extends StatefulWidget {
   const QuranAudioManagerViewMobile({super.key});
 
   @override
-  State<QuranAudioManagerViewMobile> createState() => _QuranAudioManagerViewMobileState();
+  State<QuranAudioManagerViewMobile> createState() =>
+      _QuranAudioManagerViewMobileState();
 }
 
-class _QuranAudioManagerViewMobileState extends State<QuranAudioManagerViewMobile> {
+class _QuranAudioManagerViewMobileState
+    extends State<QuranAudioManagerViewMobile> {
   late final AudioDownloadManager _downloadManager;
 
   String _selectedCategory = AudioDownloadManager.reciterCategories.keys.first;
@@ -115,10 +119,10 @@ class _QuranAudioManagerViewMobileState extends State<QuranAudioManagerViewMobil
               numAyahs,
             )
             .then((progress) {
-          if (progress > 0 && mounted) {
-            _surahProgress[surah]!.value = progress;
-          }
-        }),
+              if (progress > 0 && mounted) {
+                _surahProgress[surah]!.value = progress;
+              }
+            }),
       );
     }
     await Future.wait(futures);
@@ -258,7 +262,10 @@ class _QuranAudioManagerViewMobileState extends State<QuranAudioManagerViewMobil
 
   Future<void> _downloadAll() async {
     final l10n = AppLocalizations.of(context)!;
-    if (_downloadManager.isBatchDownloading(_selectedCategory, _selectedReciter)) {
+    if (_downloadManager.isBatchDownloading(
+      _selectedCategory,
+      _selectedReciter,
+    )) {
       _downloadManager.cancelBatchDownload();
       if (mounted) {
         setState(() => _isDownloadingAll = false);
@@ -300,10 +307,7 @@ class _QuranAudioManagerViewMobileState extends State<QuranAudioManagerViewMobil
           setState(() => _isDownloadingAll = false);
           if (success) {
             if (failedCount == 0) {
-              AppSnackBar.showSuccess(
-                context,
-                l10n.audioDownloadAllSuccess,
-              );
+              AppSnackBar.showSuccess(context, l10n.audioDownloadAllSuccess);
             } else {
               AppSnackBar.showError(
                 context,
@@ -449,8 +453,8 @@ class _QuranAudioManagerViewMobileState extends State<QuranAudioManagerViewMobil
                             ReciterLocalization.localize(context, r),
                         onTap: (_selectedCategory == 'مرتل')
                             ? () async {
-                                final audioPrefs =
-                                    context.read<AudioPreferencesService>();
+                                final audioPrefs = context
+                                    .read<AudioPreferencesService>();
                                 final chosen = await ReciterPickerModal.show(
                                   context: context,
                                   selectedCategory: _selectedCategory,
@@ -635,8 +639,9 @@ class _AudioManagerSurahItemMobile extends StatelessWidget {
                         children: [
                           CircularProgressIndicator(
                             value: progress <= 0.0 ? null : progress,
-                            backgroundColor:
-                                AppColors.accentGold.withValues(alpha: 0.15),
+                            backgroundColor: AppColors.accentGold.withValues(
+                              alpha: 0.15,
+                            ),
                             color: AppColors.accentGold,
                             strokeWidth: 3.w,
                           ),

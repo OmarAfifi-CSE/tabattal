@@ -1,18 +1,17 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../../l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../../../core/constants/quran_metadata.dart';
+import '../../../../../core/services/quran_font_service.dart';
 import '../../../../../core/theme/app_text_styles.dart';
+import '../../../../../core/theme/mushaf_theme.dart';
 import '../../../../../core/utils/arabic_text_utils.dart';
-import '../../../data/models/verse_model.dart';
-import '../../bloc/quran_bloc.dart';
-import '../../bloc/quran_page_cache.dart';
-import '../../bloc/quran_state.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../../../../quran_audio/presentation/bloc/audio_bloc.dart';
 import '../../../../quran_audio/presentation/bloc/audio_state.dart';
 import '../../../../quran_bookmarks/presentation/bloc/bookmark_bloc.dart';
@@ -20,14 +19,15 @@ import '../../../../quran_bookmarks/presentation/bloc/bookmark_state.dart';
 import '../../../../quran_hifz/presentation/bloc/hifz_bloc.dart';
 import '../../../../quran_hifz/presentation/bloc/hifz_event.dart';
 import '../../../../quran_hifz/presentation/bloc/hifz_state.dart';
-import '../../../domain/repositories/quran_repository.dart';
-import 'quran_page_frame_tablet.dart';
-import 'verse_action_menu_tablet.dart';
-import '../../../../../core/constants/quran_metadata.dart';
-import 'surah_header_widget_tablet.dart';
 import '../../../../settings/presentation/bloc/settings_bloc.dart';
-import '../../../../../core/theme/mushaf_theme.dart';
-import '../../../../../core/services/quran_font_service.dart';
+import '../../../data/models/verse_model.dart';
+import '../../../domain/repositories/quran_repository.dart';
+import '../../bloc/quran_bloc.dart';
+import '../../bloc/quran_page_cache.dart';
+import '../../bloc/quran_state.dart';
+import 'quran_page_frame_tablet.dart';
+import 'surah_header_widget_tablet.dart';
+import 'verse_action_menu_tablet.dart';
 
 // ---------------------------------------------------------------------------
 // Widget
@@ -101,10 +101,7 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
       duration: const Duration(milliseconds: 1000),
     );
     _bookmarkFadeAnimation = Tween<double>(begin: 0.04, end: 0.24).animate(
-      CurvedAnimation(
-        parent: _bookmarkFadeController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _bookmarkFadeController, curve: Curves.easeInOut),
     );
     if (kIsWeb) {
       QuranFontService.ensurePageFontLoaded(widget.pageNumber).then((_) {
@@ -194,10 +191,7 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
   }
 
   /// Computes the screen rect occupied by [verseKey] using the page column layout.
-  Rect _calculateVerseScreenRect(
-    String verseKey,
-    Offset fallbackPosition,
-  ) {
+  Rect _calculateVerseScreenRect(String verseKey, Offset fallbackPosition) {
     int minLine = 16;
     int maxLine = 0;
     for (final line in _cachedLines ?? []) {
@@ -258,11 +252,7 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
     );
   }
 
-  void _showVerseMenu(
-    BuildContext context,
-    Offset tapPosition,
-    int verseId,
-  ) {
+  void _showVerseMenu(BuildContext context, Offset tapPosition, int verseId) {
     _tapHandledByWord = true;
     if (_activeOverlayEntry != null) _removeVerseMenu();
 
@@ -379,10 +369,7 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
     return count;
   }
 
-  Widget _buildEmptyLineWidget(
-    int lineNumber,
-    MushafTheme mushafTheme,
-  ) {
+  Widget _buildEmptyLineWidget(int lineNumber, MushafTheme mushafTheme) {
     // ── Case A: A new Surah starts later on this page ──────────────────────
     final nextSurah = _findNextSurahStartOnPage(lineNumber);
     if (nextSurah != null) {
@@ -408,9 +395,7 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
 
       // Surah 9 (At-Tawbah) has no Basmala
       if (surahId == 9 || surahId == 1) {
-        return lineNumber == ayah1Line - 1
-            ? header
-            : SizedBox(height: 45.0.h);
+        return lineNumber == ayah1Line - 1 ? header : SizedBox(height: 45.0.h);
       }
 
       // Determine whether the header should appear on this line or one earlier
@@ -499,7 +484,9 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
 
     bool isWordMasked = false;
     if (hifzState.isHifzModeActive && word.charTypeName != 'end') {
-      final isVerseRevealed = hifzState.revealedVerseKeys.contains(word.verseKey);
+      final isVerseRevealed = hifzState.revealedVerseKeys.contains(
+        word.verseKey,
+      );
       final isWordRevealed = hifzState.revealedWordKeys.contains(wordKey);
 
       if (!isVerseRevealed && !isWordRevealed) {
@@ -529,7 +516,8 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
       }
     }
 
-    final wordMargin = (hifzState.isHifzModeActive &&
+    final wordMargin =
+        (hifzState.isHifzModeActive &&
             hifzState.maskingType != HifzMaskingType.fullVerse)
         ? EdgeInsets.symmetric(horizontal: 2.0.w)
         : EdgeInsets.zero;
@@ -546,10 +534,7 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
         child: Container(
           margin: wordMargin,
           decoration: maskDecoration,
-          child: Text(
-            displayText,
-            style: transparentWordStyle,
-          ),
+          child: Text(displayText, style: transparentWordStyle),
         ),
       );
     }
@@ -620,7 +605,8 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
     final List<Widget> wordWidgets = [];
     bool fatihahBasmalaAdded = false;
 
-    final isFullVerseMode = hifzState.isHifzModeActive &&
+    final isFullVerseMode =
+        hifzState.isHifzModeActive &&
         hifzState.maskingType == HifzMaskingType.fullVerse;
 
     final pageStr = widget.pageNumber.toString().padLeft(3, '0');
@@ -646,7 +632,8 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
       // Al-Fatiha Basmala: replace individual QCF_P001 glyphs with a single unified widget
       if (word.verseKey == '1:1' && word.charTypeName != 'end') {
         if (!fatihahBasmalaAdded) {
-          final isBasmalaMasked = hifzState.isHifzModeActive &&
+          final isBasmalaMasked =
+              hifzState.isHifzModeActive &&
               !hifzState.revealedVerseKeys.contains('1:1');
 
           if (isBasmalaMasked) {
@@ -738,11 +725,7 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
                 if (_activeVerseId == verseId) {
                   _removeVerseMenu();
                 } else {
-                  _showVerseMenu(
-                    context,
-                    details.globalPosition,
-                    verseId,
-                  );
+                  _showVerseMenu(context, details.globalPosition, verseId);
                 }
               },
               onTap: () {},
@@ -761,8 +744,9 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
 
       // Check if this word should be masked in full verse mode
       if (isFullVerseMode && word.charTypeName != 'end') {
-        final isVerseRevealed =
-            hifzState.revealedVerseKeys.contains(word.verseKey);
+        final isVerseRevealed = hifzState.revealedVerseKeys.contains(
+          word.verseKey,
+        );
 
         if (!isVerseRevealed) {
           final currentVerseKey = word.verseKey;
@@ -783,8 +767,8 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
                 if (_isWordTap(e.position)) {
                   _tapHandledByWord = true;
                   context.read<HifzBloc>().add(
-                        ToggleVerseReveal(currentVerseKey),
-                      );
+                    ToggleVerseReveal(currentVerseKey),
+                  );
                 }
                 _wordTapStart = null;
               },
@@ -798,10 +782,7 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
                   textDirection: TextDirection.rtl,
                   children: maskedRun.map((w) {
                     final displayText = w.code;
-                    return Text(
-                      displayText,
-                      style: transparentWordStyle,
-                    );
+                    return Text(displayText, style: transparentWordStyle);
                   }).toList(),
                 ),
               ),
@@ -849,7 +830,6 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
       ),
     );
   }
-
 
   /// Builds the full loaded page content with all 15 line slots.
   Widget _buildLoadedPage(QuranLoaded state, MushafTheme mushafTheme) {
@@ -910,143 +890,165 @@ class _QuranPageWidgetTabletState extends State<QuranPageWidgetTablet>
           }
         },
         child: QuranPageFrameTablet(
-        pageNumber: widget.pageNumber,
-        onNavigateToPage: widget.onNavigateToPage,
-        surahName: surahName,
-        juzName: juzName,
-        onHeaderTap: () {
-          if (_activeOverlayEntry != null) {
-            _removeVerseMenu();
-          }
-        },
-        child: BlocBuilder<BookmarkBloc, BookmarkState>(
-          buildWhen: (prev, curr) => prev != curr,
-          builder: (context, bookmarkState) {
-            return BlocBuilder<HifzBloc, HifzState>(
-              buildWhen: (prev, curr) {
-                if (prev.isHifzModeActive != curr.isHifzModeActive) return true;
-                if (!curr.isHifzModeActive && !prev.isHifzModeActive) return false;
-                if (prev.maskingType != curr.maskingType) return true;
-                if (prev.revealedVerseKeys != curr.revealedVerseKeys) {
-                  final diff = prev.revealedVerseKeys
-                      .difference(curr.revealedVerseKeys)
-                      .union(curr.revealedVerseKeys.difference(prev.revealedVerseKeys));
-                  if (diff.any((k) => _parsedVerseKeys.containsKey(k))) return true;
-                }
-                if (prev.revealedWordKeys != curr.revealedWordKeys) {
-                  final diff = prev.revealedWordKeys
-                      .difference(curr.revealedWordKeys)
-                      .union(curr.revealedWordKeys.difference(prev.revealedWordKeys));
-                  if (diff.any((k) {
-                    final colonIdx = k.indexOf(':');
-                    final vKey = colonIdx != -1 && k.indexOf(':', colonIdx + 1) != -1
-                        ? k.substring(0, k.lastIndexOf(':'))
-                        : k;
-                    return _parsedVerseKeys.containsKey(vKey);
-                  })) {
+          pageNumber: widget.pageNumber,
+          onNavigateToPage: widget.onNavigateToPage,
+          surahName: surahName,
+          juzName: juzName,
+          onHeaderTap: () {
+            if (_activeOverlayEntry != null) {
+              _removeVerseMenu();
+            }
+          },
+          child: BlocBuilder<BookmarkBloc, BookmarkState>(
+            buildWhen: (prev, curr) => prev != curr,
+            builder: (context, bookmarkState) {
+              return BlocBuilder<HifzBloc, HifzState>(
+                buildWhen: (prev, curr) {
+                  if (prev.isHifzModeActive != curr.isHifzModeActive) {
                     return true;
                   }
-                }
-                return false;
-              },
-              builder: (context, hifzState) {
-                return BlocBuilder<AudioBloc, AudioState>(
-                  buildWhen: (prev, curr) {
-                    final prevId = prev is AudioPlaying
-                        ? prev.currentVerseId
-                        : (prev is AudioPaused ? prev.currentVerseId : null);
-                    final currId = curr is AudioPlaying
-                        ? curr.currentVerseId
-                        : (curr is AudioPaused ? curr.currentVerseId : null);
-                    final prevOnPage =
-                        prevId != null && _verseKeyToIntIdMap.containsValue(prevId);
-                    final currOnPage =
-                        currId != null && _verseKeyToIntIdMap.containsValue(currId);
-                    return prevOnPage || currOnPage;
-                  },
-                  builder: (context, audioState) {
-                    int? playingVerseId;
-                    final activeAudioVerseId = audioState is AudioPlaying
-                        ? audioState.currentVerseId
-                        : (audioState is AudioPaused ? audioState.currentVerseId : null);
-                    final hasActiveTimings =
-                        context.read<AudioBloc>().hasActiveVerseTimings;
-                    if (hasActiveTimings &&
-                        activeAudioVerseId != null &&
-                        _verseKeyToIntIdMap.containsValue(activeAudioVerseId)) {
-                      playingVerseId = activeAudioVerseId;
+                  if (!curr.isHifzModeActive && !prev.isHifzModeActive) {
+                    return false;
+                  }
+                  if (prev.maskingType != curr.maskingType) return true;
+                  if (prev.revealedVerseKeys != curr.revealedVerseKeys) {
+                    final diff = prev.revealedVerseKeys
+                        .difference(curr.revealedVerseKeys)
+                        .union(
+                          curr.revealedVerseKeys.difference(
+                            prev.revealedVerseKeys,
+                          ),
+                        );
+                    if (diff.any((k) => _parsedVerseKeys.containsKey(k))) {
+                      return true;
                     }
+                  }
+                  if (prev.revealedWordKeys != curr.revealedWordKeys) {
+                    final diff = prev.revealedWordKeys
+                        .difference(curr.revealedWordKeys)
+                        .union(
+                          curr.revealedWordKeys.difference(
+                            prev.revealedWordKeys,
+                          ),
+                        );
+                    if (diff.any((k) {
+                      final colonIdx = k.indexOf(':');
+                      final vKey =
+                          colonIdx != -1 && k.indexOf(':', colonIdx + 1) != -1
+                          ? k.substring(0, k.lastIndexOf(':'))
+                          : k;
+                      return _parsedVerseKeys.containsKey(vKey);
+                    })) {
+                      return true;
+                    }
+                  }
+                  return false;
+                },
+                builder: (context, hifzState) {
+                  return BlocBuilder<AudioBloc, AudioState>(
+                    buildWhen: (prev, curr) {
+                      final prevId = prev is AudioPlaying
+                          ? prev.currentVerseId
+                          : (prev is AudioPaused ? prev.currentVerseId : null);
+                      final currId = curr is AudioPlaying
+                          ? curr.currentVerseId
+                          : (curr is AudioPaused ? curr.currentVerseId : null);
+                      final prevOnPage =
+                          prevId != null &&
+                          _verseKeyToIntIdMap.containsValue(prevId);
+                      final currOnPage =
+                          currId != null &&
+                          _verseKeyToIntIdMap.containsValue(currId);
+                      return prevOnPage || currOnPage;
+                    },
+                    builder: (context, audioState) {
+                      int? playingVerseId;
+                      final activeAudioVerseId = audioState is AudioPlaying
+                          ? audioState.currentVerseId
+                          : (audioState is AudioPaused
+                                ? audioState.currentVerseId
+                                : null);
+                      final hasActiveTimings = context
+                          .read<AudioBloc>()
+                          .hasActiveVerseTimings;
+                      if (hasActiveTimings &&
+                          activeAudioVerseId != null &&
+                          _verseKeyToIntIdMap.containsValue(
+                            activeAudioVerseId,
+                          )) {
+                        playingVerseId = activeAudioVerseId;
+                      }
 
-                    return MediaQuery.withNoTextScaling(
-                      child: Directionality(
-                        textDirection: TextDirection.rtl,
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final availW = constraints.maxWidth;
-                            final availH = constraints.maxHeight;
+                      return MediaQuery.withNoTextScaling(
+                        child: Directionality(
+                          textDirection: TextDirection.rtl,
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final availW = constraints.maxWidth;
+                              final availH = constraints.maxHeight;
 
-                            final canvasW = _kCanvasWidth.w;
-                            final canvasH = availW > 0
-                                ? (availH * canvasW / availW)
-                                : 800.0.h;
+                              final canvasW = _kCanvasWidth.w;
+                              final canvasH = availW > 0
+                                  ? (availH * canvasW / availW)
+                                  : 800.0.h;
 
-                            return FittedBox(
-                              fit: BoxFit.contain,
-                              alignment: Alignment.center,
-                              child: SizedBox(
-                                width: canvasW,
-                                height: canvasH,
-                                child: Padding(
-                                  padding: EdgeInsets.only(
-                                    top: canvasH * 0.057,
-                                    bottom: canvasH * 0.053,
-                                  ),
-                                  child: Column(
-                                    key: _pageColumnKey,
-                                    mainAxisSize: MainAxisSize.max,
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceEvenly,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: List.generate(15, (index) {
-                                      final lineNumber = index + 1;
-                                      final lineData = _lineMap[lineNumber];
+                              return FittedBox(
+                                fit: BoxFit.contain,
+                                alignment: Alignment.center,
+                                child: SizedBox(
+                                  width: canvasW,
+                                  height: canvasH,
+                                  child: Padding(
+                                    padding: EdgeInsets.only(
+                                      top: canvasH * 0.057,
+                                      bottom: canvasH * 0.053,
+                                    ),
+                                    child: Column(
+                                      key: _pageColumnKey,
+                                      mainAxisSize: MainAxisSize.max,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceEvenly,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: List.generate(15, (index) {
+                                        final lineNumber = index + 1;
+                                        final lineData = _lineMap[lineNumber];
 
-                                      if (lineData == null ||
-                                          lineData.words.isEmpty) {
-                                        return _buildEmptyLineWidget(
-                                          lineNumber,
-                                          mushafTheme,
+                                        if (lineData == null ||
+                                            lineData.words.isEmpty) {
+                                          return _buildEmptyLineWidget(
+                                            lineNumber,
+                                            mushafTheme,
+                                          );
+                                        }
+
+                                        return _buildWordRow(
+                                          lineWords: lineData.words,
+                                          playingVerseId: playingVerseId,
+                                          audioState: audioState,
+                                          bookmarkState: bookmarkState,
+                                          mushafTheme: mushafTheme,
+                                          hifzState: hifzState,
                                         );
-                                      }
-
-                                      return _buildWordRow(
-                                        lineWords: lineData.words,
-                                        playingVerseId: playingVerseId,
-                                        audioState: audioState,
-                                        bookmarkState: bookmarkState,
-                                        mushafTheme: mushafTheme,
-                                        hifzState: hifzState,
-                                      );
-                                    }).toList(),
-                                  ), // Column
-                                ), // Padding
-                              ), // SizedBox
-                            ); // FittedBox
-                          },
-                        ), // LayoutBuilder
-                      ), // Directionality
-                    ); // MediaQuery
-                  },
-                );
-              },
-            );
-          },
-        ),
-      ), // Center
-    ),
-  ); // RepaintBoundary
-}
+                                      }).toList(),
+                                    ), // Column
+                                  ), // Padding
+                                ), // SizedBox
+                              ); // FittedBox
+                            },
+                          ), // LayoutBuilder
+                        ), // Directionality
+                      ); // MediaQuery
+                    },
+                  );
+                },
+              );
+            },
+          ),
+        ), // Center
+      ),
+    ); // RepaintBoundary
+  }
 
   // ---------------------------------------------------------------------------
   // Build

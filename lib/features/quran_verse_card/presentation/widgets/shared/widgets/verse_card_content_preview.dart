@@ -1,6 +1,7 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../../core/constants/quran_metadata.dart';
 import '../../../../../../core/widgets/mixed_direction_text.dart';
 import '../../../../../../l10n/app_localizations.dart';
@@ -44,8 +45,10 @@ class VerseCardContentPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final langCode = Localizations.localeOf(context).languageCode;
     final isAr = langCode == 'ar';
-    final surahCleanName =
-        QuranMetadata.getSurahNameForLocale(langCode, surahNumber);
+    final surahCleanName = QuranMetadata.getSurahNameForLocale(
+      langCode,
+      surahNumber,
+    );
     final l10n = AppLocalizations.of(context)!;
     final screenWidth = MediaQuery.sizeOf(context).width;
 
@@ -63,10 +66,7 @@ class VerseCardContentPreview extends StatelessWidget {
           borderRadius: BorderRadius.circular(16.r),
           border: Border.all(color: theme.borderColor, width: 1.5),
         ),
-        padding: EdgeInsets.symmetric(
-          horizontal: 16.w,
-          vertical: 18.h,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 18.h),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -164,10 +164,7 @@ class VerseCardContentPreview extends StatelessWidget {
 
             // Surah Name Badge
             Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: 12.w,
-                vertical: 4.h,
-              ),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
               decoration: BoxDecoration(
                 color: theme.accentColor.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(20.r),
@@ -308,7 +305,8 @@ class VerseCardContentPreview extends StatelessWidget {
                     switchOutCurve: Curves.easeInCubic,
                     transitionBuilder: (child, animation) =>
                         FadeTransition(opacity: animation, child: child),
-                    child: (isLoadingTranslation && translationText.trim().isEmpty)
+                    child:
+                        (isLoadingTranslation && translationText.trim().isEmpty)
                         ? KeyedSubtree(
                             key: const ValueKey('content_translation_loading'),
                             child: Center(

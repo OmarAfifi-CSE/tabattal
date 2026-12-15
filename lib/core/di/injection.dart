@@ -1,16 +1,17 @@
 import 'dart:ui';
+
 import 'package:audio_service/audio_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../features/quran_bookmarks/domain/repositories/bookmark_repository.dart';
+import '../../features/quran_reader/data/datasources/quran_local_data_source.dart';
+import '../../features/quran_reader/data/datasources/quran_remote_data_source.dart';
+import '../../features/quran_reader/domain/repositories/quran_repository.dart';
 import '../database/database_helper.dart';
 import '../network/api_client.dart';
 import '../network/tafsir_download_service.dart';
 import '../services/audio_preferences_service.dart';
-import '../../features/quran_reader/data/datasources/quran_local_data_source.dart';
-import '../../features/quran_reader/data/datasources/quran_remote_data_source.dart';
-import '../../features/quran_reader/domain/repositories/quran_repository.dart';
-import '../../features/quran_bookmarks/domain/repositories/bookmark_repository.dart';
-
 import '../services/quran_audio_handler.dart';
 
 class DependencyContainer {

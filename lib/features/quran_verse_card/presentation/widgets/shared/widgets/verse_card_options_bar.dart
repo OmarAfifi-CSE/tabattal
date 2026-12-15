@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../../../../l10n/app_localizations.dart';
 
@@ -79,11 +80,7 @@ class VerseCardOptionsBar extends StatelessWidget {
           Expanded(
             child: Row(
               children: [
-                Icon(
-                  icon,
-                  size: 16.sp,
-                  color: AppColors.accentGold,
-                ),
+                Icon(icon, size: 16.sp, color: AppColors.accentGold),
                 SizedBox(width: 8.w),
                 Expanded(
                   child: Text(

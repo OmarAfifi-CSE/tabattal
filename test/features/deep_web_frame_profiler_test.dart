@@ -1,10 +1,10 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tabattal/core/bloc/locale/locale_cubit.dart';
 import 'package:tabattal/core/error/either.dart';
@@ -18,21 +18,21 @@ import 'package:tabattal/features/quran_bookmarks/presentation/bloc/bookmark_blo
 import 'package:tabattal/features/quran_bookmarks/presentation/bloc/bookmark_event.dart';
 import 'package:tabattal/features/quran_hifz/presentation/bloc/hifz_bloc.dart';
 import 'package:tabattal/features/quran_hifz/presentation/bloc/hifz_event.dart';
+import 'package:tabattal/features/quran_reader/data/models/verse_model.dart';
+import 'package:tabattal/features/quran_reader/domain/repositories/quran_repository.dart';
 import 'package:tabattal/features/quran_reader/presentation/bloc/quran_bloc.dart';
 import 'package:tabattal/features/quran_reader/presentation/bloc/quran_event.dart';
 import 'package:tabattal/features/quran_reader/presentation/bloc/quran_page_cache.dart';
 import 'package:tabattal/features/quran_reader/presentation/bloc/quran_state.dart';
-import 'package:tabattal/features/quran_reader/data/models/verse_model.dart';
-import 'package:tabattal/features/quran_reader/domain/repositories/quran_repository.dart';
 import 'package:tabattal/features/quran_reader/presentation/screens/web/quran_web_screen.dart';
 import 'package:tabattal/features/quran_reader/presentation/widgets/drawer/web/quran_drawer_web.dart';
 import 'package:tabattal/features/quran_reader/presentation/widgets/drawer/web/quran_index_view_web.dart';
 import 'package:tabattal/features/quran_search/data/models/search_verse_model.dart';
 import 'package:tabattal/features/quran_verse_card/presentation/widgets/web/verse_card_generator_sheet_web.dart';
 import 'package:tabattal/features/quran_video_studio/presentation/widgets/web/video_aspect_ratio_bar_web.dart';
-import 'package:tabattal/features/quran_video_studio/presentation/widgets/web/video_theme_selector_web.dart';
 import 'package:tabattal/features/quran_video_studio/presentation/widgets/web/video_range_picker_web.dart';
 import 'package:tabattal/features/quran_video_studio/presentation/widgets/web/video_reciter_selector_web.dart';
+import 'package:tabattal/features/quran_video_studio/presentation/widgets/web/video_theme_selector_web.dart';
 import 'package:tabattal/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:tabattal/l10n/app_localizations.dart';
 
@@ -54,7 +54,9 @@ class FrameMetric {
 
   @override
   String toString() {
-    final passSymbol = is120FpsPass ? '✅ PASS (120 FPS)' : '⚠️ WARNING (>8.33ms)';
+    final passSymbol = is120FpsPass
+        ? '✅ PASS (120 FPS)'
+        : '⚠️ WARNING (>8.33ms)';
     return '$passSymbol | $testName: ${durationMs.toStringAsFixed(2)}ms (Budget: ${budgetMs.toStringAsFixed(2)}ms)';
   }
 }
@@ -104,10 +106,13 @@ class FullMockQuranRepository extends Fake implements QuranRepository {
   }
 
   @override
-  Future<Either<Failure, int>> getPageForVerse(String verseKey) async => const Right(1);
+  Future<Either<Failure, int>> getPageForVerse(String verseKey) async =>
+      const Right(1);
 
   @override
-  Future<Either<Failure, List<SearchVerseModel>>> searchQuran(String query) async {
+  Future<Either<Failure, List<SearchVerseModel>>> searchQuran(
+    String query,
+  ) async {
     return Right([
       SearchVerseModel(
         id: 1,
@@ -121,7 +126,9 @@ class FullMockQuranRepository extends Fake implements QuranRepository {
     ]);
   }
 
-  Future<Either<Failure, List<VerseModel>>> getVersesForSurah(int surahNumber) async {
+  Future<Either<Failure, List<VerseModel>>> getVersesForSurah(
+    int surahNumber,
+  ) async {
     final verses = List.generate(7, (i) {
       return VerseModel(
         id: i + 1,
@@ -137,7 +144,11 @@ class FullMockQuranRepository extends Fake implements QuranRepository {
     return Right(verses);
   }
 
-  Future<Either<Failure, List<VerseModel>>> getVersesForRange(int surahNumber, int startAyah, int endAyah) async {
+  Future<Either<Failure, List<VerseModel>>> getVersesForRange(
+    int surahNumber,
+    int startAyah,
+    int endAyah,
+  ) async {
     final count = (endAyah - startAyah + 1).clamp(1, 15);
     final verses = List.generate(count, (i) {
       final ayah = startAyah + i;
@@ -173,7 +184,8 @@ class FullMockBookmarkRepository extends Fake implements BookmarkRepository {
   }
 }
 
-class FullMockAudioPreferencesService extends Fake implements AudioPreferencesService {
+class FullMockAudioPreferencesService extends Fake
+    implements AudioPreferencesService {
   @override
   int get lastReadPage => 1;
 
@@ -234,14 +246,14 @@ void main() {
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('com.ryanheise.just_audio.methods'),
-      (methodCall) async => <String, dynamic>{'duration': 4000000},
-    );
+          const MethodChannel('com.ryanheise.just_audio.methods'),
+          (methodCall) async => <String, dynamic>{'duration': 4000000},
+        );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (methodCall) async => tempDir.path,
-    );
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (methodCall) async => tempDir.path,
+        );
 
     // Pre-populate page cache
     for (int p = 1; p <= 15; p++) {
@@ -253,16 +265,23 @@ void main() {
     try {
       tempDir.deleteSync(recursive: true);
     } catch (_) {}
-    debugPrint('\n================================================================');
+    debugPrint(
+      '\n================================================================',
+    );
     debugPrint('📊 TABATTAL DEEP WEB FRAME PROFILER & LATENCY REPORT');
-    debugPrint('================================================================');
+    debugPrint(
+      '================================================================',
+    );
     for (final metric in _profiledMetrics) {
       debugPrint(metric.toString());
     }
-    debugPrint('================================================================\n');
+    debugPrint(
+      '================================================================\n',
+    );
   });
 
-  Widget buildProfilerAppWrapper(Widget child, {
+  Widget buildProfilerAppWrapper(
+    Widget child, {
     QuranRepository? quranRepo,
     BookmarkRepository? bookmarkRepo,
     AudioPreferencesService? audioPrefs,
@@ -274,16 +293,28 @@ void main() {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<QuranRepository>.value(value: effectiveQuranRepo),
-        RepositoryProvider<BookmarkRepository>.value(value: effectiveBookmarkRepo),
-        RepositoryProvider<AudioPreferencesService>.value(value: effectiveAudioPrefs),
+        RepositoryProvider<BookmarkRepository>.value(
+          value: effectiveBookmarkRepo,
+        ),
+        RepositoryProvider<AudioPreferencesService>.value(
+          value: effectiveAudioPrefs,
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
-          BlocProvider<QuranBloc>(create: (_) => QuranBloc(repository: effectiveQuranRepo)),
-          BlocProvider<BookmarkBloc>(create: (_) => BookmarkBloc(repository: effectiveBookmarkRepo)..add(LoadBookmarks())),
+          BlocProvider<QuranBloc>(
+            create: (_) => QuranBloc(repository: effectiveQuranRepo),
+          ),
+          BlocProvider<BookmarkBloc>(
+            create: (_) =>
+                BookmarkBloc(repository: effectiveBookmarkRepo)
+                  ..add(LoadBookmarks()),
+          ),
           BlocProvider<SettingsBloc>(create: (_) => SettingsBloc(prefs: prefs)),
           BlocProvider<HifzBloc>(create: (_) => HifzBloc()),
-          BlocProvider<LocaleCubit>(create: (_) => LocaleCubit(effectiveAudioPrefs)),
+          BlocProvider<LocaleCubit>(
+            create: (_) => LocaleCubit(effectiveAudioPrefs),
+          ),
           BlocProvider<AudioBloc>(create: (_) => FakeAudioBloc()),
         ],
         child: ScreenUtilInit(
@@ -291,16 +322,8 @@ void main() {
           minTextAdapt: true,
           splitScreenMode: false,
           child: MaterialApp(
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            supportedLocales: const [
-              Locale('ar', 'SA'),
-              Locale('en', 'US'),
-            ],
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: const [Locale('ar', 'SA'), Locale('en', 'US')],
             locale: const Locale('ar', 'SA'),
             home: child,
           ),
@@ -310,7 +333,9 @@ void main() {
   }
 
   group('🔬 Deep Web Frame Budget & Zero-Jank Latency Profiler', () {
-    testWidgets('1. Quran Web Screen: Cold Boot & First Frame Construction', (tester) async {
+    testWidgets('1. Quran Web Screen: Cold Boot & First Frame Construction', (
+      tester,
+    ) async {
       final stopwatch = Stopwatch()..start();
       await tester.pumpWidget(buildProfilerAppWrapper(const QuranWebScreen()));
       await tester.pump();
@@ -318,36 +343,55 @@ void main() {
 
       final bootMs = stopwatch.elapsedMicroseconds / 1000.0;
       logFrameMetric('Quran Web Cold Boot Frame 1', bootMs, 1000.0);
-      expect(bootMs, lessThan(2500.0), reason: 'Cold boot build must complete promptly');
+      expect(
+        bootMs,
+        lessThan(2500.0),
+        reason: 'Cold boot build must complete promptly',
+      );
 
       await tester.pumpAndSettle();
     });
 
-    testWidgets('2. Quran Reader: 10 Consecutive Page Swipes & Layout Measurement (<8.33ms / frame)', (tester) async {
-      await tester.pumpWidget(buildProfilerAppWrapper(const QuranWebScreen()));
-      await tester.pumpAndSettle();
-
-      final quranBloc = tester.element(find.byType(QuranWebScreen)).read<QuranBloc>();
-
-      for (int page = 2; page <= 8; page++) {
-        final stopwatch = Stopwatch()..start();
-        quranBloc.add(LoadPage(page));
-        await tester.pump(); // Render first animation tick of the page flip
-        stopwatch.stop();
-
-        final flipMs = stopwatch.elapsedMicroseconds / 1000.0;
-        logFrameMetric('Page $page Flip Frame 1 Tick', flipMs, 8.33);
-        expect(flipMs, lessThan(8.33), reason: 'Page flip first tick must execute within 8.33ms (120 FPS budget)');
-
+    testWidgets(
+      '2. Quran Reader: 10 Consecutive Page Swipes & Layout Measurement (<8.33ms / frame)',
+      (tester) async {
+        await tester.pumpWidget(
+          buildProfilerAppWrapper(const QuranWebScreen()),
+        );
         await tester.pumpAndSettle();
-      }
-    });
 
-    testWidgets('3. Hifz Mode: Masking Opacity & Word Mask Type Switching', (tester) async {
+        final quranBloc = tester
+            .element(find.byType(QuranWebScreen))
+            .read<QuranBloc>();
+
+        for (int page = 2; page <= 8; page++) {
+          final stopwatch = Stopwatch()..start();
+          quranBloc.add(LoadPage(page));
+          await tester.pump(); // Render first animation tick of the page flip
+          stopwatch.stop();
+
+          final flipMs = stopwatch.elapsedMicroseconds / 1000.0;
+          logFrameMetric('Page $page Flip Frame 1 Tick', flipMs, 8.33);
+          expect(
+            flipMs,
+            lessThan(8.33),
+            reason: 'Page flip first tick must execute within 8.33ms (120 FPS budget)',
+          );
+
+          await tester.pumpAndSettle();
+        }
+      },
+    );
+
+    testWidgets('3. Hifz Mode: Masking Opacity & Word Mask Type Switching', (
+      tester,
+    ) async {
       await tester.pumpWidget(buildProfilerAppWrapper(const QuranWebScreen()));
       await tester.pumpAndSettle();
 
-      final hifzBloc = tester.element(find.byType(QuranWebScreen)).read<HifzBloc>();
+      final hifzBloc = tester
+          .element(find.byType(QuranWebScreen))
+          .read<HifzBloc>();
 
       // Toggle Hifz Mode On
       final stopwatchOn = Stopwatch()..start();
@@ -372,13 +416,12 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('4. Web Drawer: Opening & Animation Compositing', (tester) async {
+    testWidgets('4. Web Drawer: Opening & Animation Compositing', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         buildProfilerAppWrapper(
-          QuranDrawerWeb(
-            currentPage: 1,
-            onNavigateToPage: (p, {verseKey}) {},
-          ),
+          QuranDrawerWeb(currentPage: 1, onNavigateToPage: (p, {verseKey}) {}),
         ),
       );
 
@@ -393,94 +436,101 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('5. Surahs & Juzs Index: Tab Switching & Smooth Scrolling (<8.33ms)', (tester) async {
-      await tester.pumpWidget(
-        buildProfilerAppWrapper(
-          const QuranIndexViewWeb(),
-        ),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      '5. Surahs & Juzs Index: Tab Switching & Smooth Scrolling (<8.33ms)',
+      (tester) async {
+        await tester.pumpWidget(
+          buildProfilerAppWrapper(const QuranIndexViewWeb()),
+        );
+        await tester.pumpAndSettle();
 
-      // Switch to Juzs tab
-      final juzTab = find.text('الأجزاء');
-      expect(juzTab, findsOneWidget);
+        // Switch to Juzs tab
+        final juzTab = find.text('الأجزاء');
+        expect(juzTab, findsOneWidget);
 
-      final stopwatchTab = Stopwatch()..start();
-      await tester.tap(juzTab);
-      await tester.pump();
-      stopwatchTab.stop();
+        final stopwatchTab = Stopwatch()..start();
+        await tester.tap(juzTab);
+        await tester.pump();
+        stopwatchTab.stop();
 
-      final tabMs = stopwatchTab.elapsedMicroseconds / 1000.0;
-      logFrameMetric('Index Tab Switch Frame 1', tabMs, 150.0);
-      expect(tabMs, lessThan(300.0));
+        final tabMs = stopwatchTab.elapsedMicroseconds / 1000.0;
+        logFrameMetric('Index Tab Switch Frame 1', tabMs, 150.0);
+        expect(tabMs, lessThan(300.0));
 
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      // Scroll Juzs list
-      final stopwatchScroll = Stopwatch()..start();
-      await tester.drag(find.byType(QuranIndexViewWeb), const Offset(0, -300));
-      await tester.pump();
-      stopwatchScroll.stop();
+        // Scroll Juzs list
+        final stopwatchScroll = Stopwatch()..start();
+        await tester.drag(
+          find.byType(QuranIndexViewWeb),
+          const Offset(0, -300),
+        );
+        await tester.pump();
+        stopwatchScroll.stop();
 
-      final scrollMs = stopwatchScroll.elapsedMicroseconds / 1000.0;
-      logFrameMetric('Index Scroll Tick Frame', scrollMs, 100.0);
-      expect(scrollMs, lessThan(300.0));
+        final scrollMs = stopwatchScroll.elapsedMicroseconds / 1000.0;
+        logFrameMetric('Index Scroll Tick Frame', scrollMs, 100.0);
+        expect(scrollMs, lessThan(300.0));
 
-      await tester.pumpAndSettle();
-    });
+        await tester.pumpAndSettle();
+      },
+    );
 
-    testWidgets('6. Video Studio Modal: Initial Layout & Interactive Control Composition', (tester) async {
-      final verse = VerseModel(
-        id: 1,
-        verseNumber: 1,
-        verseKey: '1:1',
-        textUthmani: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
-        juzNumber: 1,
-        words: const [],
-        tafsir: 'تفسير تجريبي للآية',
-        translation: 'Sample translation',
-      );
+    testWidgets(
+      '6. Video Studio Modal: Initial Layout & Interactive Control Composition',
+      (tester) async {
+        final verse = VerseModel(
+          id: 1,
+          verseNumber: 1,
+          verseKey: '1:1',
+          textUthmani: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+          juzNumber: 1,
+          words: const [],
+          tafsir: 'تفسير تجريبي للآية',
+          translation: 'Sample translation',
+        );
 
-      await tester.pumpWidget(
-        buildProfilerAppWrapper(
-          Scaffold(
-            body: Builder(
-              builder: (ctx) {
-                return ElevatedButton(
-                  onPressed: () {
-                    showVerseCardGeneratorModalWeb(
-                      ctx,
-                      verse: verse,
-                      pageNumber: 1,
-                      initialFormat: ShareFormat.video,
-                    );
-                  },
-                  child: const Text('Open Studio'),
-                );
-              },
+        await tester.pumpWidget(
+          buildProfilerAppWrapper(
+            Scaffold(
+              body: Builder(
+                builder: (ctx) {
+                  return ElevatedButton(
+                    onPressed: () {
+                      showVerseCardGeneratorModalWeb(
+                        ctx,
+                        verse: verse,
+                        pageNumber: 1,
+                        initialFormat: ShareFormat.video,
+                      );
+                    },
+                    child: const Text('Open Studio'),
+                  );
+                },
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      // Open Modal
-      final stopwatchModal = Stopwatch()..start();
-      await tester.tap(find.text('Open Studio'));
-      await tester.pump();
-      stopwatchModal.stop();
+        // Open Modal
+        final stopwatchModal = Stopwatch()..start();
+        await tester.tap(find.text('Open Studio'));
+        await tester.pump();
+        stopwatchModal.stop();
 
-      final modalMs = stopwatchModal.elapsedMicroseconds / 1000.0;
-      logFrameMetric('Video Studio Modal Cold Open Frame', modalMs, 600.0);
-      expect(modalMs, lessThan(1000.0));
+        final modalMs = stopwatchModal.elapsedMicroseconds / 1000.0;
+        logFrameMetric('Video Studio Modal Cold Open Frame', modalMs, 600.0);
+        expect(modalMs, lessThan(1000.0));
 
-      await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
 
-      // Verify controls
-      expect(find.byType(VideoAspectRatioBarWeb), findsOneWidget);
-      expect(find.byType(VideoThemeSelectorWeb), findsOneWidget);
-      expect(find.byType(VideoRangePickerWeb), findsOneWidget);
-      expect(find.byType(VideoReciterSelectorWeb), findsOneWidget);
-    });
+        // Verify controls
+        expect(find.byType(VideoAspectRatioBarWeb), findsOneWidget);
+        expect(find.byType(VideoThemeSelectorWeb), findsOneWidget);
+        expect(find.byType(VideoRangePickerWeb), findsOneWidget);
+        expect(find.byType(VideoReciterSelectorWeb), findsOneWidget);
+      },
+    );
   });
 }

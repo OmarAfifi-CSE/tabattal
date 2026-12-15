@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:math';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../domain/entities/video_render_progress.dart';
@@ -21,7 +23,8 @@ class VideoExportProgressDialog extends StatefulWidget {
   });
 
   @override
-  State<VideoExportProgressDialog> createState() => _VideoExportProgressDialogState();
+  State<VideoExportProgressDialog> createState() =>
+      _VideoExportProgressDialogState();
 }
 
 class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
@@ -38,10 +41,12 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
     if (widget.progress.progress > 0) {
       _lastProgress = widget.progress.progress;
     }
-    if (widget.progress.renderedSeconds != null && widget.progress.renderedSeconds! > 0) {
+    if (widget.progress.renderedSeconds != null &&
+        widget.progress.renderedSeconds! > 0) {
       _lastRenderedSeconds = widget.progress.renderedSeconds!;
     }
-    if (widget.progress.totalSeconds != null && widget.progress.totalSeconds! > 0) {
+    if (widget.progress.totalSeconds != null &&
+        widget.progress.totalSeconds! > 0) {
       _lastTotalSeconds = widget.progress.totalSeconds!;
     }
     _countdownTicker = Timer.periodic(const Duration(milliseconds: 500), (_) {
@@ -80,18 +85,25 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isIndeterminate = widget.progress.progress < 0.0;
-    final displayProgress = max(_lastProgress, widget.progress.progress).clamp(0.0, 1.0);
+    final displayProgress = max(
+      _lastProgress,
+      widget.progress.progress,
+    ).clamp(0.0, 1.0);
     final displayRenderedSec = widget.progress.renderedSeconds != null
         ? max(_lastRenderedSeconds, widget.progress.renderedSeconds!)
         : _lastRenderedSeconds;
-    final displayTotalSec = (widget.progress.totalSeconds != null && widget.progress.totalSeconds! > 0)
+    final displayTotalSec =
+        (widget.progress.totalSeconds != null &&
+            widget.progress.totalSeconds! > 0)
         ? max(_lastTotalSeconds, widget.progress.totalSeconds!)
         : _lastTotalSeconds;
 
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop && widget.progress.isRendering && !widget.progress.isCompleted) {
+        if (didPop &&
+            widget.progress.isRendering &&
+            !widget.progress.isCompleted) {
           widget.onCancel();
         }
       },
@@ -106,10 +118,7 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
           ),
         ),
         child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: 360.w,
-            minWidth: 260.w,
-          ),
+          constraints: BoxConstraints(maxWidth: 360.w, minWidth: 260.w),
           child: Padding(
             padding: EdgeInsets.all(22.r),
             child: Column(
@@ -123,7 +132,11 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                       color: AppColors.accentGold.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.check_circle_rounded, color: AppColors.accentGold, size: 36.sp),
+                    child: Icon(
+                      Icons.check_circle_rounded,
+                      color: AppColors.accentGold,
+                      size: 36.sp,
+                    ),
                   )
                 else if (widget.progress.isFailed)
                   Container(
@@ -132,7 +145,11 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                       color: Colors.red.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.error_outline_rounded, color: Colors.red, size: 36.sp),
+                    child: Icon(
+                      Icons.error_outline_rounded,
+                      color: Colors.red,
+                      size: 36.sp,
+                    ),
                   )
                 else if (isIndeterminate)
                   SizedBox(
@@ -167,7 +184,9 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                           value: animValue > 0 ? animValue : null,
                           strokeWidth: 3.5,
                           color: AppColors.accentGold,
-                          backgroundColor: AppColors.accentGold.withValues(alpha: 0.12),
+                          backgroundColor: AppColors.accentGold.withValues(
+                            alpha: 0.12,
+                          ),
                         );
                       },
                     ),
@@ -179,8 +198,8 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                   widget.progress.isCompleted
                       ? l10n.videoStudioProgressCompleted
                       : widget.progress.isFailed
-                          ? l10n.videoStudioProgressFailed
-                          : l10n.videoStudioProgressTitle,
+                      ? l10n.videoStudioProgressFailed
+                      : l10n.videoStudioProgressTitle,
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w600,
@@ -216,12 +235,17 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                       return Padding(
                         padding: EdgeInsets.only(top: 6.h),
                         child: Container(
-                          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.w,
+                            vertical: 4.h,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.accentGold.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(12.r),
                             border: Border.all(
-                              color: AppColors.accentGold.withValues(alpha: 0.22),
+                              color: AppColors.accentGold.withValues(
+                                alpha: 0.22,
+                              ),
                               width: 0.8,
                             ),
                           ),
@@ -267,7 +291,9 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                               borderRadius: BorderRadius.circular(8.r),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.accentGold.withValues(alpha: 0.12),
+                                  color: AppColors.accentGold.withValues(
+                                    alpha: 0.12,
+                                  ),
                                   blurRadius: 6,
                                   offset: const Offset(0, 2),
                                 ),
@@ -279,7 +305,8 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                                 value: isIndeterminate ? null : animValue,
                                 minHeight: 7.h,
                                 color: AppColors.accentGold,
-                                backgroundColor: AppColors.accentGold.withValues(alpha: 0.15),
+                                backgroundColor: AppColors.accentGold
+                                    .withValues(alpha: 0.15),
                               ),
                             ),
                           ),
@@ -299,19 +326,29 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                                         fontWeight: FontWeight.w700,
                                         color: AppColors.accentGold,
                                         fontFamily: 'Outfit',
-                                        fontFeatures: const [FontFeature.tabularFigures()],
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
                                       ),
                                     ),
                                   ),
                                 ),
-                                if (displayTotalSec > 0 && displayRenderedSec > 0)
+                                if (displayTotalSec > 0 &&
+                                    displayRenderedSec > 0)
                                   Container(
-                                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 8.w,
+                                      vertical: 3.h,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.accentGold.withValues(alpha: 0.08),
+                                      color: AppColors.accentGold.withValues(
+                                        alpha: 0.08,
+                                      ),
                                       borderRadius: BorderRadius.circular(6.r),
                                       border: Border.all(
-                                        color: AppColors.accentGold.withValues(alpha: 0.20),
+                                        color: AppColors.accentGold.withValues(
+                                          alpha: 0.20,
+                                        ),
                                         width: 0.8,
                                       ),
                                     ),
@@ -321,7 +358,8 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                                         Icon(
                                           Icons.movie_creation_outlined,
                                           size: 13.sp,
-                                          color: AppColors.accentGold.withValues(alpha: 0.9),
+                                          color: AppColors.accentGold
+                                              .withValues(alpha: 0.9),
                                         ),
                                         SizedBox(width: 5.w),
                                         Directionality(
@@ -336,7 +374,9 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                                               fontWeight: FontWeight.w600,
                                               color: AppColors.textPrimary,
                                               fontFamily: 'Outfit',
-                                              fontFeatures: const [FontFeature.tabularFigures()],
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
                                             ),
                                           ),
                                         ),
@@ -370,9 +410,14 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                         ),
                       ),
                       style: TextButton.styleFrom(
-                        backgroundColor: Colors.red.shade500.withValues(alpha: 0.10),
+                        backgroundColor: Colors.red.shade500.withValues(
+                          alpha: 0.10,
+                        ),
                         foregroundColor: Colors.red.shade400,
-                        padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 6.h),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 20.w,
+                          vertical: 6.h,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12.r),
                           side: BorderSide(
@@ -389,7 +434,11 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                     height: 38.h,
                     child: ElevatedButton.icon(
                       onPressed: widget.onDismiss,
-                      icon: Icon(Icons.close_rounded, size: 16.sp, color: AppColors.cardCream),
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 16.sp,
+                        color: AppColors.cardCream,
+                      ),
                       label: Text(
                         l10n.videoStudioClose,
                         style: TextStyle(
@@ -402,7 +451,10 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
                         backgroundColor: AppColors.accentGold,
                         foregroundColor: AppColors.cardCream,
                         elevation: 0,
-                        padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 6.h),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 24.w,
+                          vertical: 6.h,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12.r),
                         ),
@@ -426,13 +478,20 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
   }
 
   String? _getLocalizedEtaMessage(
-      BuildContext context, VideoRenderProgress progress, double renderedSec, double totalSec) {
+    BuildContext context,
+    VideoRenderProgress progress,
+    double renderedSec,
+    double totalSec,
+  ) {
     final l10n = AppLocalizations.of(context)!;
     if (progress.step == VideoProgressStep.preparingDownload) {
       return l10n.videoStudioEtaMoments;
     }
     if (progress.step != VideoProgressStep.serverEncoding) return null;
-    if (totalSec <= 0 || renderedSec <= 0.0 || progress.speed == null || progress.speed! <= 0.05) {
+    if (totalSec <= 0 ||
+        renderedSec <= 0.0 ||
+        progress.speed == null ||
+        progress.speed! <= 0.05) {
       return null;
     }
     final remainingVideoSec = (totalSec - renderedSec).clamp(0.0, totalSec);
@@ -450,15 +509,22 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
       _lastEtaUpdateTime = now;
     } else {
       final elapsedSinceLastUpdate = _lastEtaUpdateTime != null
-          ? (now.difference(_lastEtaUpdateTime!).inMilliseconds / 1000.0).clamp(0.0, 5.0)
+          ? (now.difference(_lastEtaUpdateTime!).inMilliseconds / 1000.0).clamp(
+              0.0,
+              5.0,
+            )
           : 0.0;
       _lastEtaUpdateTime = now;
 
       // Natural wall-clock countdown (ticking down in real-time)
-      final wallDecayed = max(0.0, _smoothedRemainingSeconds! - elapsedSinceLastUpdate);
+      final wallDecayed = max(
+        0.0,
+        _smoothedRemainingSeconds! - elapsedSinceLastUpdate,
+      );
 
       // Smoothly blend with live hardware speed measurement (EMA)
-      _smoothedRemainingSeconds = (wallDecayed * 0.70) + (instantClockSec * 0.30);
+      _smoothedRemainingSeconds =
+          (wallDecayed * 0.70) + (instantClockSec * 0.30);
     }
 
     final displaySec = _smoothedRemainingSeconds!.ceil().clamp(1, 9999);
@@ -475,7 +541,9 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
   }
 
   String _getLocalizedStatusMessage(
-      BuildContext context, VideoRenderProgress progress) {
+    BuildContext context,
+    VideoRenderProgress progress,
+  ) {
     final l10n = AppLocalizations.of(context)!;
     if (progress.isFailed) {
       return VideoStudioErrorHelper.getLocalizedError(
@@ -490,8 +558,13 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
       case VideoProgressStep.creatingBaseFrame:
         return l10n.videoStudioProgressCreatingBaseFrame;
       case VideoProgressStep.renderingLine:
-        if (progress.totalAyahsCount != null && progress.totalAyahsCount! > 1 && progress.currentAyahIndex != null) {
-          return l10n.videoStudioProgressPreparingAyahScenes(progress.currentAyahIndex!, progress.totalAyahsCount!);
+        if (progress.totalAyahsCount != null &&
+            progress.totalAyahsCount! > 1 &&
+            progress.currentAyahIndex != null) {
+          return l10n.videoStudioProgressPreparingAyahScenes(
+            progress.currentAyahIndex!,
+            progress.totalAyahsCount!,
+          );
         }
         return l10n.videoStudioProgressRenderingLine(
           progress.currentLine ?? 1,
@@ -499,12 +572,19 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
           progress.ayahNumber ?? 1,
         );
       case VideoProgressStep.renderingVerse:
-        if (progress.totalAyahsCount != null && progress.totalAyahsCount! > 1 && progress.currentAyahIndex != null) {
-          return l10n.videoStudioProgressPreparingAyahScenes(progress.currentAyahIndex!, progress.totalAyahsCount!);
+        if (progress.totalAyahsCount != null &&
+            progress.totalAyahsCount! > 1 &&
+            progress.currentAyahIndex != null) {
+          return l10n.videoStudioProgressPreparingAyahScenes(
+            progress.currentAyahIndex!,
+            progress.totalAyahsCount!,
+          );
         }
         return l10n.videoStudioProgressRenderingVerse(progress.ayahNumber ?? 1);
       case VideoProgressStep.uploadingPayload:
-        return l10n.videoStudioProgressUploadingPayload(progress.uploadPercent ?? 0);
+        return l10n.videoStudioProgressUploadingPayload(
+          progress.uploadPercent ?? 0,
+        );
       case VideoProgressStep.serverEncoding:
         if (progress.statusMessage.isNotEmpty) {
           return progress.statusMessage;
@@ -530,4 +610,3 @@ class _VideoExportProgressDialogState extends State<VideoExportProgressDialog> {
     }
   }
 }
-

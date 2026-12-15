@@ -12,11 +12,14 @@ void main() {
         final reciterName = reciterEntry.key;
         final reciterPath = reciterEntry.value;
 
-        final mp3Info =
-            SurahAudioTimingService.resolveMp3QuranReadInfo(reciterPath);
+        final mp3Info = SurahAudioTimingService.resolveMp3QuranReadInfo(
+          reciterPath,
+        );
         final recId = SurahAudioTimingService.resolveRecitationId(reciterPath);
-        final directUrl =
-            SurahAudioTimingService.resolveDirectFullSurahUrl(reciterPath, 1);
+        final directUrl = SurahAudioTimingService.resolveDirectFullSurahUrl(
+          reciterPath,
+          1,
+        );
 
         if (mp3Info == null && recId == null && directUrl == null) {
           missing.add('$category -> $reciterName ($reciterPath)');
@@ -35,7 +38,10 @@ void main() {
         final reciterPath = reciterEntry.value;
 
         for (int s = 1; s <= 114; s++) {
-          final url = SurahAudioTimingService.resolveDefaultAudioUrl(reciterPath, s);
+          final url = SurahAudioTimingService.resolveDefaultAudioUrl(
+            reciterPath,
+            s,
+          );
           if (url == null || url.isEmpty || !url.startsWith('http')) {
             missingUrls.add('$reciterPath surah $s');
           }

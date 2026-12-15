@@ -1,12 +1,14 @@
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:dio/dio.dart';
 import 'package:file_selector/file_selector.dart' as fs;
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:window_manager/window_manager.dart';
+
+import '../../../../core/services/desktop_window_service.dart';
 import '../../../../core/utils/desktop_file_picker_helper.dart';
 
 /// Helper service for picking and downloading custom background images.
@@ -20,9 +22,7 @@ class CustomImageService {
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 25),
       headers: {
-        if (!kIsWeb)
-          'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        if (!kIsWeb) 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       },
     ),
   );
@@ -40,17 +40,14 @@ class CustomImageService {
           );
           final file = await fs.openFile(acceptedTypeGroups: [typeGroup]);
           if (Platform.isWindows) {
-            try {
-              await windowManager.focus();
-            } catch (_) {}
+            DesktopWindowService.focus();
           }
           return file != null ? p.normalize(file.path) : null;
         } catch (e) {
           debugPrint('file_selector openFile failed: $e');
           if (Platform.isWindows) {
             final fallback = await DesktopFilePickerHelper.pickFileWindows(
-              filter:
-                  'Image Files (*.jpg;*.jpeg;*.png;*.webp;*.bmp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp|All Files (*.*)|*.*',
+              filter: 'Image Files (*.jpg;*.jpeg;*.png;*.webp;*.bmp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp|All Files (*.*)|*.*',
               title: 'اختر صورة خلفية',
             );
             return fallback != null ? p.normalize(fallback) : null;
@@ -96,7 +93,9 @@ class CustomImageService {
     );
 
     if (response.statusCode != 200 || response.data == null) {
-      throw HttpException('فشل تحميل الصورة من الرابط (كود: ${response.statusCode})');
+      throw HttpException(
+        'فشل تحميل الصورة من الرابط (كود: ${response.statusCode})',
+      );
     }
 
     final bytes = Uint8List.fromList(response.data!);
@@ -216,8 +215,9 @@ class CustomImageService {
       final frame = await codec.getNextFrame();
       final thumbImage = frame.image;
 
-      final byteData =
-          await thumbImage.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final byteData = await thumbImage.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      );
       thumbImage.dispose();
 
       if (byteData == null) return 0.5;

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
@@ -13,10 +14,7 @@ class WordMeaningItemTablet {
   final String word;
   final String meaning;
 
-  const WordMeaningItemTablet({
-    required this.word,
-    required this.meaning,
-  });
+  const WordMeaningItemTablet({required this.word, required this.meaning});
 }
 
 List<WordMeaningItemTablet> _parseGhareeb(String raw) {
@@ -40,15 +38,9 @@ List<WordMeaningItemTablet> _parseGhareeb(String raw) {
 class WordMeaningsSheetTablet extends StatefulWidget {
   final VerseModel verse;
 
-  const WordMeaningsSheetTablet({
-    super.key,
-    required this.verse,
-  });
+  const WordMeaningsSheetTablet({super.key, required this.verse});
 
-  static Future<void> show(
-    BuildContext context, {
-    required VerseModel verse,
-  }) {
+  static Future<void> show(BuildContext context, {required VerseModel verse}) {
     final isLandscape =
         MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
 
@@ -57,8 +49,7 @@ class WordMeaningsSheetTablet extends StatefulWidget {
         context: context,
         builder: (ctx) => Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding:
-              EdgeInsets.symmetric(horizontal: 40.w, vertical: 24.h),
+          insetPadding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 24.h),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: 520.w, maxHeight: 520.h),
             child: WordMeaningsSheetTablet(verse: verse),
@@ -128,7 +119,9 @@ class _WordMeaningsSheetTabletState extends State<WordMeaningsSheetTablet> {
 
     return Container(
       constraints: BoxConstraints(
-        maxHeight: isLandscape ? 520.h : MediaQuery.sizeOf(context).height * 0.75,
+        maxHeight: isLandscape
+            ? 520.h
+            : MediaQuery.sizeOf(context).height * 0.75,
       ),
       decoration: BoxDecoration(
         color: AppColors.surfaceCream,
@@ -190,10 +183,7 @@ class _WordMeaningsSheetTabletState extends State<WordMeaningsSheetTablet> {
                 ),
               )
             else if (_meanings == null || _meanings!.isEmpty)
-              _WordMeaningsEmptyStateTablet(
-                isArabic: isArabic,
-                l10n: l10n,
-              )
+              _WordMeaningsEmptyStateTablet(isArabic: isArabic, l10n: l10n)
             else
               Flexible(
                 child: ListView.separated(
@@ -269,7 +259,9 @@ class _WordMeaningsHeaderTablet extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: AppColors.verseMarkerGold.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular((isLandscape ? 10.0 : 12.0).r),
+              borderRadius: BorderRadius.circular(
+                (isLandscape ? 10.0 : 12.0).r,
+              ),
               border: Border.all(
                 color: AppColors.verseMarkerGold.withValues(alpha: 0.3),
               ),
@@ -277,7 +269,9 @@ class _WordMeaningsHeaderTablet extends StatelessWidget {
             child: Text(
               l10n.surahAndAyah(
                 surahName,
-                isArabic ? ArabicTextUtils.toArabicDigits(ayahNumber) : ayahNumber.toString(),
+                isArabic
+                    ? ArabicTextUtils.toArabicDigits(ayahNumber)
+                    : ayahNumber.toString(),
               ),
               style: TextStyle(
                 fontFamily: isArabic ? 'Amiri' : null,
@@ -340,10 +334,7 @@ class _WordMeaningCardTablet extends StatelessWidget {
   final WordMeaningItemTablet item;
   final int index;
 
-  const _WordMeaningCardTablet({
-    required this.item,
-    required this.index,
-  });
+  const _WordMeaningCardTablet({required this.item, required this.index});
 
   @override
   Widget build(BuildContext context) {

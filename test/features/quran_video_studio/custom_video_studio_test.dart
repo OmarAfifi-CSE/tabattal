@@ -1,7 +1,8 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tabattal/features/quran_reader/data/models/verse_model.dart';
 import 'package:tabattal/features/quran_video_studio/data/services/canvas_overlay_generator.dart';
 import 'package:tabattal/features/quran_video_studio/data/services/custom_video_service.dart';
@@ -16,9 +17,9 @@ void main() {
   setUpAll(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (methodCall) async => '.',
-    );
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (methodCall) async => '.',
+        );
   });
 
   group('Custom Video Studio Feature Tests', () {
@@ -36,7 +37,10 @@ void main() {
       expect(config.hasCustomMedia, isTrue);
       expect(config.hasCustomImage, isFalse);
       expect(config.backgroundType, VideoBackgroundType.customVideo);
-      expect(config.customVideoPath, 'https://assets.example.com/test_video.mp4');
+      expect(
+        config.customVideoPath,
+        'https://assets.example.com/test_video.mp4',
+      );
       expect(config.backgroundDimming, 0.4);
     });
 
@@ -62,7 +66,9 @@ void main() {
 
     test('CustomVideoService throws FormatException on invalid URL', () async {
       expect(
-        () => CustomVideoService.downloadVideoFromUrl('invalid-url-without-protocol'),
+        () => CustomVideoService.downloadVideoFromUrl(
+          'invalid-url-without-protocol',
+        ),
         throwsA(isA<FormatException>()),
       );
     });
@@ -167,7 +173,9 @@ void main() {
       }
     });
 
-    testWidgets('VideoStaticFramePainter renders properly in widget tree', (tester) async {
+    testWidgets('VideoStaticFramePainter renders properly in widget tree', (
+      tester,
+    ) async {
       const config = VideoProjectConfig(
         surahNumber: 1,
         startAyah: 1,
@@ -226,7 +234,10 @@ void main() {
         id: 282,
         verseNumber: 282,
         verseKey: '2:282',
-        textUthmani: List.filled(60, 'يَا أَيُّهَا الَّذِينَ آمَنُوا إِذَا تَدَايَنْتُمْ بِدَيْنٍ').join(' '),
+        textUthmani: List.filled(
+          60,
+          'يَا أَيُّهَا الَّذِينَ آمَنُوا إِذَا تَدَايَنْتُمْ بِدَيْنٍ',
+        ).join(' '),
         juzNumber: 3,
         words: const [],
         tafsir: null,

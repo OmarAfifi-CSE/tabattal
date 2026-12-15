@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:equatable/equatable.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MushafTheme extends Equatable {
   final String id;

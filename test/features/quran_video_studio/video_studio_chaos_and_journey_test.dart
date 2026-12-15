@@ -1,5 +1,6 @@
 // ignore_for_file: depend_on_referenced_packages, invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
 import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
@@ -68,14 +69,20 @@ class _ChaosRepository extends Fake implements IVideoStudioRepository {
 class _ChaosPlatform extends JustAudioPlatform {
   late _ChaosPlayer player;
   @override
-  Future<AudioPlayerPlatform> init(InitRequest request) async => player = _ChaosPlayer(request.id);
+  Future<AudioPlayerPlatform> init(InitRequest request) async =>
+      player = _ChaosPlayer(request.id);
   @override
-  Future<DisposePlayerResponse> disposePlayer(DisposePlayerRequest request) async {
+  Future<DisposePlayerResponse> disposePlayer(
+    DisposePlayerRequest request,
+  ) async {
     await player.events.close();
     return DisposePlayerResponse();
   }
+
   @override
-  Future<DisposeAllPlayersResponse> disposeAllPlayers(DisposeAllPlayersRequest request) async => DisposeAllPlayersResponse();
+  Future<DisposeAllPlayersResponse> disposeAllPlayers(
+    DisposeAllPlayersRequest request,
+  ) async => DisposeAllPlayersResponse();
 }
 
 class _ChaosPlayer extends AudioPlayerPlatform {
@@ -91,16 +98,18 @@ class _ChaosPlayer extends AudioPlayerPlatform {
     ProcessingStateMessage state = ProcessingStateMessage.ready,
     Duration position = Duration.zero,
   ]) {
-    events.add(PlaybackEventMessage(
-      processingState: state,
-      updateTime: DateTime.now(),
-      updatePosition: position,
-      bufferedPosition: const Duration(seconds: 60),
-      duration: const Duration(seconds: 25),
-      currentIndex: 0,
-      icyMetadata: null,
-      androidAudioSessionId: null,
-    ));
+    events.add(
+      PlaybackEventMessage(
+        processingState: state,
+        updateTime: DateTime.now(),
+        updatePosition: position,
+        bufferedPosition: const Duration(seconds: 60),
+        duration: const Duration(seconds: 25),
+        currentIndex: 0,
+        icyMetadata: null,
+        androidAudioSessionId: null,
+      ),
+    );
   }
 
   @override
@@ -135,15 +144,21 @@ class _ChaosPlayer extends AudioPlayerPlatform {
   }
 
   @override
-  Future<SetVolumeResponse> setVolume(SetVolumeRequest request) async => SetVolumeResponse();
+  Future<SetVolumeResponse> setVolume(SetVolumeRequest request) async =>
+      SetVolumeResponse();
   @override
-  Future<SetSpeedResponse> setSpeed(SetSpeedRequest request) async => SetSpeedResponse();
+  Future<SetSpeedResponse> setSpeed(SetSpeedRequest request) async =>
+      SetSpeedResponse();
   @override
-  Future<SetPitchResponse> setPitch(SetPitchRequest request) async => SetPitchResponse();
+  Future<SetPitchResponse> setPitch(SetPitchRequest request) async =>
+      SetPitchResponse();
   @override
-  Future<SetLoopModeResponse> setLoopMode(SetLoopModeRequest request) async => SetLoopModeResponse();
+  Future<SetLoopModeResponse> setLoopMode(SetLoopModeRequest request) async =>
+      SetLoopModeResponse();
   @override
-  Future<SetShuffleModeResponse> setShuffleMode(SetShuffleModeRequest request) async => SetShuffleModeResponse();
+  Future<SetShuffleModeResponse> setShuffleMode(
+    SetShuffleModeRequest request,
+  ) async => SetShuffleModeResponse();
 }
 
 void main() {
@@ -155,48 +170,55 @@ void main() {
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('com.ryanheise.audio_session'),
-      (_) async => null,
-    );
+          const MethodChannel('com.ryanheise.audio_session'),
+          (_) async => null,
+        );
     platform = _ChaosPlatform();
     JustAudioPlatform.instance = platform;
     repository = _ChaosRepository();
     bloc = VideoStudioBloc(
       repository: repository,
-      initialConfig: const VideoProjectConfig(surahNumber: 1, startAyah: 1, endAyah: 4),
-    );
-    bloc.emit(bloc.state.copyWith(
-      verses: List.generate(
-        4,
-        (i) => VerseModel(
-          id: i + 1,
-          verseNumber: i + 1,
-          verseKey: '1:${i + 1}',
-          textUthmani: 'آية ${i + 1}',
-          juzNumber: 1,
-          words: const [],
-        ),
+      initialConfig: const VideoProjectConfig(
+        surahNumber: 1,
+        startAyah: 1,
+        endAyah: 4,
       ),
-      audioFilePaths: const [
-        'https://example.invalid/1/1.mp3',
-        'https://example.invalid/1/2.mp3',
-        'https://example.invalid/1/3.mp3',
-        'https://example.invalid/1/4.mp3',
-      ],
-      verseDurations: const [
-        Duration(seconds: 20),
-        Duration(seconds: 30),
-        Duration(seconds: 25),
-        Duration(seconds: 35),
-      ], // Total = 110s
-    ));
+    );
+    bloc.emit(
+      bloc.state.copyWith(
+        verses: List.generate(
+          4,
+          (i) => VerseModel(
+            id: i + 1,
+            verseNumber: i + 1,
+            verseKey: '1:${i + 1}',
+            textUthmani: 'آية ${i + 1}',
+            juzNumber: 1,
+            words: const [],
+          ),
+        ),
+        audioFilePaths: const [
+          'https://example.invalid/1/1.mp3',
+          'https://example.invalid/1/2.mp3',
+          'https://example.invalid/1/3.mp3',
+          'https://example.invalid/1/4.mp3',
+        ],
+        verseDurations: const [
+          Duration(seconds: 20),
+          Duration(seconds: 30),
+          Duration(seconds: 25),
+          Duration(seconds: 35),
+        ], // Total = 110s
+      ),
+    );
   });
 
   tearDown(() async {
     await bloc.close();
   });
 
-  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 60));
+  Future<void> settle() =>
+      Future<void>.delayed(const Duration(milliseconds: 60));
 
   group('Real User Complex Multi-Step Journey Tests', () {
     test('User journey: play -> seek while playing -> change settings -> finish -> replay', () async {
@@ -219,10 +241,16 @@ void main() {
       expect(bloc.state.currentVerseIndex, 1);
       expect(bloc.currentVersePosition.inSeconds, 15);
       expect(bloc.state.seekTrigger, initialSeekTrigger + 1);
-      expect(bloc.state.isPlaying, isTrue, reason: 'Seeking while playing must continue playing');
+      expect(
+        bloc.state.isPlaying,
+        isTrue,
+        reason: 'Seeking while playing must continue playing',
+      );
 
       // 4. User changes aspect ratio to 16:9 while playing
-      bloc.add(const VideoStudioAspectRatioChanged(VideoAspectRatio.landscape16x9));
+      bloc.add(
+        const VideoStudioAspectRatioChanged(VideoAspectRatio.landscape16x9),
+      );
       await settle();
       expect(bloc.state.config.aspectRatio, VideoAspectRatio.landscape16x9);
       expect(bloc.state.isPlaying, isTrue);
@@ -233,19 +261,29 @@ void main() {
       expect(bloc.state.config.backgroundDimming, 0.75);
 
       // 6. User selects custom video background while playing
-      bloc.add(const VideoStudioCustomVideoSelected('https://assets.invalid/bg.mp4'));
+      bloc.add(
+        const VideoStudioCustomVideoSelected('https://assets.invalid/bg.mp4'),
+      );
       await settle();
       expect(bloc.state.config.hasCustomVideo, isTrue);
 
       // 7. Natural playlist transition to Verse 3 (index 2)
       final preProgressionSeekTrigger = bloc.state.seekTrigger;
-      bloc.add(const VideoStudioActiveVerseIndexChanged(2, isUserInitiated: false));
+      bloc.add(
+        const VideoStudioActiveVerseIndexChanged(2, isUserInitiated: false),
+      );
       await settle();
       expect(bloc.state.currentVerseIndex, 2);
-      expect(bloc.state.seekTrigger, preProgressionSeekTrigger, reason: 'Natural audio progression must NOT trigger seeking');
+      expect(
+        bloc.state.seekTrigger,
+        preProgressionSeekTrigger,
+        reason: 'Natural audio progression must NOT trigger seeking',
+      );
 
       // 8. Natural playlist transition to Verse 4 (index 3 - last verse)
-      bloc.add(const VideoStudioActiveVerseIndexChanged(3, isUserInitiated: false));
+      bloc.add(
+        const VideoStudioActiveVerseIndexChanged(3, isUserInitiated: false),
+      );
       await settle();
       expect(bloc.state.currentVerseIndex, 3);
       expect(bloc.state.seekTrigger, preProgressionSeekTrigger);
@@ -286,12 +324,24 @@ void main() {
 
     test('Concurrent conflicting seeks across multiple verses settle safely to last seek', () async {
       // Rapidly fire conflicting seeks across different verses
-      bloc.add(const VideoStudioSeekRequested(Duration(seconds: 10))); // verse 0
-      bloc.add(const VideoStudioSeekRequested(Duration(seconds: 40))); // verse 1
-      bloc.add(const VideoStudioSeekRequested(Duration(seconds: 65))); // verse 2
-      bloc.add(const VideoStudioSeekRequested(Duration(seconds: 90))); // verse 3
-      bloc.add(const VideoStudioSeekRequested(Duration(seconds: 5)));  // back to verse 0
-      bloc.add(const VideoStudioSeekRequested(Duration(seconds: 45))); // verse 1 (final)
+      bloc.add(
+        const VideoStudioSeekRequested(Duration(seconds: 10)),
+      ); // verse 0
+      bloc.add(
+        const VideoStudioSeekRequested(Duration(seconds: 40)),
+      ); // verse 1
+      bloc.add(
+        const VideoStudioSeekRequested(Duration(seconds: 65)),
+      ); // verse 2
+      bloc.add(
+        const VideoStudioSeekRequested(Duration(seconds: 90)),
+      ); // verse 3
+      bloc.add(
+        const VideoStudioSeekRequested(Duration(seconds: 5)),
+      ); // back to verse 0
+      bloc.add(
+        const VideoStudioSeekRequested(Duration(seconds: 45)),
+      ); // verse 1 (final)
 
       await settle();
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -312,7 +362,10 @@ void main() {
       bloc.add(const VideoStudioSeekRequested(Duration(seconds: 9999)));
       await settle();
       expect(bloc.state.currentVerseIndex, 3); // Clamped to last verse
-      expect(bloc.currentVersePosition, const Duration(seconds: 35)); // Clamped to verse 4 duration
+      expect(
+        bloc.currentVersePosition,
+        const Duration(seconds: 35),
+      ); // Clamped to verse 4 duration
     });
 
     test('Changing reciter mid-playback stops old playback, ticker, and resets to verse 0', () async {
@@ -327,11 +380,13 @@ void main() {
       expect(bloc.state.currentVerseIndex, 2);
 
       // Change reciter
-      bloc.add(const VideoStudioReciterChanged(
-        reciterName: 'المنشاوي',
-        reciterCategory: 'مرتل',
-        reciterPath: 'Minshawi_Murattal_128kbps',
-      ));
+      bloc.add(
+        const VideoStudioReciterChanged(
+          reciterName: 'المنشاوي',
+          reciterCategory: 'مرتل',
+          reciterPath: 'Minshawi_Murattal_128kbps',
+        ),
+      );
       await settle();
 
       expect(bloc.state.currentVerseIndex, 0);
@@ -340,24 +395,32 @@ void main() {
       expect(bloc.state.config.reciterName, 'المنشاوي');
     });
 
-    test('Out-of-bounds active verse indices (-50, +500) clamp safely', () async {
-      bloc.add(const VideoStudioActiveVerseIndexChanged(-50));
-      await settle();
-      expect(bloc.state.currentVerseIndex, 0);
+    test(
+      'Out-of-bounds active verse indices (-50, +500) clamp safely',
+      () async {
+        bloc.add(const VideoStudioActiveVerseIndexChanged(-50));
+        await settle();
+        expect(bloc.state.currentVerseIndex, 0);
 
-      bloc.add(const VideoStudioActiveVerseIndexChanged(500));
-      await settle();
-      expect(bloc.state.currentVerseIndex, 3); // Clamped to verses.length - 1
-    });
+        bloc.add(const VideoStudioActiveVerseIndexChanged(500));
+        await settle();
+        expect(bloc.state.currentVerseIndex, 3); // Clamped to verses.length - 1
+      },
+    );
 
     test('Gracefully handles empty audio files and durations lists without throwing', () async {
-      bloc.emit(bloc.state.copyWith(
-        audioFilePaths: const [],
-        verseDurations: const [],
-      ));
+      bloc.emit(
+        bloc.state.copyWith(audioFilePaths: const [], verseDurations: const []),
+      );
 
-      expect(() => bloc.add(const VideoStudioPlaybackToggled()), returnsNormally);
-      expect(() => bloc.add(const VideoStudioSeekRequested(Duration(seconds: 10))), returnsNormally);
+      expect(
+        () => bloc.add(const VideoStudioPlaybackToggled()),
+        returnsNormally,
+      );
+      expect(
+        () => bloc.add(const VideoStudioSeekRequested(Duration(seconds: 10))),
+        returnsNormally,
+      );
       expect(() => bloc.add(const VideoStudioPlaybackReset()), returnsNormally);
       await settle();
 

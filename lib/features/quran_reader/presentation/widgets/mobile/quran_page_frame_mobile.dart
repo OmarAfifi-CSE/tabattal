@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/hizb_data.dart';
 import '../../../../../core/theme/mushaf_theme.dart';
 import '../../../../../core/utils/arabic_text_utils.dart';
@@ -110,13 +111,13 @@ class QuranPageFrameMobile extends StatelessWidget {
                     pageNumber: pageNumber,
                     hizbCutCenters: hizbMarkers != null
                         ? hizbMarkers
-                            .map(
-                              (m) => _calculateHizbMarkerYPosition(
-                                m['line'] as int,
-                                pageHeight,
-                              ),
-                            )
-                            .toList()
+                              .map(
+                                (m) => _calculateHizbMarkerYPosition(
+                                  m['line'] as int,
+                                  pageHeight,
+                                ),
+                              )
+                              .toList()
                         : const [],
                     goldColor: mushafTheme.goldColor,
                     innerColor: mushafTheme.innerBorderColor,
@@ -346,11 +347,9 @@ class _MobileFrameInfoBox extends StatelessWidget {
     return Container(
       height: 23.0 * scale,
       margin: EdgeInsets.symmetric(horizontal: 1.0 * scale),
-      padding: padding ??
-          EdgeInsets.symmetric(
-            horizontal: 4.0 * scale,
-            vertical: 1.5 * scale,
-          ),
+      padding:
+          padding ??
+          EdgeInsets.symmetric(horizontal: 4.0 * scale, vertical: 1.5 * scale),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         border: Border.all(
@@ -385,10 +384,7 @@ class _MobileHizbMarker extends StatelessWidget {
     final double scale = pageHeight / 864.0;
 
     return Positioned(
-      top: _calculateHizbMarkerYPosition(
-        marker['line'] as int,
-        pageHeight,
-      ),
+      top: _calculateHizbMarkerYPosition(marker['line'] as int, pageHeight),
       left: isLeftPage ? (pageWidth * 0.0375) : null,
       right: !isLeftPage ? (pageWidth * 0.0375) : null,
       width: 70.0 * scale,

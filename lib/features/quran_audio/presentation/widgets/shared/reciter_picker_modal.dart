@@ -1,11 +1,13 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/reciter_catalog.dart';
-import '../../../../../l10n/app_localizations.dart';
 import '../../../../../core/services/audio_preferences_service.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../l10n/app_localizations.dart';
 import 'listening_only_notice_banner.dart';
 
 /// Precomputed reciter model for zero-allocation 120 FPS search and rendering.
@@ -125,9 +127,7 @@ class ReciterPickerModal extends StatefulWidget {
               height: screenHeight * 0.88,
               decoration: BoxDecoration(
                 color: AppColors.surfaceCream,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(24.r),
-                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
                 border: Border(
                   top: BorderSide(
                     color: AppColors.accentGold.withValues(alpha: 0.3),
@@ -270,12 +270,17 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
   static String _getGroupLetterArabic(String name) {
     var clean = name.trim();
     if (clean.isEmpty) return 'أ';
-    if (clean.startsWith('ال') && clean.length > 2 && !clean.startsWith('الله')) {
+    if (clean.startsWith('ال') &&
+        clean.length > 2 &&
+        !clean.startsWith('الله')) {
       clean = clean.substring(2);
     }
     if (clean.isEmpty) return 'أ';
     final firstChar = clean[0];
-    if (firstChar == 'أ' || firstChar == 'إ' || firstChar == 'آ' || firstChar == 'ا') {
+    if (firstChar == 'أ' ||
+        firstChar == 'إ' ||
+        firstChar == 'آ' ||
+        firstChar == 'ا') {
       return 'أ';
     }
     return firstChar;
@@ -297,28 +302,41 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
   }
 
   void _buildRecitersCache() {
-    _cachedReciters = widget.reciters.map((r) {
-      final en = ReciterCatalog.getReciterNameEnglish(r);
-      final path = ReciterCatalog.getReciterPath(widget.selectedCategory, r);
-      final isUntimed = ReciterCatalog.globallyUntimedReciterPaths.contains(path);
-      return _ReciterData(
-        reciterArabic: r,
-        reciterEnglish: en,
-        reciterPath: path,
-        isUntimed: isUntimed,
-        normalizedArabic: _normalizeArabic(r),
-        normalizedEnglish: en.toLowerCase(),
-        groupLetterArabic: _getGroupLetterArabic(r),
-        groupLetterEnglish: _getGroupLetterEnglish(en),
-      );
-    }).toList(growable: false);
+    _cachedReciters = widget.reciters
+        .map((r) {
+          final en = ReciterCatalog.getReciterNameEnglish(r);
+          final path = ReciterCatalog.getReciterPath(
+            widget.selectedCategory,
+            r,
+          );
+          final isUntimed = ReciterCatalog.globallyUntimedReciterPaths.contains(
+            path,
+          );
+          return _ReciterData(
+            reciterArabic: r,
+            reciterEnglish: en,
+            reciterPath: path,
+            isUntimed: isUntimed,
+            normalizedArabic: _normalizeArabic(r),
+            normalizedEnglish: en.toLowerCase(),
+            groupLetterArabic: _getGroupLetterArabic(r),
+            groupLetterEnglish: _getGroupLetterEnglish(en),
+          );
+        })
+        .toList(growable: false);
   }
 
-  Future<void> _toggleFavorite(String reciter, {bool fromFavorites = false}) async {
+  Future<void> _toggleFavorite(
+    String reciter, {
+    bool fromFavorites = false,
+  }) async {
     HapticFeedback.selectionClick();
 
-    final double oldFavHeight = _favoritesKey.currentContext?.size?.height ?? 0.0;
-    final double currentOffset = _scrollController.hasClients ? _scrollController.offset : 0.0;
+    final double oldFavHeight =
+        _favoritesKey.currentContext?.size?.height ?? 0.0;
+    final double currentOffset = _scrollController.hasClients
+        ? _scrollController.offset
+        : 0.0;
 
     setState(() {
       if (_favoriteReciters.contains(reciter)) {
@@ -335,7 +353,8 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
     if (!fromFavorites && _scrollController.hasClients && currentOffset > 40) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!_scrollController.hasClients) return;
-        final double newFavHeight = _favoritesKey.currentContext?.size?.height ?? 0.0;
+        final double newFavHeight =
+            _favoritesKey.currentContext?.size?.height ?? 0.0;
         final double delta = newFavHeight - oldFavHeight;
         if (delta != 0) {
           final target = (_scrollController.offset + delta).clamp(
@@ -356,7 +375,9 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
   }) {
     final Map<String, List<_ReciterData>> letterGroups = {};
     for (final reciter in reciters) {
-      final letter = isAr ? reciter.groupLetterArabic : reciter.groupLetterEnglish;
+      final letter = isAr
+          ? reciter.groupLetterArabic
+          : reciter.groupLetterEnglish;
       letterGroups.putIfAbsent(letter, () => []).add(reciter);
     }
 
@@ -371,12 +392,14 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
         items.add(_LetterBadgeItem(letter));
       }
       for (final reciter in recitersInLetter) {
-        items.add(_ReciterTileItem(
-          data: reciter,
-          isSelected: reciter.reciterArabic == widget.selectedReciter,
-          isFav: _favoriteReciters.contains(reciter.reciterArabic),
-          fromFavorites: false,
-        ));
+        items.add(
+          _ReciterTileItem(
+            data: reciter,
+            isSelected: reciter.reciterArabic == widget.selectedReciter,
+            isFav: _favoriteReciters.contains(reciter.reciterArabic),
+            fromFavorites: false,
+          ),
+        );
       }
       items.add(const _SpacingItem(8.0));
     }
@@ -387,16 +410,22 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
     required bool isAr,
     required AppLocalizations l10n,
   }) {
-    final queryNorm = _searchQuery.isNotEmpty ? _normalizeArabic(_searchQuery) : '';
-    final queryLower = _searchQuery.isNotEmpty ? _searchQuery.toLowerCase() : '';
+    final queryNorm = _searchQuery.isNotEmpty
+        ? _normalizeArabic(_searchQuery)
+        : '';
+    final queryLower = _searchQuery.isNotEmpty
+        ? _searchQuery.toLowerCase()
+        : '';
 
     // Fast search filter (0.01ms overhead via precomputed tokens)
     final filtered = _searchQuery.isEmpty
         ? _cachedReciters
-        : _cachedReciters.where((item) {
-            return item.normalizedArabic.contains(queryNorm) ||
-                item.normalizedEnglish.contains(queryLower);
-          }).toList(growable: false);
+        : _cachedReciters
+              .where((item) {
+                return item.normalizedArabic.contains(queryNorm) ||
+                    item.normalizedEnglish.contains(queryLower);
+              })
+              .toList(growable: false);
 
     if (filtered.isEmpty) {
       return const [];
@@ -411,21 +440,25 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
           .toList(growable: false);
 
       if (favs.isNotEmpty) {
-        items.add(_HeaderItem(
-          icon: Icons.star_rounded,
-          title: l10n.audioReciterFavorites,
-          count: favs.length,
-          isFavorite: true,
-        ));
+        items.add(
+          _HeaderItem(
+            icon: Icons.star_rounded,
+            title: l10n.audioReciterFavorites,
+            count: favs.length,
+            isFavorite: true,
+          ),
+        );
         items.add(const _SpacingItem(6.0));
 
         for (final reciter in favs) {
-          items.add(_ReciterTileItem(
-            data: reciter,
-            isSelected: reciter.reciterArabic == widget.selectedReciter,
-            isFav: true,
-            fromFavorites: true,
-          ));
+          items.add(
+            _ReciterTileItem(
+              data: reciter,
+              isSelected: reciter.reciterArabic == widget.selectedReciter,
+              isFav: true,
+              fromFavorites: true,
+            ),
+          );
         }
 
         items.add(const _SpacingItem(16.0));
@@ -445,16 +478,22 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
 
     // When NOT searching:
     if (widget.selectedCategory == 'مرتل') {
-      final synced = _cachedReciters.where((r) => !r.isUntimed).toList(growable: false);
-      final untimed = _cachedReciters.where((r) => r.isUntimed).toList(growable: false);
+      final synced = _cachedReciters
+          .where((r) => !r.isUntimed)
+          .toList(growable: false);
+      final untimed = _cachedReciters
+          .where((r) => r.isUntimed)
+          .toList(growable: false);
 
       // Section 1: Recitations with Verse Tracking
       if (synced.isNotEmpty) {
-        items.add(_HeaderItem(
-          icon: Icons.auto_stories_rounded,
-          title: l10n.audioReciterWithTracking,
-          count: synced.length,
-        ));
+        items.add(
+          _HeaderItem(
+            icon: Icons.auto_stories_rounded,
+            title: l10n.audioReciterWithTracking,
+            count: synced.length,
+          ),
+        );
         items.add(const _SpacingItem(6.0));
         _appendGroupedReciters(
           items,
@@ -469,11 +508,13 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
         items.add(const _SpacingItem(12.0));
         items.add(const _NoticeBannerItem());
         items.add(const _SpacingItem(8.0));
-        items.add(_HeaderItem(
-          icon: Icons.headphones_rounded,
-          title: l10n.audioReciterWithoutTracking,
-          count: untimed.length,
-        ));
+        items.add(
+          _HeaderItem(
+            icon: Icons.headphones_rounded,
+            title: l10n.audioReciterWithoutTracking,
+            count: untimed.length,
+          ),
+        );
         items.add(const _SpacingItem(6.0));
         _appendGroupedReciters(
           items,
@@ -484,11 +525,13 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
       }
     } else {
       // Other categories: standard single alphabetical section
-      items.add(_HeaderItem(
-        icon: Icons.sort_by_alpha_rounded,
-        title: l10n.audioReciterAllAlphabetical,
-        count: filtered.length,
-      ));
+      items.add(
+        _HeaderItem(
+          icon: Icons.sort_by_alpha_rounded,
+          title: l10n.audioReciterAllAlphabetical,
+          count: filtered.length,
+        ),
+      );
       items.add(const _SpacingItem(6.0));
       _appendGroupedReciters(
         items,
@@ -613,7 +656,8 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
                   Expanded(
                     child: TextField(
                       controller: _searchController,
-                      onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                      onChanged: (val) =>
+                          setState(() => _searchQuery = val.trim()),
                       style: TextStyle(
                         fontSize: 14.sp,
                         color: AppColors.textPrimary,
@@ -623,7 +667,9 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
                         hintText: l10n.audioReciterSearchHint,
                         hintStyle: TextStyle(
                           fontSize: 13.sp,
-                          color: AppColors.textSecondary.withValues(alpha: 0.65),
+                          color: AppColors.textSecondary.withValues(
+                            alpha: 0.65,
+                          ),
                         ),
                         border: InputBorder.none,
                         isDense: true,
@@ -713,7 +759,9 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
                             l10n: l10n,
                             isSelected: item.isSelected,
                             isFav: item.isFav,
-                            onTap: () => Navigator.of(context).pop(item.data.reciterArabic),
+                            onTap: () =>
+                                Navigator.of(context)
+                                    .pop(item.data.reciterArabic),
                             onToggleFav: () => _toggleFavorite(
                               item.data.reciterArabic,
                               fromFavorites: item.fromFavorites,
@@ -787,7 +835,9 @@ class _SectionHeader extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10.5.sp,
                 fontWeight: FontWeight.w600,
-                color: isFavorite ? AppColors.accentGold : AppColors.textSecondary,
+                color: isFavorite
+                    ? AppColors.accentGold
+                    : AppColors.textSecondary,
               ),
             ),
           ),
@@ -891,10 +941,14 @@ class _ReciterTile extends StatelessWidget {
                 width: 32.r,
                 height: 32.r,
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.accentGold : AppColors.surfaceCream,
+                  color: isSelected
+                      ? AppColors.accentGold
+                      : AppColors.surfaceCream,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isSelected ? AppColors.accentGold : AppColors.borderLight,
+                    color: isSelected
+                        ? AppColors.accentGold
+                        : AppColors.borderLight,
                   ),
                 ),
                 child: Center(
@@ -925,8 +979,12 @@ class _ReciterTile extends StatelessWidget {
                             primaryName,
                             style: TextStyle(
                               fontSize: 14.5.sp,
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                              color: isSelected ? AppColors.accentGold : AppColors.textPrimary,
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.w600,
+                              color: isSelected
+                                  ? AppColors.accentGold
+                                  : AppColors.textPrimary,
                               height: 1.2,
                             ),
                             maxLines: 1,
@@ -936,12 +994,19 @@ class _ReciterTile extends StatelessWidget {
                         if (data.isUntimed) ...[
                           SizedBox(width: 6.w),
                           Container(
-                            padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 6.w,
+                              vertical: 2.h,
+                            ),
                             decoration: BoxDecoration(
-                              color: AppColors.accentGold.withValues(alpha: 0.12),
+                              color: AppColors.accentGold.withValues(
+                                alpha: 0.12,
+                              ),
                               borderRadius: BorderRadius.circular(6.r),
                               border: Border.all(
-                                color: AppColors.accentGold.withValues(alpha: 0.28),
+                                color: AppColors.accentGold.withValues(
+                                  alpha: 0.28,
+                                ),
                                 width: 0.8,
                               ),
                             ),

@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+
 import 'package:dio/dio.dart';
 import 'package:ffmpeg_kit_flutter_new_min_gpl/ffmpeg_kit.dart';
+import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
+
 import '../../../../core/constants/reciter_catalog.dart';
 import '../../../quran_audio/data/services/surah_audio_timing_service.dart';
 import 'mp3_duration_parser.dart';
@@ -30,17 +32,16 @@ class AudioTimelineService {
   final SurahAudioTimingService _timingService;
   CancelToken? _cancelToken;
 
-  AudioTimelineService({
-    Dio? dio,
-    SurahAudioTimingService? timingService,
-  })  : _dio = dio ??
-            Dio(
-              BaseOptions(
-                connectTimeout: const Duration(seconds: 15),
-                receiveTimeout: const Duration(seconds: 20),
-              ),
+  AudioTimelineService({Dio? dio, SurahAudioTimingService? timingService})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 15),
+              receiveTimeout: const Duration(seconds: 20),
             ),
-        _timingService = timingService ?? SurahAudioTimingService(dio: dio);
+          ),
+      _timingService = timingService ?? SurahAudioTimingService(dio: dio);
 
   void cancel() {
     _cancelToken?.cancel('Cancelled by user');
@@ -73,8 +74,12 @@ class AudioTimelineService {
     if (fullSurahFile == null && !kIsWeb && Platform.isWindows) {
       try {
         final docsDir = await getApplicationDocumentsDirectory();
-        final legacyFile = File('${docsDir.path}/audio/$reciterPath/$surahStr.mp3');
-        final legacyAlt = File('${docsDir.path}/audio/$reciterPath/$surahNumber.mp3');
+        final legacyFile = File(
+          '${docsDir.path}/audio/$reciterPath/$surahStr.mp3',
+        );
+        final legacyAlt = File(
+          '${docsDir.path}/audio/$reciterPath/$surahNumber.mp3',
+        );
         if (await legacyFile.exists() && await legacyFile.length() > 0) {
           fullSurahFile = legacyFile;
         } else if (await legacyAlt.exists() && await legacyAlt.length() > 0) {
@@ -110,22 +115,25 @@ class AudioTimelineService {
       final toSec = (vt.end.inMilliseconds / 1000.0).toStringAsFixed(3);
 
       final sessionCompleter = Completer<void>();
-      await FFmpegKit.executeWithArgumentsAsync([
-        '-y',
-        '-i',
-        fullSurahFile.path,
-        '-ss',
-        startSec,
-        '-to',
-        toSec,
-        '-c',
-        'copy',
-        targetPath,
-      ], (session) {
-        if (!sessionCompleter.isCompleted) {
-          sessionCompleter.complete();
-        }
-      });
+      await FFmpegKit.executeWithArgumentsAsync(
+        [
+          '-y',
+          '-i',
+          fullSurahFile.path,
+          '-ss',
+          startSec,
+          '-to',
+          toSec,
+          '-c',
+          'copy',
+          targetPath,
+        ],
+        (session) {
+          if (!sessionCompleter.isCompleted) {
+            sessionCompleter.complete();
+          }
+        },
+      );
       await sessionCompleter.future;
     }
   }
@@ -146,7 +154,8 @@ class AudioTimelineService {
         final ayah = startAyah + i;
         final surahStr = surahNumber.toString().padLeft(3, '0');
         final ayahStr = ayah.toString().padLeft(3, '0');
-        final url = 'https://everyayah.com/data/$reciterPath/$surahStr$ayahStr.mp3';
+        final url =
+            'https://everyayah.com/data/$reciterPath/$surahStr$ayahStr.mp3';
         webUrls.add(url);
         onProgress?.call((i + 1) / totalAyahs);
       }
@@ -155,7 +164,9 @@ class AudioTimelineService {
 
     _cancelToken = CancelToken();
     final tempDir = await getTemporaryDirectory();
-    final audioDir = Directory('${tempDir.path}/video_studio_audio/$reciterPath');
+    final audioDir = Directory(
+      '${tempDir.path}/video_studio_audio/$reciterPath',
+    );
     if (!await audioDir.exists()) {
       await audioDir.create(recursive: true);
     }
@@ -166,7 +177,9 @@ class AudioTimelineService {
     } else {
       readerBaseDir = await getApplicationDocumentsDirectory();
     }
-    final userDownloadedDir = Directory('${readerBaseDir.path}/audio/$reciterPath');
+    final userDownloadedDir = Directory(
+      '${readerBaseDir.path}/audio/$reciterPath',
+    );
 
     final Map<int, String> verseFilePaths = {};
     final List<int> missingAyahs = [];
@@ -181,7 +194,8 @@ class AudioTimelineService {
 
       // 1. Check if user already downloaded this verse in the Quran Reader
       final userDownloadedFile = File('${userDownloadedDir.path}/$verseId.mp3');
-      if (await userDownloadedFile.exists() && await userDownloadedFile.length() > 0) {
+      if (await userDownloadedFile.exists() &&
+          await userDownloadedFile.length() > 0) {
         verseFilePaths[ayah] = userDownloadedFile.path;
         onProgress?.call((verseFilePaths.length) / totalAyahs);
         continue;
@@ -212,12 +226,9 @@ class AudioTimelineService {
           final surahStr = surahNumber.toString().padLeft(3, '0');
           final ayahStr = ayah.toString().padLeft(3, '0');
           final filePath = '${audioDir.path}/$surahStr$ayahStr.mp3';
-          final url = 'https://everyayah.com/data/$reciterPath/$surahStr$ayahStr.mp3';
-          await _dio.download(
-            url,
-            filePath,
-            cancelToken: _cancelToken,
-          );
+          final url =
+              'https://everyayah.com/data/$reciterPath/$surahStr$ayahStr.mp3';
+          await _dio.download(url, filePath, cancelToken: _cancelToken);
           verseFilePaths[ayah] = filePath;
           onProgress?.call(verseFilePaths.length / totalAyahs);
         }
@@ -273,15 +284,20 @@ class AudioTimelineService {
       } else {
         readerBaseDir = await getApplicationDocumentsDirectory();
       }
-      final userDownloadedDir = Directory('${readerBaseDir.path}/audio/$reciterPath');
+      final userDownloadedDir = Directory(
+        '${readerBaseDir.path}/audio/$reciterPath',
+      );
       final verseId = surahNumber * 1000 + ayahNumber;
       final userDownloadedFile = File('${userDownloadedDir.path}/$verseId.mp3');
-      if (await userDownloadedFile.exists() && await userDownloadedFile.length() > 0) {
+      if (await userDownloadedFile.exists() &&
+          await userDownloadedFile.length() > 0) {
         return userDownloadedFile.path;
       }
 
       final tempDir = await getTemporaryDirectory();
-      final audioDir = Directory('${tempDir.path}/video_studio_audio/$reciterPath');
+      final audioDir = Directory(
+        '${tempDir.path}/video_studio_audio/$reciterPath',
+      );
       if (!await audioDir.exists()) {
         await audioDir.create(recursive: true);
       }
@@ -341,12 +357,16 @@ class AudioTimelineService {
     // to the real surah ayah number so failure messages never mislead the user.
     int ayahNumberAt(int idx) => (firstAyahNumber ?? 1) + idx;
 
-    final List<Duration> results = List.filled(audioFilePaths.length, Duration.zero);
+    final List<Duration> results = List.filled(
+      audioFilePaths.length,
+      Duration.zero,
+    );
     final List<int> unmeasuredIndices = [];
 
     for (int i = 0; i < audioFilePaths.length; i++) {
       final path = audioFilePaths[i];
-      if (_durationCache.containsKey(path) && _durationCache[path]! > Duration.zero) {
+      if (_durationCache.containsKey(path) &&
+          _durationCache[path]! > Duration.zero) {
         results[i] = _durationCache[path]!;
         continue;
       }
@@ -376,30 +396,32 @@ class AudioTimelineService {
     // verse-range load latency by the verse count (up to 4s per ayah), during
     // which any user interaction replayed or cancelled the pending load.
     if (kIsWeb) {
-      await Future.wait(unmeasuredIndices.map((idx) async {
-        final path = audioFilePaths[idx];
-        final player = AudioPlayer();
-        Duration? d;
-        try {
-          d = await player.setUrl(path).timeout(const Duration(seconds: 4));
-          d ??= player.duration;
-        } catch (_) {
-          d = null;
-        } finally {
+      await Future.wait(
+        unmeasuredIndices.map((idx) async {
+          final path = audioFilePaths[idx];
+          final player = AudioPlayer();
+          Duration? d;
           try {
-            await player.dispose();
-          } catch (_) {}
-        }
+            d = await player.setUrl(path).timeout(const Duration(seconds: 4));
+            d ??= player.duration;
+          } catch (_) {
+            d = null;
+          } finally {
+            try {
+              await player.dispose();
+            } catch (_) {}
+          }
 
-        if (d != null && d > Duration.zero) {
-          _durationCache[path] = d;
-          results[idx] = d;
-        } else {
-          throw Exception(
-            'تعذر قياس مدة المقطع الصوتي بدقة للآية ${ayahNumberAt(idx)}. يُرجى التحقق من الاتصال بالإنترنت أو توفر الملف الصوتي.',
-          );
-        }
-      }));
+          if (d != null && d > Duration.zero) {
+            _durationCache[path] = d;
+            results[idx] = d;
+          } else {
+            throw Exception(
+              'تعذر قياس مدة المقطع الصوتي بدقة للآية ${ayahNumberAt(idx)}. يُرجى التحقق من الاتصال بالإنترنت أو توفر الملف الصوتي.',
+            );
+          }
+        }),
+      );
       return results;
     }
 
@@ -416,7 +438,9 @@ class AudioTimelineService {
             d = await player.setUrl(path).timeout(const Duration(seconds: 4));
             d ??= player.duration;
           } else {
-            d = await player.setFilePath(path).timeout(const Duration(seconds: 3));
+            d = await player
+                .setFilePath(path)
+                .timeout(const Duration(seconds: 3));
             d ??= player.duration;
           }
         } catch (_) {

@@ -42,7 +42,5 @@ abstract class IVideoStudioRepository {
   void cancelAudioPreparation();
 
   /// Merges multiple verse audio files into a single continuous timeline audio file for preview.
-  Future<String?> prepareMergedAudio({
-    required List<String> audioFilePaths,
-  });
+  Future<String?> prepareMergedAudio({required List<String> audioFilePaths});
 }

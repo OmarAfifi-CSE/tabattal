@@ -1,8 +1,9 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../features/settings/presentation/bloc/settings_bloc.dart';
 import 'app_colors.dart';
 
@@ -12,11 +13,11 @@ class AppScrollBehavior extends MaterialScrollBehavior {
 
   @override
   Set<PointerDeviceKind> get dragDevices => {
-        PointerDeviceKind.touch,
-        PointerDeviceKind.mouse,
-        PointerDeviceKind.stylus,
-        PointerDeviceKind.trackpad,
-      };
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.stylus,
+    PointerDeviceKind.trackpad,
+  };
 }
 
 ThemeData appTheme() {
@@ -122,7 +123,9 @@ Widget appDirectionalityBuilder(BuildContext context, Widget? child) {
     statusBarColor: Colors.transparent,
     systemNavigationBarColor: Colors.transparent,
     systemNavigationBarDividerColor: Colors.transparent,
-    statusBarIconBrightness: isDarkStatusBar ? Brightness.light : Brightness.dark,
+    statusBarIconBrightness: isDarkStatusBar
+        ? Brightness.light
+        : Brightness.dark,
     statusBarBrightness: isDarkStatusBar ? Brightness.dark : Brightness.light,
     systemNavigationBarIconBrightness: isDarkStatusBar
         ? Brightness.light

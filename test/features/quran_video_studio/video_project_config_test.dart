@@ -1,11 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tabattal/features/quran_reader/data/models/verse_model.dart';
 import 'package:tabattal/features/quran_video_studio/data/services/custom_image_service.dart';
+import 'package:tabattal/features/quran_video_studio/data/services/word_timing_service.dart';
 import 'package:tabattal/features/quran_video_studio/domain/entities/video_enums.dart';
 import 'package:tabattal/features/quran_video_studio/domain/entities/video_project_config.dart';
 import 'package:tabattal/features/quran_video_studio/domain/entities/video_theme_preset.dart';
-
-import 'package:tabattal/features/quran_reader/data/models/verse_model.dart';
-import 'package:tabattal/features/quran_video_studio/data/services/word_timing_service.dart';
 import 'package:tabattal/features/quran_video_studio/domain/entities/word_timing_segment.dart';
 
 void main() {
@@ -40,17 +39,41 @@ void main() {
       expect(VideoQuality.fhd1080p.crf, 22);
       expect(VideoQuality.hd720p.crf, 24);
 
-      expect(VideoAspectRatio.portrait9x16.getTargetWidth(VideoQuality.fhd1080p), 1080);
-      expect(VideoAspectRatio.portrait9x16.getTargetHeight(VideoQuality.fhd1080p), 1920);
+      expect(
+        VideoAspectRatio.portrait9x16.getTargetWidth(VideoQuality.fhd1080p),
+        1080,
+      );
+      expect(
+        VideoAspectRatio.portrait9x16.getTargetHeight(VideoQuality.fhd1080p),
+        1920,
+      );
 
-      expect(VideoAspectRatio.portrait9x16.getTargetWidth(VideoQuality.hd720p), 720);
-      expect(VideoAspectRatio.portrait9x16.getTargetHeight(VideoQuality.hd720p), 1280);
+      expect(
+        VideoAspectRatio.portrait9x16.getTargetWidth(VideoQuality.hd720p),
+        720,
+      );
+      expect(
+        VideoAspectRatio.portrait9x16.getTargetHeight(VideoQuality.hd720p),
+        1280,
+      );
 
-      expect(VideoAspectRatio.square1x1.getTargetWidth(VideoQuality.hd720p), 720);
-      expect(VideoAspectRatio.square1x1.getTargetHeight(VideoQuality.hd720p), 720);
+      expect(
+        VideoAspectRatio.square1x1.getTargetWidth(VideoQuality.hd720p),
+        720,
+      );
+      expect(
+        VideoAspectRatio.square1x1.getTargetHeight(VideoQuality.hd720p),
+        720,
+      );
 
-      expect(VideoAspectRatio.landscape16x9.getTargetWidth(VideoQuality.hd720p), 1280);
-      expect(VideoAspectRatio.landscape16x9.getTargetHeight(VideoQuality.hd720p), 720);
+      expect(
+        VideoAspectRatio.landscape16x9.getTargetWidth(VideoQuality.hd720p),
+        1280,
+      );
+      expect(
+        VideoAspectRatio.landscape16x9.getTargetHeight(VideoQuality.hd720p),
+        720,
+      );
     });
 
     test('VideoProjectConfig copyWith and properties', () {
@@ -129,7 +152,11 @@ void main() {
 
     test('WordTimingSegment and LineTimingSegment helpers', () {
       const seg1 = WordTimingSegment(wordPosition: 1, startMs: 0, endMs: 1200);
-      const seg2 = WordTimingSegment(wordPosition: 2, startMs: 1200, endMs: 2800);
+      const seg2 = WordTimingSegment(
+        wordPosition: 2,
+        startMs: 1200,
+        endMs: 2800,
+      );
 
       expect(seg1.duration, const Duration(milliseconds: 1200));
       expect(seg1.contains(500), true);
@@ -157,10 +184,38 @@ void main() {
         textUthmani: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
         juzNumber: 1,
         words: [
-          const WordModel(id: 1, textUthmani: 'بِسْمِ', codeV2: 'p1w1', lineNumber: 1, charTypeName: 'word', verseKey: '1:1'),
-          const WordModel(id: 2, textUthmani: 'اللَّهِ', codeV2: 'p1w2', lineNumber: 1, charTypeName: 'word', verseKey: '1:1'),
-          const WordModel(id: 3, textUthmani: 'الرَّحْمَٰنِ', codeV2: 'p1w3', lineNumber: 1, charTypeName: 'word', verseKey: '1:1'),
-          const WordModel(id: 4, textUthmani: 'الرَّحِيمِ', codeV2: 'p1w4', lineNumber: 1, charTypeName: 'word', verseKey: '1:1'),
+          const WordModel(
+            id: 1,
+            textUthmani: 'بِسْمِ',
+            codeV2: 'p1w1',
+            lineNumber: 1,
+            charTypeName: 'word',
+            verseKey: '1:1',
+          ),
+          const WordModel(
+            id: 2,
+            textUthmani: 'اللَّهِ',
+            codeV2: 'p1w2',
+            lineNumber: 1,
+            charTypeName: 'word',
+            verseKey: '1:1',
+          ),
+          const WordModel(
+            id: 3,
+            textUthmani: 'الرَّحْمَٰنِ',
+            codeV2: 'p1w3',
+            lineNumber: 1,
+            charTypeName: 'word',
+            verseKey: '1:1',
+          ),
+          const WordModel(
+            id: 4,
+            textUthmani: 'الرَّحِيمِ',
+            codeV2: 'p1w4',
+            lineNumber: 1,
+            charTypeName: 'word',
+            verseKey: '1:1',
+          ),
         ],
       );
 
@@ -258,4 +313,3 @@ void main() {
     });
   });
 }
-

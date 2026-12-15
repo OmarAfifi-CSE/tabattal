@@ -16,18 +16,18 @@ class VerseTimestamp {
   Duration get duration => end - start;
 
   Map<String, dynamic> toJson() => {
-        'surah': surah,
-        'ayah': ayah,
-        'startMs': start.inMilliseconds,
-        'endMs': end.inMilliseconds,
-      };
+    'surah': surah,
+    'ayah': ayah,
+    'startMs': start.inMilliseconds,
+    'endMs': end.inMilliseconds,
+  };
 
   factory VerseTimestamp.fromJson(Map<String, dynamic> json) => VerseTimestamp(
-        surah: json['surah'] as int,
-        ayah: json['ayah'] as int,
-        start: Duration(milliseconds: json['startMs'] as int),
-        end: Duration(milliseconds: json['endMs'] as int),
-      );
+    surah: json['surah'] as int,
+    ayah: json['ayah'] as int,
+    start: Duration(milliseconds: json['startMs'] as int),
+    end: Duration(milliseconds: json['endMs'] as int),
+  );
 }
 
 class SurahTimings {
@@ -77,16 +77,16 @@ class SurahTimings {
   }
 
   Map<String, dynamic> toJson() => {
-        'surah': surah,
-        'audioUrl': audioUrl,
-        'verseTimings': verseTimings.map((v) => v.toJson()).toList(),
-      };
+    'surah': surah,
+    'audioUrl': audioUrl,
+    'verseTimings': verseTimings.map((v) => v.toJson()).toList(),
+  };
 
   factory SurahTimings.fromJson(Map<String, dynamic> json) => SurahTimings(
-        surah: json['surah'] as int,
-        audioUrl: json['audioUrl'] as String,
-        verseTimings: (json['verseTimings'] as List<dynamic>)
-            .map((v) => VerseTimestamp.fromJson(v as Map<String, dynamic>))
-            .toList(),
-      );
+    surah: json['surah'] as int,
+    audioUrl: json['audioUrl'] as String,
+    verseTimings: (json['verseTimings'] as List<dynamic>)
+        .map((v) => VerseTimestamp.fromJson(v as Map<String, dynamic>))
+        .toList(),
+  );
 }

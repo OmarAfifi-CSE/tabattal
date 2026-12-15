@@ -15,10 +15,7 @@ class AudioPlaying extends AudioState {
   final int currentVerseId;
   final bool isTimingUnavailable;
 
-  const AudioPlaying(
-    this.currentVerseId, {
-    this.isTimingUnavailable = false,
-  });
+  const AudioPlaying(this.currentVerseId, {this.isTimingUnavailable = false});
 
   @override
   List<Object> get props => [currentVerseId, isTimingUnavailable];

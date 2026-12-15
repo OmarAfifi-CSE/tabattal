@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/constants/reciter_catalog.dart';
 import '../../../../../core/network/audio_download_manager.dart';
 import '../../../../../core/services/audio_preferences_service.dart';
@@ -12,8 +13,8 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/audio_bloc.dart';
 import '../../bloc/audio_event.dart';
 import '../shared/audio_selector_button.dart';
-import '../shared/reciter_picker_modal.dart';
 import '../shared/listening_only_notice_banner.dart';
+import '../shared/reciter_picker_modal.dart';
 import '../shared/surah_download_status_card.dart';
 
 // ─── Public API ─────────────────────────────────────────────────────────────
@@ -108,8 +109,8 @@ class _AudioSettingsSheetContentState
   void _onCategoryChanged(String newCat) {
     setState(() {
       _selectedCategory = newCat;
-      final reciters =
-          AudioDownloadManager.reciterCategories[newCat]!.keys.toList();
+      final reciters = AudioDownloadManager.reciterCategories[newCat]!.keys
+          .toList();
       _selectedReciter = reciters.first;
     });
     widget.audioPrefs.saveCategory(newCat);
@@ -210,7 +211,8 @@ class _AudioSettingsSheetContentState
               itemFontSize: 14.5.sp,
               iconSize: 18.sp,
               onChanged: (val) => _onCategoryChanged(val),
-              labelBuilder: (item) => ReciterLocalization.localize(context, item),
+              labelBuilder: (item) =>
+                  ReciterLocalization.localize(context, item),
             ),
             SizedBox(height: 10.h),
 
@@ -242,12 +244,15 @@ class _AudioSettingsSheetContentState
                     }
                   : null,
               onChanged: (val) => _onReciterChanged(val),
-              labelBuilder: (item) => ReciterLocalization.localize(context, item),
+              labelBuilder: (item) =>
+                  ReciterLocalization.localize(context, item),
             ),
             Builder(
               builder: (context) {
                 final reciterPath = ReciterCatalog.getReciterPath(
-                    _selectedCategory, _selectedReciter);
+                  _selectedCategory,
+                  _selectedReciter,
+                );
                 if (!ReciterCatalog.hasTimingForSurah(
                   reciterPath,
                   targetSurah,
@@ -321,7 +326,9 @@ class _AudioSettingsSheetContentState
                   ),
                   Switch(
                     value: _playOnce,
-                    activeTrackColor: AppColors.accentGold.withValues(alpha: 0.5),
+                    activeTrackColor: AppColors.accentGold.withValues(
+                      alpha: 0.5,
+                    ),
                     activeThumbColor: AppColors.accentGold,
                     onChanged: _onPlayOnceChanged,
                   ),

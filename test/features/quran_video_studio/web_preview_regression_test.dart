@@ -16,8 +16,8 @@ import 'package:tabattal/features/quran_reader/data/models/verse_model.dart';
 import 'package:tabattal/features/quran_video_studio/data/services/audio_timeline_service.dart';
 import 'package:tabattal/features/quran_video_studio/data/services/word_timing_service.dart';
 import 'package:tabattal/features/quran_video_studio/domain/entities/video_project_config.dart';
-import 'package:tabattal/features/quran_video_studio/domain/repositories/i_video_studio_repository.dart';
 import 'package:tabattal/features/quran_video_studio/domain/entities/word_timing_segment.dart';
+import 'package:tabattal/features/quran_video_studio/domain/repositories/i_video_studio_repository.dart';
 import 'package:tabattal/features/quran_video_studio/presentation/bloc/video_studio_bloc.dart';
 import 'package:tabattal/features/quran_video_studio/presentation/bloc/video_studio_event.dart';
 
@@ -65,7 +65,11 @@ class _FailingRepository extends Fake implements IVideoStudioRepository {
   void cancelAudioPreparation() {}
 
   @override
-  Future<List<VerseModel>> loadVersesForSpan({required int surahNumber, required int startAyah, required int endAyah}) async {
+  Future<List<VerseModel>> loadVersesForSpan({
+    required int surahNumber,
+    required int startAyah,
+    required int endAyah,
+  }) async {
     return List.generate(
       endAyah - startAyah + 1,
       (i) => VerseModel(
@@ -80,7 +84,13 @@ class _FailingRepository extends Fake implements IVideoStudioRepository {
   }
 
   @override
-  Future<List<String>> prepareVerseAudioFiles({required String reciterPath, required int surahNumber, required int startAyah, required int endAyah, void Function(double)? onDownloadProgress}) async {
+  Future<List<String>> prepareVerseAudioFiles({
+    required String reciterPath,
+    required int surahNumber,
+    required int startAyah,
+    required int endAyah,
+    void Function(double)? onDownloadProgress,
+  }) async {
     throw Exception('fixture: reciter audio unavailable');
   }
 }
@@ -90,7 +100,11 @@ class _WorkingRepository extends Fake implements IVideoStudioRepository {
   void cancelAudioPreparation() {}
 
   @override
-  Future<List<VerseModel>> loadVersesForSpan({required int surahNumber, required int startAyah, required int endAyah}) async {
+  Future<List<VerseModel>> loadVersesForSpan({
+    required int surahNumber,
+    required int startAyah,
+    required int endAyah,
+  }) async {
     return List.generate(
       endAyah - startAyah + 1,
       (i) => VerseModel(
@@ -105,17 +119,31 @@ class _WorkingRepository extends Fake implements IVideoStudioRepository {
   }
 
   @override
-  Future<List<String>> prepareVerseAudioFiles({required String reciterPath, required int surahNumber, required int startAyah, required int endAyah, void Function(double)? onDownloadProgress}) async {
-    return List.generate(endAyah - startAyah + 1, (i) => 'https://example.invalid/$reciterPath/${startAyah + i}.mp3');
+  Future<List<String>> prepareVerseAudioFiles({
+    required String reciterPath,
+    required int surahNumber,
+    required int startAyah,
+    required int endAyah,
+    void Function(double)? onDownloadProgress,
+  }) async {
+    return List.generate(
+      endAyah - startAyah + 1,
+      (i) => 'https://example.invalid/$reciterPath/${startAyah + i}.mp3',
+    );
   }
 
   @override
-  Future<List<Duration>> measureVerseDurations({required List<String> audioFilePaths, int? firstAyahNumber}) async {
+  Future<List<Duration>> measureVerseDurations({
+    required List<String> audioFilePaths,
+    int? firstAyahNumber,
+  }) async {
     return List.filled(audioFilePaths.length, const Duration(seconds: 30));
   }
 
   @override
-  Future<String?> prepareMergedAudio({required List<String> audioFilePaths}) async => null;
+  Future<String?> prepareMergedAudio({
+    required List<String> audioFilePaths,
+  }) async => null;
 }
 
 class _RecordingPlatform extends JustAudioPlatform {
@@ -131,13 +159,17 @@ class _RecordingPlatform extends JustAudioPlatform {
   }
 
   @override
-  Future<DisposePlayerResponse> disposePlayer(DisposePlayerRequest request) async {
+  Future<DisposePlayerResponse> disposePlayer(
+    DisposePlayerRequest request,
+  ) async {
     await players.lastWhere((p) => p.id == request.id).events.close();
     return DisposePlayerResponse();
   }
 
   @override
-  Future<DisposeAllPlayersResponse> disposeAllPlayers(DisposeAllPlayersRequest request) async => DisposeAllPlayersResponse();
+  Future<DisposeAllPlayersResponse> disposeAllPlayers(
+    DisposeAllPlayersRequest request,
+  ) async => DisposeAllPlayersResponse();
 }
 
 class _RecordingPlayer extends AudioPlayerPlatform {
@@ -147,17 +179,22 @@ class _RecordingPlayer extends AudioPlayerPlatform {
 
   final events = StreamController<PlaybackEventMessage>.broadcast();
 
-  void broadcast([ProcessingStateMessage state = ProcessingStateMessage.ready, bool playing = false]) {
-    events.add(PlaybackEventMessage(
-      processingState: state,
-      updateTime: DateTime.now(),
-      updatePosition: Duration.zero,
-      bufferedPosition: const Duration(seconds: 30),
-      duration: const Duration(seconds: 30),
-      currentIndex: 0,
-      icyMetadata: null,
-      androidAudioSessionId: null,
-    ));
+  void broadcast([
+    ProcessingStateMessage state = ProcessingStateMessage.ready,
+    bool playing = false,
+  ]) {
+    events.add(
+      PlaybackEventMessage(
+        processingState: state,
+        updateTime: DateTime.now(),
+        updatePosition: Duration.zero,
+        bufferedPosition: const Duration(seconds: 30),
+        duration: const Duration(seconds: 30),
+        currentIndex: 0,
+        icyMetadata: null,
+        androidAudioSessionId: null,
+      ),
+    );
   }
 
   @override
@@ -195,31 +232,46 @@ class _RecordingPlayer extends AudioPlayerPlatform {
   }
 
   @override
-  Future<SetVolumeResponse> setVolume(SetVolumeRequest request) async => SetVolumeResponse();
+  Future<SetVolumeResponse> setVolume(SetVolumeRequest request) async =>
+      SetVolumeResponse();
 
   @override
-  Future<SetSpeedResponse> setSpeed(SetSpeedRequest request) async => SetSpeedResponse();
+  Future<SetSpeedResponse> setSpeed(SetSpeedRequest request) async =>
+      SetSpeedResponse();
 
   @override
-  Future<SetPitchResponse> setPitch(SetPitchRequest request) async => SetPitchResponse();
+  Future<SetPitchResponse> setPitch(SetPitchRequest request) async =>
+      SetPitchResponse();
 
   @override
-  Future<SetSkipSilenceResponse> setSkipSilence(SetSkipSilenceRequest request) async => SetSkipSilenceResponse();
+  Future<SetSkipSilenceResponse> setSkipSilence(
+    SetSkipSilenceRequest request,
+  ) async => SetSkipSilenceResponse();
 
   @override
-  Future<SetLoopModeResponse> setLoopMode(SetLoopModeRequest request) async => SetLoopModeResponse();
+  Future<SetLoopModeResponse> setLoopMode(SetLoopModeRequest request) async =>
+      SetLoopModeResponse();
 
   @override
-  Future<SetShuffleModeResponse> setShuffleMode(SetShuffleModeRequest request) async => SetShuffleModeResponse();
+  Future<SetShuffleModeResponse> setShuffleMode(
+    SetShuffleModeRequest request,
+  ) async => SetShuffleModeResponse();
 
   @override
-  Future<SetShuffleOrderResponse> setShuffleOrder(SetShuffleOrderRequest request) async => SetShuffleOrderResponse();
+  Future<SetShuffleOrderResponse> setShuffleOrder(
+    SetShuffleOrderRequest request,
+  ) async => SetShuffleOrderResponse();
 
   @override
-  Future<SetAutomaticallyWaitsToMinimizeStallingResponse> setAutomaticallyWaitsToMinimizeStalling(SetAutomaticallyWaitsToMinimizeStallingRequest request) async => SetAutomaticallyWaitsToMinimizeStallingResponse();
+  Future<SetAutomaticallyWaitsToMinimizeStallingResponse>
+  setAutomaticallyWaitsToMinimizeStalling(
+    SetAutomaticallyWaitsToMinimizeStallingRequest request,
+  ) async => SetAutomaticallyWaitsToMinimizeStallingResponse();
 
   @override
-  Future<SetAndroidAudioAttributesResponse> setAndroidAudioAttributes(SetAndroidAudioAttributesRequest request) async => SetAndroidAudioAttributesResponse();
+  Future<SetAndroidAudioAttributesResponse> setAndroidAudioAttributes(
+    SetAndroidAudioAttributesRequest request,
+  ) async => SetAndroidAudioAttributesResponse();
 }
 
 class _FailingAudioPlatform extends _RecordingPlatform {
@@ -249,10 +301,42 @@ VerseModel _verseWithWords(String verseKey) {
     textUthmani: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ',
     juzNumber: 1,
     words: [
-      WordModel(id: 1, textUthmani: 'قُلْ', codeV2: '', lineNumber: 1, charTypeName: 'word', verseKey: verseKey, pageNumber: 1),
-      WordModel(id: 2, textUthmani: 'هُوَ', codeV2: '', lineNumber: 1, charTypeName: 'word', verseKey: verseKey, pageNumber: 1),
-      WordModel(id: 3, textUthmani: 'ٱللَّهُ', codeV2: '', lineNumber: 1, charTypeName: 'word', verseKey: verseKey, pageNumber: 1),
-      WordModel(id: 4, textUthmani: 'أَحَدٌ', codeV2: '', lineNumber: 1, charTypeName: 'word', verseKey: verseKey, pageNumber: 1),
+      WordModel(
+        id: 1,
+        textUthmani: 'قُلْ',
+        codeV2: '',
+        lineNumber: 1,
+        charTypeName: 'word',
+        verseKey: verseKey,
+        pageNumber: 1,
+      ),
+      WordModel(
+        id: 2,
+        textUthmani: 'هُوَ',
+        codeV2: '',
+        lineNumber: 1,
+        charTypeName: 'word',
+        verseKey: verseKey,
+        pageNumber: 1,
+      ),
+      WordModel(
+        id: 3,
+        textUthmani: 'ٱللَّهُ',
+        codeV2: '',
+        lineNumber: 1,
+        charTypeName: 'word',
+        verseKey: verseKey,
+        pageNumber: 1,
+      ),
+      WordModel(
+        id: 4,
+        textUthmani: 'أَحَدٌ',
+        codeV2: '',
+        lineNumber: 1,
+        charTypeName: 'word',
+        verseKey: verseKey,
+        pageNumber: 1,
+      ),
     ],
   );
 }
@@ -261,51 +345,67 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('com.ryanheise.audio_session'), (_) async => null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('com.ryanheise.audio_session'),
+          (_) async => null,
+        );
     WordTimingService.clearCache();
   });
 
   group('WordTimingService strict verification (zero fake timings/fallbacks)', () {
-    test('Unknown reciter throws explicit exception instead of fake timings', () async {
-      final service = WordTimingService();
-      expect(
-        () => service.getWordTimings(
-          surahNumber: 112,
-          verse: _verseWithWords('112:1'),
-          reciterPath: 'Fares_Abbad_64kbps',
-          totalAyahDuration: const Duration(seconds: 6),
-        ),
-        throwsA(isA<Exception>().having(
-          (e) => e.toString(),
-          'message',
-          contains('لا تتوفر بيانات توقيت حقيقية'),
-        )),
-      );
-    });
+    test(
+      'Unknown reciter throws explicit exception instead of fake timings',
+      () async {
+        final service = WordTimingService();
+        expect(
+          () => service.getWordTimings(
+            surahNumber: 112,
+            verse: _verseWithWords('112:1'),
+            reciterPath: 'Fares_Abbad_64kbps',
+            totalAyahDuration: const Duration(seconds: 6),
+          ),
+          throwsA(
+            isA<Exception>().having(
+              (e) => e.toString(),
+              'message',
+              contains('لا تتوفر بيانات توقيت حقيقية'),
+            ),
+          ),
+        );
+      },
+    );
 
-    test('Verified reciter with a failing network throws instead of fake timings', () async {
-      final service = WordTimingService(dio: Dio(BaseOptions())
-        ..httpClientAdapter = _ThrowingAdapter());
-      expect(
-        () => service.getWordTimings(
-          surahNumber: 112,
-          verse: _verseWithWords('112:1'),
-          reciterPath: 'Husary_128kbps',
-          totalAyahDuration: const Duration(seconds: 6),
-        ),
-        throwsA(isA<Exception>().having(
-          (e) => e.toString(),
-          'message',
-          contains('تعذر جلب التوقيت الحقيقي الدقيق'),
-        )),
-      );
-    });
+    test(
+      'Verified reciter with a failing network throws instead of fake timings',
+      () async {
+        final service = WordTimingService(
+          dio: Dio(BaseOptions())..httpClientAdapter = _ThrowingAdapter(),
+        );
+        expect(
+          () => service.getWordTimings(
+            surahNumber: 112,
+            verse: _verseWithWords('112:1'),
+            reciterPath: 'Husary_128kbps',
+            totalAyahDuration: const Duration(seconds: 6),
+          ),
+          throwsA(
+            isA<Exception>().having(
+              (e) => e.toString(),
+              'message',
+              contains('تعذر جلب التوقيت الحقيقي الدقيق'),
+            ),
+          ),
+        );
+      },
+    );
 
     test('A failed chapter fetch is negative-cached: later verses fail fast without re-downloading', () async {
       var fetchCalls = 0;
       final adapter = _CountingAdapter(onFetch: () => fetchCalls++);
-      final service = WordTimingService(dio: Dio(BaseOptions())..httpClientAdapter = adapter);
+      final service = WordTimingService(
+        dio: Dio(BaseOptions())..httpClientAdapter = adapter,
+      );
 
       // First verse triggers the chapter download, which fails.
       await expectLater(
@@ -329,7 +429,11 @@ void main() {
         ),
         throwsA(isA<Exception>()),
       );
-      expect(fetchCalls, 1, reason: 'A failed chapter must not be re-downloaded once per verse.');
+      expect(
+        fetchCalls,
+        1,
+        reason: 'A failed chapter must not be re-downloaded once per verse.',
+      );
 
       // A new load (clearCache at load start) must genuinely retry the fetch.
       WordTimingService.clearCache();
@@ -342,7 +446,12 @@ void main() {
         ),
         throwsA(isA<Exception>()),
       );
-      expect(fetchCalls, 2, reason: 'clearCache (called on every load) must restore retry semantics.');
+      expect(
+        fetchCalls,
+        2,
+        reason:
+            'clearCache (called on every load) must restore retry semantics.',
+      );
     });
   });
 
@@ -351,12 +460,16 @@ void main() {
       JustAudioPlatform.instance = _FailingAudioPlatform();
       final service = AudioTimelineService();
       expect(
-        () => service.measureDurations(audioFilePaths: const ['https://invalid-host.nonexistent/sample.mp3']),
-        throwsA(isA<Exception>().having(
-          (e) => e.toString(),
-          'message',
-          contains('تعذر قياس مدة المقطع الصوتي بدقة'),
-        )),
+        () => service.measureDurations(
+          audioFilePaths: const ['https://invalid-host.nonexistent/sample.mp3'],
+        ),
+        throwsA(
+          isA<Exception>().having(
+            (e) => e.toString(),
+            'message',
+            contains('تعذر قياس مدة المقطع الصوتي بدقة'),
+          ),
+        ),
       );
     });
 
@@ -369,102 +482,140 @@ void main() {
           audioFilePaths: const ['https://invalid-host.nonexistent/a.mp3'],
           firstAyahNumber: 5,
         ),
-        throwsA(isA<Exception>().having(
-          (e) => e.toString(),
-          'message',
-          contains('للآية 5.'),
-        )),
+        throwsA(
+          isA<Exception>().having(
+            (e) => e.toString(),
+            'message',
+            contains('للآية 5.'),
+          ),
+        ),
       );
     });
   });
 
   group('Reload lifecycle regressions', () {
-    test('A successful reload after playback always ends in isPlaying=false', () async {
-      final platform = _RecordingPlatform();
-      JustAudioPlatform.instance = platform;
-      final bloc = VideoStudioBloc(
-        repository: _WorkingRepository(),
-        initialConfig: const VideoProjectConfig(surahNumber: 1, startAyah: 1, endAyah: 1),
-      );
+    test(
+      'A successful reload after playback always ends in isPlaying=false',
+      () async {
+        final platform = _RecordingPlatform();
+        JustAudioPlatform.instance = platform;
+        final bloc = VideoStudioBloc(
+          repository: _WorkingRepository(),
+          initialConfig: const VideoProjectConfig(
+            surahNumber: 1,
+            startAyah: 1,
+            endAyah: 1,
+          ),
+        );
 
-      bloc.emit(bloc.state.copyWith(
-        verses: [_verseWithWords('1:1')],
-        audioFilePaths: const ['https://example.invalid/OldReciter/001001.mp3'],
-        verseDurations: const [Duration(seconds: 30)],
-      ));
+        bloc.emit(
+          bloc.state.copyWith(
+            verses: [_verseWithWords('1:1')],
+            audioFilePaths: const [
+              'https://example.invalid/OldReciter/001001.mp3',
+            ],
+            verseDurations: const [Duration(seconds: 30)],
+          ),
+        );
 
-      // Simulate active playback (as if the user pressed play before).
-      bloc.emit(bloc.state.copyWith(isPlaying: true));
+        // Simulate active playback (as if the user pressed play before).
+        bloc.emit(bloc.state.copyWith(isPlaying: true));
 
-      WordTimingService.primeVerseCacheForTesting(
-        'Minshawy_Murattal_128kbps',
-        '1:1',
-        const [
-          WordTimingSegment(wordPosition: 1, startMs: 0, endMs: 7500),
-          WordTimingSegment(wordPosition: 2, startMs: 7500, endMs: 15000),
-          WordTimingSegment(wordPosition: 3, startMs: 15000, endMs: 22500),
-          WordTimingSegment(wordPosition: 4, startMs: 22500, endMs: 30000),
-        ],
-      );
+        WordTimingService.primeVerseCacheForTesting(
+          'Minshawy_Murattal_128kbps',
+          '1:1',
+          const [
+            WordTimingSegment(wordPosition: 1, startMs: 0, endMs: 7500),
+            WordTimingSegment(wordPosition: 2, startMs: 7500, endMs: 15000),
+            WordTimingSegment(wordPosition: 3, startMs: 15000, endMs: 22500),
+            WordTimingSegment(wordPosition: 4, startMs: 22500, endMs: 30000),
+          ],
+        );
 
-      bloc.add(const VideoStudioReciterChanged(
-        reciterName: 'Minshawy',
-        reciterCategory: 'Murattal',
-        reciterPath: 'Minshawy_Murattal_128kbps',
-      ));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      await bloc.close();
+        bloc.add(
+          const VideoStudioReciterChanged(
+            reciterName: 'Minshawy',
+            reciterCategory: 'Murattal',
+            reciterPath: 'Minshawy_Murattal_128kbps',
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await bloc.close();
 
-      expect(platform.lastPlaylistUris, isNotNull);
-      expect(platform.lastPlaylistUris!.first, contains('Minshawy_Murattal_128kbps'));
-      expect(bloc.state.isPlaying, isFalse);
-    });
+        expect(platform.lastPlaylistUris, isNotNull);
+        expect(
+          platform.lastPlaylistUris!.first,
+          contains('Minshawy_Murattal_128kbps'),
+        );
+        expect(bloc.state.isPlaying, isFalse);
+      },
+    );
 
-    test('Play toggle during an in-flight load is a no-op (no stale playback)', () async {
-      final platform = _RecordingPlatform();
-      JustAudioPlatform.instance = platform;
-      final bloc = VideoStudioBloc(
-        repository: _WorkingRepository(),
-        initialConfig: const VideoProjectConfig(surahNumber: 1, startAyah: 1, endAyah: 1),
-      );
+    test(
+      'Play toggle during an in-flight load is a no-op (no stale playback)',
+      () async {
+        final platform = _RecordingPlatform();
+        JustAudioPlatform.instance = platform;
+        final bloc = VideoStudioBloc(
+          repository: _WorkingRepository(),
+          initialConfig: const VideoProjectConfig(
+            surahNumber: 1,
+            startAyah: 1,
+            endAyah: 1,
+          ),
+        );
 
-      bloc.emit(bloc.state.copyWith(isPreparingAudio: true));
-      bloc.add(const VideoStudioPlaybackToggled());
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      await bloc.close();
+        bloc.emit(bloc.state.copyWith(isPreparingAudio: true));
+        bloc.add(const VideoStudioPlaybackToggled());
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await bloc.close();
 
-      expect(platform.playCalls, 0);
-    });
+        expect(platform.playCalls, 0);
+      },
+    );
 
-    test('A failed reciter load reports an error without playing anything', () async {
-      final platform = _RecordingPlatform();
-      JustAudioPlatform.instance = platform;
-      final bloc = VideoStudioBloc(
-        repository: _FailingRepository(),
-        initialConfig: const VideoProjectConfig(surahNumber: 1, startAyah: 1, endAyah: 1),
-      );
-      bloc.emit(bloc.state.copyWith(
-        verses: [_verseWithWords('1:1')],
-        audioFilePaths: const ['https://example.invalid/OldReciter/001001.mp3'],
-        verseDurations: const [Duration(seconds: 30)],
-        wordTimingsMap: const {
-          1: [WordTimingSegment(wordPosition: 1, startMs: 0, endMs: 30000)],
-        },
-      ));
-      bloc.add(const VideoStudioReciterChanged(
-        reciterName: 'Fares Abbad',
-        reciterCategory: 'Murattal',
-        reciterPath: 'Fares_Abbad_64kbps',
-      ));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      await bloc.close();
+    test(
+      'A failed reciter load reports an error without playing anything',
+      () async {
+        final platform = _RecordingPlatform();
+        JustAudioPlatform.instance = platform;
+        final bloc = VideoStudioBloc(
+          repository: _FailingRepository(),
+          initialConfig: const VideoProjectConfig(
+            surahNumber: 1,
+            startAyah: 1,
+            endAyah: 1,
+          ),
+        );
+        bloc.emit(
+          bloc.state.copyWith(
+            verses: [_verseWithWords('1:1')],
+            audioFilePaths: const [
+              'https://example.invalid/OldReciter/001001.mp3',
+            ],
+            verseDurations: const [Duration(seconds: 30)],
+            wordTimingsMap: const {
+              1: [WordTimingSegment(wordPosition: 1, startMs: 0, endMs: 30000)],
+            },
+          ),
+        );
+        bloc.add(
+          const VideoStudioReciterChanged(
+            reciterName: 'Fares Abbad',
+            reciterCategory: 'Murattal',
+            reciterPath: 'Fares_Abbad_64kbps',
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await bloc.close();
 
-      expect(bloc.state.errorMessage, isNotNull);
-      expect(bloc.state.isPlaying, isFalse);
-      expect(platform.playCalls, 0);
-      // A failed load must not leave a playable stale source behind.
-      expect(bloc.state.audioFilePaths, isEmpty);
-      expect(bloc.state.mergedPreviewAudioPath, isNull);
-    });
+        expect(bloc.state.errorMessage, isNotNull);
+        expect(bloc.state.isPlaying, isFalse);
+        expect(platform.playCalls, 0);
+        // A failed load must not leave a playable stale source behind.
+        expect(bloc.state.audioFilePaths, isEmpty);
+        expect(bloc.state.mergedPreviewAudioPath, isNull);
+      },
+    );
   });
 }

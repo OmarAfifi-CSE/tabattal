@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../../../../l10n/app_localizations.dart';
 import '../models/verse_card_theme.dart';
@@ -56,13 +57,17 @@ class VerseCardThemeSelector extends StatelessWidget {
                       color: t.backgroundColor,
                       borderRadius: BorderRadius.circular(12.r),
                       border: Border.all(
-                        color: isSelected ? AppColors.accentGold : t.borderColor,
+                        color: isSelected
+                            ? AppColors.accentGold
+                            : t.borderColor,
                         width: isSelected ? 2.5 : 1,
                       ),
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: AppColors.accentGold.withValues(alpha: 0.3),
+                                color: AppColors.accentGold.withValues(
+                                  alpha: 0.3,
+                                ),
                                 blurRadius: 6,
                               ),
                             ]

@@ -1,11 +1,14 @@
 import 'package:flutter/widgets.dart';
+
 import '../../../../l10n/app_localizations.dart';
 
 /// Presentation-layer utility to resolve raw errors and exceptions
 /// into high-quality, localized, user-friendly messages.
 abstract final class VideoStudioErrorHelper {
-  static final RegExp _ayahRegExp =
-      RegExp(r'(?:للآية|آية|verse|ayah)\s*(\d+)', caseSensitive: false);
+  static final RegExp _ayahRegExp = RegExp(
+    r'(?:للآية|آية|verse|ayah)\s*(\d+)',
+    caseSensitive: false,
+  );
 
   /// Converts any raw error or exception string into a user-facing localized message.
   static String getLocalizedError(BuildContext context, dynamic error) {
@@ -138,8 +141,8 @@ abstract final class VideoStudioErrorHelper {
       return isArabicLocale
           ? 'تعذر الاتصال بخادم معالجة الفيديو السحابي أو انقطع الاتصال أثناء الرندرة. يُرجى التحقق من اتصال الإنترنت أو تقليل عدد الآيات والمحاولة مجددًا.'
           : (langCode == 'id'
-              ? 'Tidak dapat terhubung ke server video cloud. Periksa koneksi internet Anda dan coba lagi.'
-              : 'Could not connect to the cloud video export service. Please check your internet connection and try again.');
+                ? 'Tidak dapat terhubung ke server video cloud. Periksa koneksi internet Anda dan coba lagi.'
+                : 'Could not connect to the cloud video export service. Please check your internet connection and try again.');
     }
 
     // 13. Server connection / offline export microservice (Port 8080)
@@ -218,7 +221,8 @@ abstract final class VideoStudioErrorHelper {
     final langCode = Localizations.localeOf(context).languageCode;
     final cleanMsg = error.toString().replaceAll('Exception:', '').trim();
     final hasArabicLetters = RegExp(r'[\u0600-\u06FF]').hasMatch(cleanMsg);
-    final isTechnical = cleanMsg.contains('{') ||
+    final isTechnical =
+        cleanMsg.contains('{') ||
         cleanMsg.contains('stack trace') ||
         cleanMsg.contains('dioexception') ||
         cleanMsg.contains('at ') ||

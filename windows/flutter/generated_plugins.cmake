@@ -7,11 +7,9 @@ list(APPEND FLUTTER_PLUGIN_LIST
   file_selector_windows
   gal
   just_audio_windows_plus
-  screen_retriever_windows
-  share_plus
   url_launcher_windows
+  share_plus
   video_player_win
-  window_manager
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

@@ -1,25 +1,26 @@
-import '../../widgets/drawer/tablet/quran_drawer_tablet.dart';
-import '../../../../quran_hifz/presentation/widgets/tablet/hifz_toolbar_widget_tablet.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../widgets/tablet/quran_page_widget_tablet.dart';
-import '../../widgets/page_navigation/quran_page_navigator.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../core/constants/quran_constants.dart';
+import '../../../../../core/services/audio_preferences_service.dart';
+import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/app_snack_bar.dart';
+import '../../../../../core/utils/verse_ref.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../../../../quran_audio/presentation/bloc/audio_bloc.dart';
 import '../../../../quran_audio/presentation/bloc/audio_state.dart';
-import '../../bloc/quran_page_cache.dart';
 import '../../../../quran_audio/presentation/widgets/tablet/media_control_bar_tablet.dart';
-import '../../../../../core/services/audio_preferences_service.dart';
-import '../../../domain/repositories/quran_repository.dart';
+import '../../../../quran_hifz/presentation/widgets/tablet/hifz_toolbar_widget_tablet.dart';
 import '../../../../quran_search/data/models/search_verse_model.dart';
-import '../../../../../core/utils/verse_ref.dart';
-import '../../../../../core/constants/quran_constants.dart';
-import '../../../../../core/theme/app_colors.dart';
-import '../../../../../l10n/app_localizations.dart';
 import '../../../../settings/presentation/bloc/settings_bloc.dart';
-import '../../../../../core/utils/app_snack_bar.dart';
+import '../../../domain/repositories/quran_repository.dart';
+import '../../bloc/quran_page_cache.dart';
+import '../../widgets/drawer/tablet/quran_drawer_tablet.dart';
+import '../../widgets/page_navigation/quran_page_navigator.dart';
+import '../../widgets/tablet/quran_page_widget_tablet.dart';
 
 class QuranTabletScreen extends StatefulWidget {
   final int? initialPage;
@@ -249,8 +250,10 @@ class _QuranTabletScreenState extends State<QuranTabletScreen> {
             listener: _handleAudioStateChange,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final isLandscape = constraints.maxWidth > constraints.maxHeight;
-                final isTwoPageMode = isLandscape || constraints.maxWidth >= 900;
+                final isLandscape =
+                    constraints.maxWidth > constraints.maxHeight;
+                final isTwoPageMode =
+                    isLandscape || constraints.maxWidth >= 900;
                 final pageStep = isTwoPageMode ? 2 : 1;
 
                 return Stack(
@@ -268,8 +271,8 @@ class _QuranTabletScreenState extends State<QuranTabletScreen> {
                             state is! AudioIdle && state is! AudioError;
                         final double paddingBottom = isVisible
                             ? (isLandscape
-                                ? 0.0
-                                : (_isAudioExpanded ? 80.h : 30.h))
+                                  ? 0.0
+                                  : (_isAudioExpanded ? 80.h : 30.h))
                             : 0;
                         return AnimatedContainer(
                           duration: const Duration(milliseconds: 300),
@@ -278,15 +281,23 @@ class _QuranTabletScreenState extends State<QuranTabletScreen> {
                           child: Focus(
                             autofocus: true,
                             onKeyEvent: (node, event) {
-                              if (event is! KeyDownEvent) return KeyEventResult.ignored;
-                              if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
-                                  event.logicalKey == LogicalKeyboardKey.pageDown ||
-                                  event.logicalKey == LogicalKeyboardKey.arrowDown) {
+                              if (event is! KeyDownEvent) {
+                                return KeyEventResult.ignored;
+                              }
+                              if (event.logicalKey ==
+                                      LogicalKeyboardKey.arrowLeft ||
+                                  event.logicalKey ==
+                                      LogicalKeyboardKey.pageDown ||
+                                  event.logicalKey ==
+                                      LogicalKeyboardKey.arrowDown) {
                                 _navigateToPage(_currentPage + pageStep);
                                 return KeyEventResult.handled;
-                              } else if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
-                                  event.logicalKey == LogicalKeyboardKey.pageUp ||
-                                  event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                              } else if (event.logicalKey ==
+                                      LogicalKeyboardKey.arrowRight ||
+                                  event.logicalKey ==
+                                      LogicalKeyboardKey.pageUp ||
+                                  event.logicalKey ==
+                                      LogicalKeyboardKey.arrowUp) {
                                 _navigateToPage(_currentPage - pageStep);
                                 return KeyEventResult.handled;
                               }
@@ -333,7 +344,8 @@ class _QuranTabletScreenState extends State<QuranTabletScreen> {
                                                         (p, {verseKey}) =>
                                                             _navigateToPage(
                                                               p,
-                                                              verseKey: verseKey,
+                                                              verseKey:
+                                                                  verseKey,
                                                             ),
                                                     highlightVerseKey:
                                                         (rightPage ==
@@ -360,7 +372,8 @@ class _QuranTabletScreenState extends State<QuranTabletScreen> {
                                           Container(
                                             width: 1.5.w,
                                             margin: EdgeInsets.symmetric(
-                                              vertical: (isLandscape ? 28.0 : 36.0).h,
+                                              vertical:
+                                                  (isLandscape ? 28.0 : 36.0).h,
                                             ),
                                             decoration: BoxDecoration(
                                               gradient: LinearGradient(
@@ -433,18 +446,16 @@ class _QuranTabletScreenState extends State<QuranTabletScreen> {
                                           child: QuranPageWidgetTablet(
                                             key: ValueKey('page_$page'),
                                             pageNumber: page,
-                                            onNavigateToPage:
-                                                (p, {verseKey}) =>
-                                                    _navigateToPage(
-                                                      p,
-                                                      verseKey: verseKey,
-                                                    ),
+                                            onNavigateToPage: (p, {verseKey}) =>
+                                                _navigateToPage(
+                                                  p,
+                                                  verseKey: verseKey,
+                                                ),
                                             highlightVerseKey:
                                                 page == _currentPage
                                                 ? _highlightVerseKey
                                                 : null,
-                                            highlightToken:
-                                                page == _currentPage
+                                            highlightToken: page == _currentPage
                                                 ? _highlightToken
                                                 : 0,
                                           ),
@@ -460,7 +471,7 @@ class _QuranTabletScreenState extends State<QuranTabletScreen> {
                       },
                     ),
                     const HifzToolbarWidgetTablet(),
-                    
+
                     BlocBuilder<AudioBloc, AudioState>(
                       builder: (context, state) {
                         final isVisible =
@@ -488,8 +499,8 @@ class _QuranTabletScreenState extends State<QuranTabletScreen> {
                                   isExpanded: _isAudioExpanded,
                                   onToggleExpanded: () {
                                     setState(
-                                      () => _isAudioExpanded =
-                                          !_isAudioExpanded,
+                                      () =>
+                                          _isAudioExpanded = !_isAudioExpanded,
                                     );
                                   },
                                 ),

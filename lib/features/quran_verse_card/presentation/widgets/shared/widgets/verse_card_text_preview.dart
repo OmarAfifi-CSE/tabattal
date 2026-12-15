@@ -1,6 +1,7 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../../core/constants/quran_metadata.dart';
 import '../../../../../../core/widgets/mixed_direction_text.dart';
 import '../../../../../../l10n/app_localizations.dart';
@@ -44,7 +45,10 @@ class VerseCardTextPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final langCode = Localizations.localeOf(context).languageCode;
     final isAr = langCode == 'ar';
-    final surahName = QuranMetadata.getSurahNameForLocale(langCode, surahNumber);
+    final surahName = QuranMetadata.getSurahNameForLocale(
+      langCode,
+      surahNumber,
+    );
     final l10n = AppLocalizations.of(context)!;
 
     final rangeText = startAyah == endAyah
@@ -209,7 +213,8 @@ class VerseCardTextPreview extends StatelessWidget {
                   switchOutCurve: Curves.easeInCubic,
                   transitionBuilder: (child, animation) =>
                       FadeTransition(opacity: animation, child: child),
-                  child: (isLoadingTranslation && translationText.trim().isEmpty)
+                  child:
+                      (isLoadingTranslation && translationText.trim().isEmpty)
                       ? KeyedSubtree(
                           key: const ValueKey('text_translation_loading'),
                           child: Center(

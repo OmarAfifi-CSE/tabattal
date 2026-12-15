@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../domain/entities/video_theme_preset.dart';
@@ -62,7 +63,9 @@ class VideoThemeSelectorTablet extends StatelessWidget {
                     boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color: AppColors.accentGold.withValues(alpha: 0.3),
+                              color: AppColors.accentGold.withValues(
+                                alpha: 0.3,
+                              ),
                               blurRadius: 6.r,
                             ),
                           ]

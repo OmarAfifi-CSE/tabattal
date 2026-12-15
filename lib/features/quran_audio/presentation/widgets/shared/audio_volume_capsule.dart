@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/bloc/volume/app_volume_cubit.dart';
 import '../../../../../core/bloc/volume/app_volume_state.dart';
 import '../../../../../core/theme/app_colors.dart';
@@ -26,7 +27,11 @@ class AudioVolumeCapsule extends StatefulWidget {
 class _AudioVolumeCapsuleState extends State<AudioVolumeCapsule> {
   bool _isHovered = false;
 
-  void _handleScroll(PointerScrollEvent event, BuildContext context, double currentVolume) {
+  void _handleScroll(
+    PointerScrollEvent event,
+    BuildContext context,
+    double currentVolume,
+  ) {
     final delta = event.scrollDelta.dy < 0 ? 0.05 : -0.05;
     final newVolume = (currentVolume + delta).clamp(0.0, 1.0);
     context.read<AppVolumeCubit>().setVolume(newVolume);
@@ -55,13 +60,11 @@ class _AudioVolumeCapsuleState extends State<AudioVolumeCapsule> {
         final IconData volumeIcon = isMuted
             ? Icons.volume_off_rounded
             : volume < 0.5
-                ? Icons.volume_down_rounded
-                : Icons.volume_up_rounded;
+            ? Icons.volume_down_rounded
+            : Icons.volume_up_rounded;
 
         final tooltipMessage = l10n != null
-            ? (isMuted
-                ? l10n.volumeMutedTooltip
-                : l10n.volumeTooltip(percent))
+            ? (isMuted ? l10n.volumeMutedTooltip : l10n.volumeTooltip(percent))
             : 'Volume: $percent%';
 
         return Tooltip(
@@ -122,8 +125,9 @@ class _AudioVolumeCapsuleState extends State<AudioVolumeCapsule> {
                           activeTrackColor: isMuted
                               ? AppColors.inkBrown.withValues(alpha: 0.3)
                               : AppColors.accentGold,
-                          inactiveTrackColor:
-                              AppColors.bronzeIcon.withValues(alpha: 0.15),
+                          inactiveTrackColor: AppColors.bronzeIcon.withValues(
+                            alpha: 0.15,
+                          ),
                           thumbColor: isMuted
                               ? AppColors.inkBrown.withValues(alpha: 0.5)
                               : AppColors.accentGold,

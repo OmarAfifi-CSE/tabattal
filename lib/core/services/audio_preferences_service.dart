@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../network/audio_download_manager.dart';
 
 /// Persists audio playback preferences: reciter, category, speed, repeat.
@@ -88,7 +89,8 @@ class AudioPreferencesService {
   }
 
   List<String> get favoriteReciters {
-    return _prefs.getStringList(_keyFavoriteReciters) ?? defaultFavoriteReciters;
+    return _prefs.getStringList(_keyFavoriteReciters) ??
+        defaultFavoriteReciters;
   }
 
   Future<void> toggleFavoriteReciter(String reciter) async {

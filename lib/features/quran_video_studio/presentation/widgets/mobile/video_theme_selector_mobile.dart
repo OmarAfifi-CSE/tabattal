@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../domain/entities/video_theme_preset.dart';
@@ -54,17 +55,21 @@ class VideoThemeSelectorMobile extends StatelessWidget {
                     color: preset.gradientColors.first,
                     borderRadius: BorderRadius.circular(12.r),
                     border: Border.all(
-                      color: isSelected ? AppColors.accentGold : preset.borderColor,
+                      color: isSelected
+                          ? AppColors.accentGold
+                          : preset.borderColor,
                       width: isSelected ? 2.5 : 1,
                     ),
                     boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: AppColors.accentGold.withValues(alpha: 0.3),
-                          blurRadius: 6,
-                        ),
-                      ]
-                    : null,
+                        ? [
+                            BoxShadow(
+                              color: AppColors.accentGold.withValues(
+                                alpha: 0.3,
+                              ),
+                              blurRadius: 6,
+                            ),
+                          ]
+                        : null,
                   ),
                   child: Row(
                     children: [
@@ -81,7 +86,9 @@ class VideoThemeSelectorMobile extends StatelessWidget {
                         preset.getName(context),
                         style: TextStyle(
                           fontSize: 12.sp,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                           color: preset.primaryTextColor,
                         ),
                       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../core/utils/responsive_layout.dart';
 import '../../../quran_reader/data/models/verse_model.dart';
 import '../../../quran_verse_card/presentation/widgets/desktop/verse_card_generator_sheet_desktop.dart';

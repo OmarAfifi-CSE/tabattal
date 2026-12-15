@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
+
 import 'package:dio/dio.dart';
 // ignore_for_file: depend_on_referenced_packages
 import 'package:flutter/services.dart';
@@ -23,19 +24,19 @@ void main() {
   setUpAll(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('com.ryanheise.just_audio.methods'),
-      (methodCall) async {
-        if (methodCall.method == 'init' || methodCall.method == 'load') {
-          return {'duration': 4000000};
-        }
-        return <String, dynamic>{};
-      },
-    );
+          const MethodChannel('com.ryanheise.just_audio.methods'),
+          (methodCall) async {
+            if (methodCall.method == 'init' || methodCall.method == 'load') {
+              return {'duration': 4000000};
+            }
+            return <String, dynamic>{};
+          },
+        );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (methodCall) async => '.',
-    );
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (methodCall) async => '.',
+        );
   });
 
   group('⚡ Web Performance & Frame Budget Benchmarks (120 FPS Target: <8.33ms)', () {
@@ -78,8 +79,12 @@ void main() {
 
       final avgMsPerFrame = stopwatch.elapsedMicroseconds / (100 * 1000);
       // Average paint time per static frame must be below 2.0ms (well inside 8.33ms budget)
-      expect(avgMsPerFrame, lessThan(2.0),
-          reason: 'Static frame decoration paint took ${avgMsPerFrame.toStringAsFixed(3)}ms, exceeding 2.0ms budget');
+      expect(
+        avgMsPerFrame,
+        lessThan(2.0),
+        reason:
+            'Static frame decoration paint took ${avgMsPerFrame.toStringAsFixed(3)}ms, exceeding 2.0ms budget',
+      );
     });
 
     test('2. Dynamic Text & Word Tracking Paint Frame Budget (<4.0ms)', () {
@@ -132,8 +137,12 @@ void main() {
       stopwatch.stop();
 
       final avgMsPerFrame = stopwatch.elapsedMicroseconds / (120 * 1000);
-      expect(avgMsPerFrame, lessThan(4.0),
-          reason: 'Dynamic content paint took ${avgMsPerFrame.toStringAsFixed(3)}ms per frame, exceeding 4.0ms budget');
+      expect(
+        avgMsPerFrame,
+        lessThan(4.0),
+        reason:
+            'Dynamic content paint took ${avgMsPerFrame.toStringAsFixed(3)}ms per frame, exceeding 4.0ms budget',
+      );
     });
 
     test('3. Audio Duration Cache & Parallel Measurement Latency', () async {
@@ -154,79 +163,108 @@ void main() {
         ];
 
         // 1. Prime cache
-        final durations = await audioService.measureDurations(audioFilePaths: testUrls);
+        final durations = await audioService.measureDurations(
+          audioFilePaths: testUrls,
+        );
         expect(durations.length, 5);
-        expect(durations.every((d) => d == const Duration(seconds: 30)), isTrue);
+        expect(
+          durations.every((d) => d == const Duration(seconds: 30)),
+          isTrue,
+        );
 
         // 2. Measure cache lookup speed (must be sub-millisecond < 5ms for 5 items)
         final stopwatch = Stopwatch()..start();
-        final cachedDurations = await audioService.measureDurations(audioFilePaths: testUrls);
+        final cachedDurations = await audioService.measureDurations(
+          audioFilePaths: testUrls,
+        );
         stopwatch.stop();
 
         expect(cachedDurations.length, 5);
-        expect(stopwatch.elapsedMilliseconds, lessThan(5),
-            reason: 'Cached duration retrieval took ${stopwatch.elapsedMilliseconds}ms, should be instant 0ms');
+        expect(
+          stopwatch.elapsedMilliseconds,
+          lessThan(5),
+          reason:
+              'Cached duration retrieval took ${stopwatch.elapsedMilliseconds}ms, should be instant 0ms',
+        );
       } finally {
         JustAudioPlatform.instance = previousPlatform;
       }
     });
 
-    test('4. Word Timing Deduplication & In-Flight Concurrency Verification', () async {
-      WordTimingService.clearCache();
-      final dio = Dio();
-      dio.interceptors.add(
-        InterceptorsWrapper(
-          onRequest: (options, handler) {
-            handler.resolve(
-              Response(
-                requestOptions: options,
-                statusCode: 200,
-                data: {
-                  'audio_file': {
-                    'timestamps': [
-                      {
-                        'verse_key': '1:1',
-                        'timestamp_from': 0,
-                        'timestamp_to': 4000,
-                        'segments': [
-                          [1, 0, 800],
-                          [2, 800, 1500],
-                          [3, 1500, 2400],
-                          [4, 2400, 4000],
-                        ],
-                      }
-                    ]
-                  }
-                },
-              ),
-            );
-          },
-        ),
-      );
-      final timingService = WordTimingService(dio: dio);
-      final verse = VerseModel(
-        id: 1,
-        verseNumber: 1,
-        verseKey: '1:1',
-        textUthmani: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
-        juzNumber: 1,
-        words: const [],
-      );
+    test(
+      '4. Word Timing Deduplication & In-Flight Concurrency Verification',
+      () async {
+        WordTimingService.clearCache();
+        final dio = Dio();
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'audio_file': {
+                      'timestamps': [
+                        {
+                          'verse_key': '1:1',
+                          'timestamp_from': 0,
+                          'timestamp_to': 4000,
+                          'segments': [
+                            [1, 0, 800],
+                            [2, 800, 1500],
+                            [3, 1500, 2400],
+                            [4, 2400, 4000],
+                          ],
+                        },
+                      ],
+                    },
+                  },
+                ),
+              );
+            },
+          ),
+        );
+        final timingService = WordTimingService(dio: dio);
+        final verse = VerseModel(
+          id: 1,
+          verseNumber: 1,
+          verseKey: '1:1',
+          textUthmani: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+          juzNumber: 1,
+          words: const [],
+        );
 
-      // Concurrent retrieval for 3 requests in the same surah
-      final stopwatch = Stopwatch()..start();
-      final results = await Future.wait([
-        timingService.getWordTimings(surahNumber: 1, verse: verse, reciterPath: 'Minshawy_Murattal_128kbps', totalAyahDuration: const Duration(seconds: 4)),
-        timingService.getWordTimings(surahNumber: 1, verse: verse, reciterPath: 'Minshawy_Murattal_128kbps', totalAyahDuration: const Duration(seconds: 4)),
-        timingService.getWordTimings(surahNumber: 1, verse: verse, reciterPath: 'Minshawy_Murattal_128kbps', totalAyahDuration: const Duration(seconds: 4)),
-      ]);
-      stopwatch.stop();
+        // Concurrent retrieval for 3 requests in the same surah
+        final stopwatch = Stopwatch()..start();
+        final results = await Future.wait([
+          timingService.getWordTimings(
+            surahNumber: 1,
+            verse: verse,
+            reciterPath: 'Minshawy_Murattal_128kbps',
+            totalAyahDuration: const Duration(seconds: 4),
+          ),
+          timingService.getWordTimings(
+            surahNumber: 1,
+            verse: verse,
+            reciterPath: 'Minshawy_Murattal_128kbps',
+            totalAyahDuration: const Duration(seconds: 4),
+          ),
+          timingService.getWordTimings(
+            surahNumber: 1,
+            verse: verse,
+            reciterPath: 'Minshawy_Murattal_128kbps',
+            totalAyahDuration: const Duration(seconds: 4),
+          ),
+        ]);
+        stopwatch.stop();
 
-      expect(results.length, 3);
-      for (final list in results) {
-        expect(list, isNotEmpty);
-      }
-    });
+        expect(results.length, 3);
+        for (final list in results) {
+          expect(list, isNotEmpty);
+        }
+      },
+    );
 
     test('5. Surah Metadata & Page Range Lookup Speed (All 114 Surahs < 2ms)', () {
       final stopwatch = Stopwatch()..start();
@@ -240,8 +278,12 @@ void main() {
       }
       stopwatch.stop();
 
-      expect(stopwatch.elapsedMilliseconds, lessThan(10),
-          reason: 'Surah metadata lookup for 114 surahs took ${stopwatch.elapsedMilliseconds}ms');
+      expect(
+        stopwatch.elapsedMilliseconds,
+        lessThan(10),
+        reason:
+            'Surah metadata lookup for 114 surahs took ${stopwatch.elapsedMilliseconds}ms',
+      );
     });
 
     test('6. Mushaf Theme Computations & Contrast Calculation Performance', () {
@@ -256,8 +298,12 @@ void main() {
       }
       stopwatch.stop();
 
-      expect(stopwatch.elapsedMilliseconds, lessThan(10),
-          reason: 'Theme luminance and contrast calculations took ${stopwatch.elapsedMilliseconds}ms');
+      expect(
+        stopwatch.elapsedMilliseconds,
+        lessThan(10),
+        reason:
+            'Theme luminance and contrast calculations took ${stopwatch.elapsedMilliseconds}ms',
+      );
     });
   });
 }
@@ -271,13 +317,13 @@ class _BenchAudioPlatform extends JustAudioPlatform {
 
   @override
   Future<DisposePlayerResponse> disposePlayer(
-      DisposePlayerRequest request) async =>
-      DisposePlayerResponse();
+    DisposePlayerRequest request,
+  ) async => DisposePlayerResponse();
 
   @override
   Future<DisposeAllPlayersResponse> disposeAllPlayers(
-      DisposeAllPlayersRequest request) async =>
-      DisposeAllPlayersResponse();
+    DisposeAllPlayersRequest request,
+  ) async => DisposeAllPlayersResponse();
 }
 
 class _BenchAudioPlayer extends AudioPlayerPlatform {
@@ -286,21 +332,22 @@ class _BenchAudioPlayer extends AudioPlayerPlatform {
   final _events = StreamController<PlaybackEventMessage>.broadcast();
 
   void _broadcastReady() {
-    _events.add(PlaybackEventMessage(
-      processingState: ProcessingStateMessage.ready,
-      updateTime: DateTime.now(),
-      updatePosition: Duration.zero,
-      bufferedPosition: const Duration(seconds: 30),
-      duration: const Duration(seconds: 30),
-      currentIndex: 0,
-      icyMetadata: null,
-      androidAudioSessionId: null,
-    ));
+    _events.add(
+      PlaybackEventMessage(
+        processingState: ProcessingStateMessage.ready,
+        updateTime: DateTime.now(),
+        updatePosition: Duration.zero,
+        bufferedPosition: const Duration(seconds: 30),
+        duration: const Duration(seconds: 30),
+        currentIndex: 0,
+        icyMetadata: null,
+        androidAudioSessionId: null,
+      ),
+    );
   }
 
   @override
-  Stream<PlaybackEventMessage> get playbackEventMessageStream =>
-      _events.stream;
+  Stream<PlaybackEventMessage> get playbackEventMessageStream => _events.stream;
 
   @override
   Future<LoadResponse> load(LoadRequest request) async {
@@ -331,8 +378,8 @@ class _BenchAudioPlayer extends AudioPlayerPlatform {
 
   @override
   Future<SetSkipSilenceResponse> setSkipSilence(
-          SetSkipSilenceRequest request) async =>
-      SetSkipSilenceResponse();
+    SetSkipSilenceRequest request,
+  ) async => SetSkipSilenceResponse();
 
   @override
   Future<SetLoopModeResponse> setLoopMode(SetLoopModeRequest request) async =>
@@ -340,29 +387,28 @@ class _BenchAudioPlayer extends AudioPlayerPlatform {
 
   @override
   Future<SetShuffleModeResponse> setShuffleMode(
-          SetShuffleModeRequest request) async =>
-      SetShuffleModeResponse();
+    SetShuffleModeRequest request,
+  ) async => SetShuffleModeResponse();
 
   @override
   Future<SetShuffleOrderResponse> setShuffleOrder(
-          SetShuffleOrderRequest request) async =>
-      SetShuffleOrderResponse();
+    SetShuffleOrderRequest request,
+  ) async => SetShuffleOrderResponse();
 
   @override
   Future<SetAutomaticallyWaitsToMinimizeStallingResponse>
-      setAutomaticallyWaitsToMinimizeStalling(
-              SetAutomaticallyWaitsToMinimizeStallingRequest request) async =>
-          SetAutomaticallyWaitsToMinimizeStallingResponse();
+  setAutomaticallyWaitsToMinimizeStalling(
+    SetAutomaticallyWaitsToMinimizeStallingRequest request,
+  ) async => SetAutomaticallyWaitsToMinimizeStallingResponse();
 
   @override
   Future<SetCanUseNetworkResourcesForLiveStreamingWhilePausedResponse>
-      setCanUseNetworkResourcesForLiveStreamingWhilePaused(
-              SetCanUseNetworkResourcesForLiveStreamingWhilePausedRequest
-                  request) async =>
-          SetCanUseNetworkResourcesForLiveStreamingWhilePausedResponse();
+  setCanUseNetworkResourcesForLiveStreamingWhilePaused(
+    SetCanUseNetworkResourcesForLiveStreamingWhilePausedRequest request,
+  ) async => SetCanUseNetworkResourcesForLiveStreamingWhilePausedResponse();
 
   @override
   Future<SetAndroidAudioAttributesResponse> setAndroidAudioAttributes(
-          SetAndroidAudioAttributesRequest request) async =>
-      SetAndroidAudioAttributesResponse();
+    SetAndroidAudioAttributesRequest request,
+  ) async => SetAndroidAudioAttributesResponse();
 }

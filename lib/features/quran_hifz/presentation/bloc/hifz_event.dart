@@ -1,10 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum HifzMaskingType {
-  fullVerse,
-  verseTail,
-  wordByWord,
-}
+enum HifzMaskingType { fullVerse, verseTail, wordByWord }
 
 abstract class HifzEvent extends Equatable {
   const HifzEvent();

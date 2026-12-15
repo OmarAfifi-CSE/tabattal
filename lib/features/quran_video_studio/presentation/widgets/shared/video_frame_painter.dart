@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../quran_reader/data/models/verse_model.dart';
 import '../../../data/services/canvas_overlay_generator.dart';
 import '../../../domain/entities/video_project_config.dart';
@@ -97,7 +98,6 @@ class VideoStaticFramePainter extends CustomPainter {
   }
 }
 
-
 /// Renders ONLY the dynamic center content (Verse text, Tafsir, Translation) for smooth cross-fading and word tracking.
 class VideoDynamicContentPainter extends CustomPainter {
   final VerseModel? verse;
@@ -161,4 +161,3 @@ class VideoDynamicContentPainter extends CustomPainter {
         oldDelegate.projectVerses != projectVerses;
   }
 }
-
