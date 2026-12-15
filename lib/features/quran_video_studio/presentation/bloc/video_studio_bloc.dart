@@ -9,6 +9,8 @@ import 'package:just_audio/just_audio.dart';
 import '../../../../core/bloc/volume/app_volume_cubit.dart';
 import '../../../../core/constants/quran_metadata.dart';
 import '../../../../core/constants/reciter_catalog.dart';
+import '../../../../core/network/audio_download_manager.dart';
+import '../../../../core/services/quran_font_service.dart';
 import '../../../quran_reader/data/models/verse_model.dart';
 import '../../data/services/canvas_overlay_generator.dart';
 import '../../data/services/custom_image_service.dart';
@@ -371,6 +373,7 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     Emitter<VideoStudioState> emit,
   ) async {
     repository.cancelAudioPreparation();
+    _pendingPlayAfterPrepare = false;
     _stopPositionTicker(commitFinalPosition: false);
     _currentVersePosition = Duration.zero;
     _playbackStartPosition = Duration.zero;
@@ -399,6 +402,8 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       state.copyWith(
         currentVerseIndex: 0,
         isPlaying: false,
+        isPreparingAudio: true,
+        clearError: true,
         playbackResetTrigger: state.playbackResetTrigger + 1,
         seekTrigger: state.seekTrigger + 1,
         lastSeekPosition: Duration.zero,
@@ -420,6 +425,7 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
     Emitter<VideoStudioState> emit,
   ) async {
     repository.cancelAudioPreparation();
+    _pendingPlayAfterPrepare = false;
     _stopPositionTicker(commitFinalPosition: false);
     _currentVersePosition = Duration.zero;
     _playbackStartPosition = Duration.zero;
@@ -442,24 +448,89 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
         await _previewPlayer.pause();
       }
     } catch (_) {}
+    if (emit.isDone) return;
 
-    final totalAyahs = QuranMetadata.getVerseCountForSurah(
-      state.config.surahNumber,
-    );
+    final effectiveSurah = (event.surahNumber ?? state.config.surahNumber)
+        .clamp(1, 114);
+    final surahChanged = effectiveSurah != state.config.surahNumber;
+    final totalAyahs = QuranMetadata.getVerseCountForSurah(effectiveSurah);
     final safeStart = event.startAyah.clamp(1, totalAyahs);
     final safeEnd = event.endAyah.clamp(
       safeStart,
       (safeStart + 9).clamp(1, totalAyahs),
     );
 
+    Set<String>? downloadedMp3QuranPaths;
+    if (surahChanged) {
+      CanvasOverlayGenerator.clearLayoutCache();
+      if (state.config.textDisplayMode == VideoTextDisplayMode.staticFull &&
+          ReciterCatalog.isMp3QuranReciter(state.config.reciterPath)) {
+        // Lock export and clear stale surah state without committing surahNumber
+        // until reciter compatibility validation completes.
+        emit(
+          state.copyWith(
+            currentVerseIndex: 0,
+            isPlaying: false,
+            isPreparingAudio: true,
+            clearError: true,
+            verses: const [],
+            audioFilePaths: const [],
+            verseDurations: const [],
+            wordTimingsMap: const {},
+            clearMergedPreviewAudio: true,
+            clearLoadedAudioKey: true,
+          ),
+        );
+        try {
+          downloadedMp3QuranPaths = await AudioDownloadManager()
+              .getDownloadedSurahReciterPaths(effectiveSurah);
+        } catch (_) {
+          downloadedMp3QuranPaths = const {};
+        }
+        if (emit.isDone) return;
+      }
+    }
+
+    // Re-read latest state.config after awaits so concurrent reciter/mode
+    // updates are never overwritten by a stale local snapshot.
+    var nextConfig = state.config.copyWith(
+      surahNumber: effectiveSurah,
+      startAyah: safeStart,
+      endAyah: safeEnd,
+    );
+
+    if (surahChanged) {
+      final isSupported = ReciterCatalog.isReciterSupportedForMode(
+        nextConfig.reciterPath,
+        nextConfig.textDisplayMode,
+        surahNumber: effectiveSurah,
+        downloadedMp3QuranPaths: downloadedMp3QuranPaths,
+      );
+      if (!isSupported) {
+        nextConfig = nextConfig.copyWith(
+          reciterName: ReciterCatalog.defaultReciter,
+          reciterPath: ReciterCatalog.defaultReciterPath,
+          reciterCategory: ReciterCatalog.defaultCategory,
+        );
+      }
+    }
+
     emit(
       state.copyWith(
         currentVerseIndex: 0,
         isPlaying: false,
+        isPreparingAudio: true,
+        clearError: true,
         playbackResetTrigger: state.playbackResetTrigger + 1,
         seekTrigger: state.seekTrigger + 1,
         lastSeekPosition: Duration.zero,
-        config: state.config.copyWith(startAyah: safeStart, endAyah: safeEnd),
+        config: nextConfig,
+        verses: surahChanged ? const [] : null,
+        audioFilePaths: surahChanged ? const [] : null,
+        verseDurations: surahChanged ? const [] : null,
+        wordTimingsMap: surahChanged ? const {} : null,
+        clearMergedPreviewAudio: surahChanged,
+        clearLoadedAudioKey: surahChanged,
       ),
     );
 
@@ -1226,10 +1297,38 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       );
       if (myLoadGen != _loadGeneration || emit.isDone) return;
 
-      final effectiveVerses = verses.isNotEmpty ? verses : previousVerses;
+      final canReusePreviousVerses =
+          previousVerses.isNotEmpty &&
+          previousVerses.first.verseKey.startsWith(
+            '${loadConfig.surahNumber}:',
+          );
+      final effectiveVerses = verses.isNotEmpty
+          ? verses
+          : (canReusePreviousVerses ? previousVerses : const <VerseModel>[]);
 
-      // Immediately sync verses into state to prevent stale range if export starts
+      // Ensure page-specific QCF fonts are loaded on Web before painting/caching
+      // the new Surah/range in preview (no-op on Mobile/Desktop).
       if (effectiveVerses.isNotEmpty) {
+        final distinctPages = <int>{};
+        for (final v in effectiveVerses) {
+          distinctPages.add(
+            QuranMetadata.getPageNumberForAyah(
+              loadConfig.surahNumber,
+              v.verseNumber,
+            ),
+          );
+          for (final w in v.words) {
+            if (w.pageNumber > 0) distinctPages.add(w.pageNumber);
+          }
+        }
+        if (distinctPages.isNotEmpty) {
+          try {
+            await Future.wait(
+              distinctPages.map(QuranFontService.ensurePageFontLoaded),
+            );
+          } catch (_) {}
+          if (myLoadGen != _loadGeneration || emit.isDone) return;
+        }
         CanvasOverlayGenerator.clearLayoutCache();
         emit(state.copyWith(verses: effectiveVerses));
       }
@@ -1466,7 +1565,10 @@ class VideoStudioBloc extends Bloc<VideoStudioEvent, VideoStudioState> {
       final isVersesStale =
           currentVerses.length != expectedCount ||
           (currentVerses.isNotEmpty &&
-              (currentVerses.first.verseNumber != state.config.startAyah ||
+              (!currentVerses.first.verseKey.startsWith(
+                    '${state.config.surahNumber}:',
+                  ) ||
+                  currentVerses.first.verseNumber != state.config.startAyah ||
                   currentVerses.last.verseNumber != state.config.endAyah));
 
       if (isVersesStale || currentVerses.isEmpty) {

@@ -34,6 +34,7 @@ class _VideoReciterSelectorMobileState
     extends State<VideoReciterSelectorMobile> {
   late String _activeCategory;
   Set<String> _downloadedMp3QuranPaths = const {};
+  bool _isLoadingDownloaded = false;
 
   Map<String, List<Map<String, String>>> get _recitersByCategory =>
       ReciterCatalog.getVideoRecitersByCategory(
@@ -46,6 +47,7 @@ class _VideoReciterSelectorMobileState
   void initState() {
     super.initState();
     _activeCategory = widget.selectedCategory ?? ReciterCatalog.defaultCategory;
+    _isLoadingDownloaded = widget.surahNumber != null;
     _loadDownloadedReciters();
   }
 
@@ -56,17 +58,27 @@ class _VideoReciterSelectorMobileState
       _activeCategory = widget.selectedCategory!;
     }
     if (widget.surahNumber != oldWidget.surahNumber) {
+      _downloadedMp3QuranPaths = const {};
+      _isLoadingDownloaded = widget.surahNumber != null;
       _loadDownloadedReciters();
     }
   }
 
   Future<void> _loadDownloadedReciters() async {
-    if (widget.surahNumber == null) return;
-    final downloaded = await AudioDownloadManager()
-        .getDownloadedSurahReciterPaths(widget.surahNumber!);
-    if (mounted) {
+    final requestedSurah = widget.surahNumber;
+    if (requestedSurah == null) return;
+    Set<String> downloaded = const {};
+    try {
+      downloaded = await AudioDownloadManager().getDownloadedSurahReciterPaths(
+        requestedSurah,
+      );
+    } catch (_) {
+      downloaded = const {};
+    }
+    if (mounted && widget.surahNumber == requestedSurah) {
       setState(() {
         _downloadedMp3QuranPaths = downloaded;
+        _isLoadingDownloaded = false;
       });
     }
   }
@@ -98,7 +110,8 @@ class _VideoReciterSelectorMobileState
     final isSelectedAvailable = currentReciters.any(
       (r) => r['name'] == widget.selectedReciter,
     );
-    if (!isSelectedAvailable &&
+    if (!_isLoadingDownloaded &&
+        !isSelectedAvailable &&
         currentReciters.isNotEmpty &&
         _activeCategory == (widget.selectedCategory ?? _activeCategory)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

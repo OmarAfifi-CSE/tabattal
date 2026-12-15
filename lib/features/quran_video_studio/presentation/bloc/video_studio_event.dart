@@ -44,18 +44,20 @@ class VideoStudioReciterChanged extends VideoStudioEvent {
 }
 
 class VideoStudioVerseRangeChanged extends VideoStudioEvent {
+  final int? surahNumber;
   final int startAyah;
   final int endAyah;
   final List<VerseModel> verses;
 
   const VideoStudioVerseRangeChanged({
+    this.surahNumber,
     required this.startAyah,
     required this.endAyah,
     this.verses = const [],
   });
 
   @override
-  List<Object?> get props => [startAyah, endAyah, verses];
+  List<Object?> get props => [surahNumber, startAyah, endAyah, verses];
 }
 
 class VideoStudioAspectRatioChanged extends VideoStudioEvent {

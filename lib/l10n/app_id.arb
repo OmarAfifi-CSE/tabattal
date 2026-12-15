@@ -789,5 +789,9 @@
   "audioReciterSearchTryAgain": "Coba cari dengan kata kunci lain",
   "audioReciterNoTrackingTag": "Tanpa Pelacakan",
   "audioReciterAddToFavorites": "Tambahkan ke favorit",
-  "audioReciterRemoveFromFavorites": "Hapus dari favorit"
+  "audioReciterRemoveFromFavorites": "Hapus dari favorit",
+  "verseCardSurahLabel": "Surah",
+  "verseCardSelectSurah": "Pilih Surah",
+  "verseCardSearchSurahHint": "Cari nama atau nomor surah...",
+  "verseCardNoSurahResults": "Tidak ada surah yang cocok"
 }

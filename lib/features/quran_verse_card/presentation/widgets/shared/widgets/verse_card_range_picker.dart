@@ -5,13 +5,15 @@ import '../../../../../../core/constants/quran_metadata.dart';
 import '../../../../../../core/theme/app_colors.dart';
 import '../../../../../../l10n/app_localizations.dart';
 import '../helpers/verse_card_text_utils.dart';
+import 'surah_picker_modal.dart';
 
-/// Verse range picker with from/to selector buttons and bottom sheet picker modal.
+/// Verse range picker with optional Surah selector and from/to selector buttons.
 class VerseCardRangePicker extends StatelessWidget {
   final int? surahNumber;
   final int startAyah;
   final int endAyah;
   final int totalAyahsInSurah;
+  final ValueChanged<int>? onSurahChanged;
   final ValueChanged<int> onStartAyahChanged;
   final ValueChanged<int> onEndAyahChanged;
 
@@ -21,6 +23,7 @@ class VerseCardRangePicker extends StatelessWidget {
     required this.startAyah,
     required this.endAyah,
     required this.totalAyahsInSurah,
+    this.onSurahChanged,
     required this.onStartAyahChanged,
     required this.onEndAyahChanged,
   });
@@ -200,10 +203,15 @@ class VerseCardRangePicker extends StatelessWidget {
       (i) => startAyah + i,
     );
 
+    final canChangeSurah = surahNumber != null && onSurahChanged != null;
+    final surahDisplayName = surahNumber != null
+        ? QuranMetadata.getSurahNameForLocale(langCode, surahNumber!)
+        : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 1. Header with Surah Badge
+        // 1. Header with optional static Surah Badge (when selector is disabled)
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -215,7 +223,7 @@ class VerseCardRangePicker extends StatelessWidget {
                 color: AppColors.textPrimary,
               ),
             ),
-            if (surahNumber != null) ...[
+            if (surahDisplayName != null && !canChangeSurah) ...[
               SizedBox(width: 6.w),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
@@ -228,9 +236,7 @@ class VerseCardRangePicker extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  l10n.verseCardSurah(
-                    QuranMetadata.getSurahNameForLocale(langCode, surahNumber!),
-                  ),
+                  l10n.verseCardSurah(surahDisplayName),
                   style: TextStyle(
                     fontSize: 11.sp,
                     fontWeight: FontWeight.w600,
@@ -242,6 +248,72 @@ class VerseCardRangePicker extends StatelessWidget {
           ],
         ),
         SizedBox(height: 6.h),
+
+        if (canChangeSurah && surahDisplayName != null) ...[
+          InkWell(
+            onTap: () => SurahPickerModal.show(
+              context: context,
+              currentSurahNumber: surahNumber!,
+              onSurahSelected: onSurahChanged!,
+              useDialog: MediaQuery.sizeOf(context).width > 600,
+            ),
+            borderRadius: BorderRadius.circular(12.r),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: AppColors.accentGold.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: AppColors.accentGold.withValues(alpha: 0.2),
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.menu_book_rounded,
+                    size: 16.sp,
+                    color: AppColors.accentGold,
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${l10n.verseCardSurahLabel}: ',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          TextSpan(
+                            text: surahDisplayName,
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  SizedBox(width: 6.w),
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: AppColors.accentGold,
+                    size: 20.sp,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(height: 8.h),
+        ],
 
         // 2. From Ayah / To Ayah Selectors
         Row(

@@ -46,9 +46,13 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
   final GlobalKey repaintKey = GlobalKey();
   final ScrollController scrollController = ScrollController();
 
+  late int _initialSurahNumber;
+  late int surahNumber;
   late int startAyah;
   late int endAyah;
   late int totalAyahsInSurah;
+  int _verseDataLoadGen = 0;
+  String? _loadedCardDataKey;
 
   int selectedThemeIndex = 0;
   bool includeTafsir = false;
@@ -73,16 +77,19 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
   BuildContext? _dialogContext;
 
   VerseCardTheme get activeTheme => VerseCardTheme.themes[selectedThemeIndex];
-  int get surahNumber => int.tryParse(initialVerse.verseKey.split(':')[0]) ?? 1;
 
   @override
   void initState() {
     super.initState();
     selectedFormat = initialShareFormat;
     selectedThemeIndex = _getInitialThemeIndex();
+    _initialSurahNumber =
+        (int.tryParse(initialVerse.verseKey.split(':')[0]) ?? 1).clamp(1, 114);
+    surahNumber = _initialSurahNumber;
     startAyah = initialVerse.verseNumber;
     endAyah = initialVerse.verseNumber;
     totalAyahsInSurah = QuranMetadata.getVerseCountForSurah(surahNumber);
+    _loadedCardDataKey = '$surahNumber:$startAyah-$endAyah';
 
     final cleanVerseText = VerseCardTextUtils.cleanTextForSharing(
       initialVerse.textUthmani,
@@ -102,10 +109,11 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
       qcfSpans = VerseCardTextUtils.buildQcfSpans(entries: entries);
       final distinctPages = <int>{pageNum, for (final e in entries) e.page};
 
+      final initGen = _verseDataLoadGen;
       if (!showLoadingWhilePreloadingWebFonts) {
         Future.wait(distinctPages.map(QuranFontService.ensurePageFontLoaded))
             .then((_) {
-              if (mounted) setState(() {});
+              if (mounted && initGen == _verseDataLoadGen) setState(() {});
             });
         isLoadingText = false;
       } else {
@@ -119,7 +127,9 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
           Future.wait(
             missingWebPages.map(QuranFontService.ensurePageFontLoaded),
           ).then((_) {
-            if (mounted) setState(() => isLoadingText = false);
+            if (mounted && initGen == _verseDataLoadGen) {
+              setState(() => isLoadingText = false);
+            }
           });
         } else {
           isLoadingText = false;
@@ -127,7 +137,7 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
       }
     } else {
       isLoadingText = false;
-      _loadVerseTextAndFont(null);
+      _loadVerseTextAndFont(null, gen: _verseDataLoadGen);
     }
 
     final initialTrans = initialTranslationText;
@@ -205,7 +215,46 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
     });
   }
 
+  void changeSurah(int newSurahNumber) {
+    final safeSurah = newSurahNumber.clamp(1, 114);
+    if (safeSurah == surahNumber) return;
+
+    final nextTotalAyahs = QuranMetadata.getVerseCountForSurah(safeSurah);
+    _verseDataLoadGen++;
+    _loadedCardDataKey = null;
+
+    setState(() {
+      surahNumber = safeSurah;
+      startAyah = 1;
+      endAyah = 1;
+      totalAyahsInSurah = nextTotalAyahs;
+      qcfSpans = [];
+      verseTextUthmani = '';
+      tafsirText = '';
+      translationText = '';
+      statusMessage = null;
+    });
+
+    if (selectedFormat == ShareFormat.video) {
+      context.read<VideoStudioBloc>().add(
+        VideoStudioVerseRangeChanged(
+          surahNumber: safeSurah,
+          startAyah: 1,
+          endAyah: 1,
+        ),
+      );
+    } else if (selectedFormat == ShareFormat.image ||
+        selectedFormat == ShareFormat.text) {
+      loadAllVerseData();
+    }
+  }
+
   Future<void> loadAllVerseData() async {
+    final int myGen = ++_verseDataLoadGen;
+    final safeStart = startAyah <= endAyah ? startAyah : endAyah;
+    final safeEnd = endAyah >= startAyah ? endAyah : startAyah;
+    _loadedCardDataKey = '$surahNumber:$safeStart-$safeEnd';
+
     setState(() {
       isLoadingText = true;
       isLoadingTafsir = true;
@@ -214,13 +263,14 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
 
     try {
       final db = await DatabaseHelper().database;
+      if (myGen != _verseDataLoadGen || !mounted) return;
       await Future.wait([
-        _loadVerseTextAndFont(db),
-        _loadTafsirForRange(db),
-        _loadTranslationForRange(db),
+        _loadVerseTextAndFont(db, gen: myGen),
+        _loadTafsirForRange(db, gen: myGen),
+        _loadTranslationForRange(db, gen: myGen),
       ]);
     } catch (_) {
-      if (mounted) {
+      if (mounted && myGen == _verseDataLoadGen) {
         setState(() {
           isLoadingText = false;
           isLoadingTafsir = false;
@@ -230,16 +280,21 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
     }
   }
 
-  Future<void> _loadVerseTextAndFont(Database? database) async {
+  Future<void> _loadVerseTextAndFont(
+    Database? database, {
+    required int gen,
+  }) async {
+    final targetSurah = surahNumber;
+    final safeStart = startAyah <= endAyah ? startAyah : endAyah;
+    final safeEnd = endAyah >= startAyah ? endAyah : startAyah;
+
     try {
       final db = database ?? await DatabaseHelper().database;
-
-      final safeStart = startAyah <= endAyah ? startAyah : endAyah;
-      final safeEnd = endAyah >= startAyah ? endAyah : startAyah;
+      if (gen != _verseDataLoadGen || !mounted) return;
 
       final verseKeys = List.generate(
         safeEnd - safeStart + 1,
-        (i) => '$surahNumber:${safeStart + i}',
+        (i) => '$targetSurah:${safeStart + i}',
       );
       final placeholders = List.filled(verseKeys.length, '?').join(',');
 
@@ -249,6 +304,7 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
         where: 'verse_key IN ($placeholders)',
         whereArgs: verseKeys,
       );
+      if (gen != _verseDataLoadGen || !mounted) return;
 
       final Map<String, String> searchMap = {
         for (final row in searchMaps)
@@ -269,6 +325,7 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
         whereArgs: verseKeys,
         orderBy: 'id ASC',
       );
+      if (gen != _verseDataLoadGen || !mounted) return;
 
       if (wordsMaps.isNotEmpty) {
         final Map<String, List<Map<String, dynamic>>> wordsByVerse = {};
@@ -319,11 +376,13 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
         await Future.wait(
           distinctPages.map(QuranFontService.ensurePageFontLoaded),
         );
+        if (gen != _verseDataLoadGen || !mounted) return;
+
         final newSpans = VerseCardTextUtils.buildQcfSpans(entries: spanEntries);
 
         final combinedUthmani = verseUthmaniList.join(' ');
 
-        if (mounted) {
+        if (mounted && gen == _verseDataLoadGen) {
           setState(() {
             qcfSpans = newSpans;
             verseTextUthmani = combinedUthmani;
@@ -342,7 +401,7 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
         fallbackList.add('$cleanText ﴿$arabicAyahNum﴾');
       }
 
-      if (mounted) {
+      if (mounted && gen == _verseDataLoadGen) {
         setState(() {
           qcfSpans = [];
           verseTextUthmani = fallbackList.join(' ');
@@ -350,27 +409,29 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && gen == _verseDataLoadGen) {
         setState(() => isLoadingText = false);
       }
     }
   }
 
-  Future<void> _loadTafsirForRange(Database db) async {
-    try {
-      final safeStart = startAyah <= endAyah ? startAyah : endAyah;
-      final safeEnd = endAyah >= startAyah ? endAyah : startAyah;
+  Future<void> _loadTafsirForRange(Database db, {required int gen}) async {
+    final targetSurah = surahNumber;
+    final safeStart = startAyah <= endAyah ? startAyah : endAyah;
+    final safeEnd = endAyah >= startAyah ? endAyah : startAyah;
 
+    try {
       final List<Map<String, dynamic>> maps = await db.query(
         'tafsir',
         columns: ['verse_key', 'text'],
         where: 'verse_key LIKE ? AND resource_id = ?',
-        whereArgs: ['$surahNumber:%', 16],
+        whereArgs: ['$targetSurah:%', 16],
         orderBy: 'rowid ASC',
       );
+      if (gen != _verseDataLoadGen || !mounted) return;
 
       if (maps.isEmpty) {
-        if (mounted) {
+        if (mounted && gen == _verseDataLoadGen) {
           setState(() {
             tafsirText = '';
             isLoadingTafsir = false;
@@ -415,14 +476,14 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
 
       final combinedTafsir = resultSegments.join('\n\n');
 
-      if (mounted) {
+      if (mounted && gen == _verseDataLoadGen) {
         setState(() {
           tafsirText = combinedTafsir;
           isLoadingTafsir = false;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && gen == _verseDataLoadGen) {
         setState(() {
           tafsirText = '';
           isLoadingTafsir = false;
@@ -431,11 +492,12 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
     }
   }
 
-  Future<void> _loadTranslationForRange(Database db) async {
-    try {
-      final safeStart = startAyah <= endAyah ? startAyah : endAyah;
-      final safeEnd = endAyah >= startAyah ? endAyah : startAyah;
+  Future<void> _loadTranslationForRange(Database db, {required int gen}) async {
+    final targetSurah = surahNumber;
+    final safeStart = startAyah <= endAyah ? startAyah : endAyah;
+    final safeEnd = endAyah >= startAyah ? endAyah : startAyah;
 
+    try {
       final lang = Localizations.localeOf(context).languageCode;
       final translationResourceId =
           QuranConstants.defaultTranslationIdForLocale(lang);
@@ -444,11 +506,13 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
         'translation',
         columns: ['verse_key', 'text'],
         where: 'verse_key LIKE ? AND resource_id = ?',
-        whereArgs: ['$surahNumber:%', translationResourceId],
+        whereArgs: ['$targetSurah:%', translationResourceId],
         orderBy: 'rowid ASC',
       );
+      if (gen != _verseDataLoadGen || !mounted) return;
 
       final isOriginalSingleVerse =
+          targetSurah == _initialSurahNumber &&
           safeStart == initialVerse.verseNumber &&
           safeEnd == initialVerse.verseNumber;
       final fallbackTranslation = isOriginalSingleVerse
@@ -456,7 +520,7 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
           : '';
 
       if (maps.isEmpty) {
-        if (mounted) {
+        if (mounted && gen == _verseDataLoadGen) {
           setState(() {
             translationText = fallbackTranslation;
             isLoadingTranslation = false;
@@ -503,17 +567,18 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
           ? resultSegments.join('\n\n')
           : fallbackTranslation;
 
-      if (mounted) {
+      if (mounted && gen == _verseDataLoadGen) {
         setState(() {
           translationText = combinedTranslation;
           isLoadingTranslation = false;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && gen == _verseDataLoadGen) {
         final isOriginalSingleVerse =
-            startAyah == initialVerse.verseNumber &&
-            endAyah == initialVerse.verseNumber;
+            targetSurah == _initialSurahNumber &&
+            safeStart == initialVerse.verseNumber &&
+            safeEnd == initialVerse.verseNumber;
         setState(() {
           translationText = isOriginalSingleVerse
               ? ArabicTextUtils.cleanTafsirOrHtml(initialTranslationText ?? '')
@@ -594,12 +659,13 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
       }
       if (!mounted) return;
 
+      final isFullPage = selectedFormat == ShareFormat.fullPage;
       await VerseCardImageExporter.shareCard(
         context: context,
         imageBytes: imageBytes,
-        surahNumber: surahNumber,
-        startAyah: startAyah,
-        endAyah: endAyah,
+        surahNumber: isFullPage ? _initialSurahNumber : surahNumber,
+        startAyah: isFullPage ? initialVerse.verseNumber : startAyah,
+        endAyah: isFullPage ? initialVerse.verseNumber : endAyah,
         fallbackText: verseTextUthmani,
       );
     } catch (_) {
@@ -640,11 +706,12 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
       }
       if (!mounted) return;
 
+      final isFullPage = selectedFormat == ShareFormat.fullPage;
       final success = await VerseCardImageExporter.saveCardImage(
         imageBytes: imageBytes,
-        surahNumber: surahNumber,
-        startAyah: startAyah,
-        endAyah: endAyah,
+        surahNumber: isFullPage ? _initialSurahNumber : surahNumber,
+        startAyah: isFullPage ? initialVerse.verseNumber : startAyah,
+        endAyah: isFullPage ? initialVerse.verseNumber : endAyah,
       );
 
       if (mounted && success != null) {
@@ -676,22 +743,23 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
       context.read<VideoStudioBloc>().add(const VideoStudioPlaybackReset());
     }
 
-    int nextStart = startAyah;
     int nextEnd = endAyah;
     bool shouldReloadCardData = false;
 
-    if (previousFormat == ShareFormat.video &&
-        (newFormat == ShareFormat.image || newFormat == ShareFormat.text)) {
-      nextStart = videoState.config.startAyah;
-      nextEnd = videoState.config.endAyah;
-      shouldReloadCardData = true;
+    if (newFormat == ShareFormat.image || newFormat == ShareFormat.text) {
+      final targetKey = '$surahNumber:$startAyah-$endAyah';
+      if (_loadedCardDataKey != targetKey || verseTextUthmani.isEmpty) {
+        shouldReloadCardData = true;
+      }
     } else if (newFormat == ShareFormat.video) {
       final maxVideoEnd = (startAyah + 9).clamp(1, totalAyahsInSurah);
       final targetVideoEnd = endAyah.clamp(startAyah, maxVideoEnd);
-      if (videoState.config.startAyah != startAyah ||
+      if (videoState.config.surahNumber != surahNumber ||
+          videoState.config.startAyah != startAyah ||
           videoState.config.endAyah != targetVideoEnd) {
         context.read<VideoStudioBloc>().add(
           VideoStudioVerseRangeChanged(
+            surahNumber: surahNumber,
             startAyah: startAyah,
             endAyah: targetVideoEnd,
           ),
@@ -702,8 +770,11 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
 
     setState(() {
       selectedFormat = newFormat;
-      startAyah = nextStart;
       endAyah = nextEnd;
+      if (shouldReloadCardData) {
+        tafsirText = '';
+        translationText = '';
+      }
       statusMessage = null;
     });
 

@@ -689,5 +689,9 @@
   "audioReciterSearchTryAgain": "Try searching with different keywords",
   "audioReciterNoTrackingTag": "No Tracking",
   "audioReciterAddToFavorites": "Add to favorites",
-  "audioReciterRemoveFromFavorites": "Remove from favorites"
+  "audioReciterRemoveFromFavorites": "Remove from favorites",
+  "verseCardSurahLabel": "Surah",
+  "verseCardSelectSurah": "Select Surah",
+  "verseCardSearchSurahHint": "Search by surah name or number...",
+  "verseCardNoSurahResults": "No matching surahs found"
 }

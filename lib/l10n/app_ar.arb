@@ -689,5 +689,9 @@
   "audioReciterSearchTryAgain": "جرّب البحث باسم آخر أو جزء من الاسم",
   "audioReciterNoTrackingTag": "بدون تتبع",
   "audioReciterAddToFavorites": "إضافة إلى المفضلة",
-  "audioReciterRemoveFromFavorites": "إزالة من المفضلة"
+  "audioReciterRemoveFromFavorites": "إزالة من المفضلة",
+  "verseCardSurahLabel": "السورة",
+  "verseCardSelectSurah": "اختر السورة",
+  "verseCardSearchSurahHint": "ابحث باسم السورة أو رقمها...",
+  "verseCardNoSurahResults": "لم يتم العثور على سور مطابقة"
 }

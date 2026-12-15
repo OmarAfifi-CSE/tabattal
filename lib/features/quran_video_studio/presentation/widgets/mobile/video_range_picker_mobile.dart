@@ -5,11 +5,13 @@ import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../quran_verse_card/presentation/widgets/shared/helpers/verse_card_text_utils.dart';
+import '../../../../quran_verse_card/presentation/widgets/shared/widgets/surah_picker_modal.dart';
 
 class VideoRangePickerMobile extends StatelessWidget {
   final int surahNumber;
   final int startAyah;
   final int endAyah;
+  final ValueChanged<int>? onSurahChanged;
   final ValueChanged<int> onStartAyahChanged;
   final ValueChanged<int> onEndAyahChanged;
 
@@ -18,6 +20,7 @@ class VideoRangePickerMobile extends StatelessWidget {
     required this.surahNumber,
     required this.startAyah,
     required this.endAyah,
+    this.onSurahChanged,
     required this.onStartAyahChanged,
     required this.onEndAyahChanged,
   });
@@ -162,6 +165,11 @@ class VideoRangePickerMobile extends StatelessWidget {
       (i) => startAyah + i,
     );
 
+    final surahDisplayName = QuranMetadata.getSurahNameForLocale(
+      langCode,
+      surahNumber,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -176,31 +184,96 @@ class VideoRangePickerMobile extends StatelessWidget {
                 color: AppColors.textPrimary,
               ),
             ),
-            SizedBox(width: 6.w),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
-              decoration: BoxDecoration(
-                color: AppColors.accentGold.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(6.r),
-                border: Border.all(
-                  color: AppColors.accentGold.withValues(alpha: 0.28),
-                  width: 1,
+            if (onSurahChanged == null) ...[
+              SizedBox(width: 6.w),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
+                decoration: BoxDecoration(
+                  color: AppColors.accentGold.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6.r),
+                  border: Border.all(
+                    color: AppColors.accentGold.withValues(alpha: 0.28),
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  l10n.verseCardSurah(surahDisplayName),
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accentGold,
+                  ),
                 ),
               ),
-              child: Text(
-                l10n.verseCardSurah(
-                  QuranMetadata.getSurahNameForLocale(langCode, surahNumber),
-                ),
-                style: TextStyle(
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.accentGold,
-                ),
-              ),
-            ),
+            ],
           ],
         ),
         SizedBox(height: 6.h),
+        if (onSurahChanged != null) ...[
+          InkWell(
+            onTap: () => SurahPickerModal.show(
+              context: context,
+              currentSurahNumber: surahNumber,
+              onSurahSelected: onSurahChanged!,
+              useDialog: false,
+            ),
+            borderRadius: BorderRadius.circular(12.r),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: AppColors.accentGold.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(
+                  color: AppColors.accentGold.withValues(alpha: 0.2),
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.menu_book_rounded,
+                    size: 16.sp,
+                    color: AppColors.accentGold,
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${l10n.verseCardSurahLabel}: ',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          TextSpan(
+                            text: surahDisplayName,
+                            style: TextStyle(
+                              fontSize: 12.5.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  SizedBox(width: 6.w),
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 18.sp,
+                    color: AppColors.accentGold,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(height: 8.h),
+        ],
         Row(
           children: [
             Expanded(

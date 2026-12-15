@@ -32,6 +32,7 @@ import '../../../../quran_video_studio/presentation/widgets/web/video_theme_sele
 import '../mobile/verse_card_generator_sheet_mobile.dart';
 import '../shared/helpers/verse_card_text_utils.dart';
 import '../shared/mixins/verse_card_generator_logic_mixin.dart';
+import '../shared/widgets/surah_picker_modal.dart';
 import '../shared/widgets/verse_card_content_preview.dart';
 import '../shared/widgets/verse_card_full_page_preview.dart';
 import '../shared/widgets/verse_card_text_preview.dart';
@@ -261,9 +262,11 @@ class _VerseCardGeneratorSheetWebContentState
               if (videoState.pendingExportAction == VideoExportAction.share) {
                 await VideoExportService.shareOutput(filePath: outputPath);
               } else {
-                final surahName = QuranMetadata.getSurahName(surahNumber);
+                final surahName = QuranMetadata.getSurahName(
+                  videoState.config.surahNumber,
+                );
                 final suggestedName =
-                    'Tabattal_${surahName}_$startAyah-$endAyah.mp4';
+                    'Tabattal_${surahName}_${videoState.config.startAyah}-${videoState.config.endAyah}.mp4';
                 final saved = await VideoExportService.saveVideo(
                   filePath: outputPath,
                   suggestedName: suggestedName,
@@ -809,9 +812,10 @@ class _VerseCardGeneratorSheetWebContentState
               },
             ),
             VideoRangePickerWeb(
-              surahNumber: config.surahNumber,
+              surahNumber: surahNumber,
               startAyah: startAyah,
               endAyah: endAyah,
+              onSurahChanged: changeSurah,
               onStartAyahChanged: (start) {
                 if (start == startAyah) return;
                 clearStatusBanner();
@@ -828,6 +832,7 @@ class _VerseCardGeneratorSheetWebContentState
                 });
                 context.read<VideoStudioBloc>().add(
                   VideoStudioVerseRangeChanged(
+                    surahNumber: surahNumber,
                     startAyah: start,
                     endAyah: newEnd,
                   ),
@@ -849,6 +854,7 @@ class _VerseCardGeneratorSheetWebContentState
                 });
                 context.read<VideoStudioBloc>().add(
                   VideoStudioVerseRangeChanged(
+                    surahNumber: surahNumber,
                     startAyah: newStart,
                     endAyah: end,
                   ),
@@ -863,7 +869,7 @@ class _VerseCardGeneratorSheetWebContentState
               selectedReciter: config.reciterName,
               selectedCategory: config.reciterCategory,
               displayMode: config.textDisplayMode,
-              surahNumber: surahNumber,
+              surahNumber: config.surahNumber,
               onReciterSelected: (name, category, path) {
                 clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
@@ -931,6 +937,7 @@ class _VerseCardGeneratorSheetWebContentState
               startAyah: startAyah,
               endAyah: endAyah,
               totalAyahsInSurah: totalAyahsInSurah,
+              onSurahChanged: changeSurah,
               onStartAyahChanged: (start) {
                 if (start == startAyah) return;
                 final maxEnd = (start + 24).clamp(1, totalAyahsInSurah);
@@ -998,6 +1005,7 @@ class _VerseCardGeneratorSheetWebContentState
               startAyah: startAyah,
               endAyah: endAyah,
               totalAyahsInSurah: totalAyahsInSurah,
+              onSurahChanged: changeSurah,
               onStartAyahChanged: (start) {
                 if (start == startAyah) return;
                 final maxEnd = (start + 24).clamp(1, totalAyahsInSurah);
@@ -1338,6 +1346,7 @@ class _VerseCardRangePickerWeb extends StatelessWidget {
   final int startAyah;
   final int endAyah;
   final int totalAyahsInSurah;
+  final ValueChanged<int>? onSurahChanged;
   final ValueChanged<int> onStartAyahChanged;
   final ValueChanged<int> onEndAyahChanged;
 
@@ -1346,6 +1355,7 @@ class _VerseCardRangePickerWeb extends StatelessWidget {
     required this.startAyah,
     required this.endAyah,
     required this.totalAyahsInSurah,
+    this.onSurahChanged,
     required this.onStartAyahChanged,
     required this.onEndAyahChanged,
   });
@@ -1485,6 +1495,11 @@ class _VerseCardRangePickerWeb extends StatelessWidget {
       (i) => startAyah + i,
     );
 
+    final canChangeSurah = surahNumber != null && onSurahChanged != null;
+    final surahDisplayName = surahNumber != null
+        ? QuranMetadata.getSurahNameForLocale(langCode, surahNumber!)
+        : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1499,7 +1514,7 @@ class _VerseCardRangePickerWeb extends StatelessWidget {
                 color: AppColors.textPrimary,
               ),
             ),
-            if (surahNumber != null) ...[
+            if (surahDisplayName != null && !canChangeSurah) ...[
               SizedBox(width: isLandscape ? 8.0 : 10.0),
               Container(
                 padding: EdgeInsets.symmetric(
@@ -1515,9 +1530,7 @@ class _VerseCardRangePickerWeb extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  l10n.verseCardSurah(
-                    QuranMetadata.getSurahNameForLocale(langCode, surahNumber!),
-                  ),
+                  l10n.verseCardSurah(surahDisplayName),
                   style: TextStyle(
                     fontSize: isLandscape ? 13.0.sp : 14.0.sp,
                     fontWeight: FontWeight.w600,
@@ -1529,6 +1542,77 @@ class _VerseCardRangePickerWeb extends StatelessWidget {
           ],
         ),
         SizedBox(height: isLandscape ? 6.0 : 8.0),
+        if (canChangeSurah && surahDisplayName != null) ...[
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: InkWell(
+              onTap: () => SurahPickerModal.show(
+                context: context,
+                currentSurahNumber: surahNumber!,
+                onSurahSelected: onSurahChanged!,
+                useDialog: true,
+              ),
+              borderRadius: BorderRadius.circular(12.0),
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 12.0,
+                  vertical: isLandscape ? 10.0 : 12.0,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.accentGold.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(12.0),
+                  border: Border.all(
+                    color: AppColors.accentGold.withValues(alpha: 0.2),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.menu_book_rounded,
+                      size: isLandscape ? 18.0 : 20.0,
+                      color: AppColors.accentGold,
+                    ),
+                    const SizedBox(width: 8.0),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '${l10n.verseCardSurahLabel}: ',
+                              style: TextStyle(
+                                fontSize: isLandscape ? 14.0 : 15.0,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            TextSpan(
+                              text: surahDisplayName,
+                              style: TextStyle(
+                                fontSize: isLandscape ? 14.5 : 15.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6.0),
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: isLandscape ? 20.0 : 22.0,
+                      color: AppColors.accentGold,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SizedBox(height: isLandscape ? 8.0 : 10.0),
+        ],
         Row(
           children: [
             Expanded(
@@ -2092,7 +2176,7 @@ class _VideoPreviewViewportWeb extends StatelessWidget {
                               child: RepaintBoundary(
                                 child: CustomPaint(
                                   key: ValueKey(
-                                    'preview_base_bg_${verse?.verseNumber}_${config.themePreset.id}_${config.aspectRatio.name}',
+                                    'preview_base_bg_${config.surahNumber}_${verse?.verseNumber}_${config.themePreset.id}_${config.aspectRatio.name}',
                                   ),
                                   painter: VideoStaticFramePainter(
                                     config: config.copyWith(

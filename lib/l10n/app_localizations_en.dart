@@ -1272,4 +1272,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get audioReciterRemoveFromFavorites => 'Remove from favorites';
+
+  @override
+  String get verseCardSurahLabel => 'Surah';
+
+  @override
+  String get verseCardSelectSurah => 'Select Surah';
+
+  @override
+  String get verseCardSearchSurahHint => 'Search by surah name or number...';
+
+  @override
+  String get verseCardNoSurahResults => 'No matching surahs found';
 }

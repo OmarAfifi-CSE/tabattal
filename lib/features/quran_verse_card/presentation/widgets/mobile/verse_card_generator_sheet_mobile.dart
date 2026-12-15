@@ -225,9 +225,11 @@ class _VerseCardGeneratorSheetContentMobileState
               if (videoState.pendingExportAction == VideoExportAction.share) {
                 await VideoExportService.shareOutput(filePath: outputPath);
               } else {
-                final surahName = QuranMetadata.getSurahName(surahNumber);
+                final surahName = QuranMetadata.getSurahName(
+                  videoState.config.surahNumber,
+                );
                 final suggestedName =
-                    'Tabattal_${surahName}_$startAyah-$endAyah.mp4';
+                    'Tabattal_${surahName}_${videoState.config.startAyah}-${videoState.config.endAyah}.mp4';
                 final saved = await VideoExportService.saveVideo(
                   filePath: outputPath,
                   suggestedName: suggestedName,
@@ -625,9 +627,10 @@ class _VerseCardGeneratorSheetContentMobileState
               },
             ),
             VideoRangePickerMobile(
-              surahNumber: config.surahNumber,
+              surahNumber: surahNumber,
               startAyah: startAyah,
               endAyah: endAyah,
+              onSurahChanged: changeSurah,
               onStartAyahChanged: (start) {
                 if (start == startAyah) return;
                 clearStatusBanner();
@@ -644,6 +647,7 @@ class _VerseCardGeneratorSheetContentMobileState
                 });
                 context.read<VideoStudioBloc>().add(
                   VideoStudioVerseRangeChanged(
+                    surahNumber: surahNumber,
                     startAyah: start,
                     endAyah: newEnd,
                   ),
@@ -665,6 +669,7 @@ class _VerseCardGeneratorSheetContentMobileState
                 });
                 context.read<VideoStudioBloc>().add(
                   VideoStudioVerseRangeChanged(
+                    surahNumber: surahNumber,
                     startAyah: newStart,
                     endAyah: end,
                   ),
@@ -679,7 +684,7 @@ class _VerseCardGeneratorSheetContentMobileState
               selectedReciter: config.reciterName,
               selectedCategory: config.reciterCategory,
               displayMode: config.textDisplayMode,
-              surahNumber: surahNumber,
+              surahNumber: config.surahNumber,
               onReciterSelected: (name, category, path) {
                 clearStatusBanner();
                 context.read<VideoStudioBloc>().add(
@@ -746,6 +751,7 @@ class _VerseCardGeneratorSheetContentMobileState
               startAyah: startAyah,
               endAyah: endAyah,
               totalAyahsInSurah: totalAyahsInSurah,
+              onSurahChanged: changeSurah,
               onStartAyahChanged: (newStart) {
                 if (newStart == startAyah) return;
                 final maxEnd = (newStart + 24).clamp(1, totalAyahsInSurah);
@@ -813,6 +819,7 @@ class _VerseCardGeneratorSheetContentMobileState
               startAyah: startAyah,
               endAyah: endAyah,
               totalAyahsInSurah: totalAyahsInSurah,
+              onSurahChanged: changeSurah,
               onStartAyahChanged: (newStart) {
                 if (newStart == startAyah) return;
                 final maxEnd = (newStart + 24).clamp(1, totalAyahsInSurah);

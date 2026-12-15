@@ -1279,4 +1279,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get audioReciterRemoveFromFavorites => 'Hapus dari favorit';
+
+  @override
+  String get verseCardSurahLabel => 'Surah';
+
+  @override
+  String get verseCardSelectSurah => 'Pilih Surah';
+
+  @override
+  String get verseCardSearchSurahHint => 'Cari nama atau nomor surah...';
+
+  @override
+  String get verseCardNoSurahResults => 'Tidak ada surah yang cocok';
 }

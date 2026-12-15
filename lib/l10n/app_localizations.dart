@@ -2318,6 +2318,30 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'إزالة من المفضلة'**
   String get audioReciterRemoveFromFavorites;
+
+  /// No description provided for @verseCardSurahLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'السورة'**
+  String get verseCardSurahLabel;
+
+  /// No description provided for @verseCardSelectSurah.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر السورة'**
+  String get verseCardSelectSurah;
+
+  /// No description provided for @verseCardSearchSurahHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث باسم السورة أو رقمها...'**
+  String get verseCardSearchSurahHint;
+
+  /// No description provided for @verseCardNoSurahResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يتم العثور على سور مطابقة'**
+  String get verseCardNoSurahResults;
 }
 
 class _AppLocalizationsDelegate
