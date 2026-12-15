@@ -503,6 +503,9 @@ class ReciterCatalog {
     'Muhsin_Al_Qasim_192kbps': {4, 27}, // Surah An-Nisa & An-Naml
     'Abdullaah_3awwaad_Al-Juhaynee_128kbps': {4}, // Surah An-Nisa
     'mp3quran_259_128kbps': {1, 2}, // Surah Al-Fatihah & Al-Baqarah
+    'mp3quran_300_128kbps': {
+      79,
+    }, // Surah An-Nazi'at (missing from ayat_timing API)
   };
 
   /// List of MP3Quran reciter path keys that do not start with the 'mp3quran_' prefix
@@ -549,35 +552,13 @@ class ReciterCatalog {
     if (mode != VideoTextDisplayMode.staticFull) {
       final result = <String, List<Map<String, String>>>{};
       for (final entry in verifiedVideoRecitersByCategory.entries) {
-        final filtered = entry.value
-            .where(
-              (r) =>
-                  surahNumber == null ||
-                  hasTimingForSurah(r['path']!, surahNumber),
-            )
-            .toList();
+        final filtered = entry.value.where((r) {
+          final path = r['path']!;
+          if (globallyUntimedReciterPaths.contains(path)) return false;
+          return surahNumber == null || hasTimingForSurah(path, surahNumber);
+        }).toList();
         if (filtered.isNotEmpty) {
           result[entry.key] = List.of(filtered);
-        }
-      }
-      // If the user has downloaded any MP3Quran reciters locally on disk, include them if they have timings
-      if (downloadedMp3QuranPaths != null &&
-          downloadedMp3QuranPaths.isNotEmpty &&
-          surahNumber != null) {
-        for (final entry in reciterCategories.entries) {
-          final category = entry.key;
-          for (final reciterEntry in entry.value.entries) {
-            final path = reciterEntry.value;
-            if (isMp3QuranReciter(path) &&
-                downloadedMp3QuranPaths.contains(path) &&
-                hasTimingForSurah(path, surahNumber)) {
-              result.putIfAbsent(category, () => []).add({
-                'name': reciterEntry.key,
-                'category': category,
-                'path': path,
-              });
-            }
-          }
         }
       }
       return result;

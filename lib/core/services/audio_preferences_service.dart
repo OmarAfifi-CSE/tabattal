@@ -35,15 +35,39 @@ class AudioPreferencesService {
     return AudioPreferencesService._(prefs);
   }
 
+  static const Set<String> supportedLocales = {'ar', 'en', 'id'};
+
+  String? _safeString(String key) {
+    final raw = _prefs.get(key);
+    return raw is String ? raw : null;
+  }
+
+  int? _safeInt(String key) {
+    final raw = _prefs.get(key);
+    return raw is int ? raw : null;
+  }
+
+  bool? _safeBool(String key) {
+    final raw = _prefs.get(key);
+    return raw is bool ? raw : null;
+  }
+
+  double? _safeDouble(String key) {
+    final raw = _prefs.get(key);
+    if (raw is double) return raw;
+    if (raw is int) return raw.toDouble();
+    return null;
+  }
+
   String get category {
-    final saved = _prefs.getString(_keyCategory) ?? defaultCategory;
+    final saved = _safeString(_keyCategory) ?? defaultCategory;
     // Validate: make sure category still exists in reciterCategories
     if (AudioDownloadManager.reciterCategories.containsKey(saved)) return saved;
     return defaultCategory;
   }
 
   String get reciter {
-    final saved = _prefs.getString(_keyReciter) ?? defaultReciter;
+    final saved = _safeString(_keyReciter) ?? defaultReciter;
     // Validate: make sure reciter belongs to the saved category
     final cat = AudioDownloadManager.reciterCategories[category];
     if (cat != null && cat.containsKey(saved)) return saved;
@@ -51,8 +75,8 @@ class AudioPreferencesService {
     return AudioDownloadManager.reciterCategories[category]!.keys.first;
   }
 
-  int get repeatCount => _prefs.getInt(_keyRepeatCount) ?? defaultRepeatCount;
-  int get lastReadPage => _prefs.getInt(_keyLastPage) ?? 1;
+  int get repeatCount => _safeInt(_keyRepeatCount) ?? defaultRepeatCount;
+  int get lastReadPage => (_safeInt(_keyLastPage) ?? 1).clamp(1, 604);
 
   Future<void> saveCategory(String category) async {
     await _prefs.setString(_keyCategory, category);
@@ -67,30 +91,44 @@ class AudioPreferencesService {
   }
 
   Future<void> saveLastReadPage(int page) async {
-    await _prefs.setInt(_keyLastPage, page);
+    await _prefs.setInt(_keyLastPage, page.clamp(1, 604));
   }
 
-  String get appLocale => _prefs.getString(_keyLocale) ?? 'ar';
+  String get appLocale {
+    final saved = _safeString(_keyLocale);
+    if (saved != null && supportedLocales.contains(saved)) return saved;
+    return 'ar';
+  }
 
   Future<void> saveAppLocale(String languageCode) async {
-    await _prefs.setString(_keyLocale, languageCode);
+    final safeCode = supportedLocales.contains(languageCode)
+        ? languageCode
+        : 'ar';
+    await _prefs.setString(_keyLocale, safeCode);
   }
 
-  bool get playOnce => _prefs.getBool(_keyPlayOnce) ?? false;
+  bool get playOnce => _safeBool(_keyPlayOnce) ?? false;
 
   Future<void> savePlayOnce(bool value) async {
     await _prefs.setBool(_keyPlayOnce, value);
   }
 
-  double get volume => _prefs.getDouble(_keyVolume) ?? defaultVolume;
+  double get volume {
+    final raw = _safeDouble(_keyVolume) ?? defaultVolume;
+    return raw.isFinite ? raw.clamp(0.0, 1.0).toDouble() : defaultVolume;
+  }
 
   Future<void> saveVolume(double volume) async {
-    await _prefs.setDouble(_keyVolume, volume);
+    if (!volume.isFinite) return;
+    await _prefs.setDouble(_keyVolume, volume.clamp(0.0, 1.0).toDouble());
   }
 
   List<String> get favoriteReciters {
-    return _prefs.getStringList(_keyFavoriteReciters) ??
-        defaultFavoriteReciters;
+    final raw = _prefs.get(_keyFavoriteReciters);
+    if (raw is List) {
+      return raw.whereType<String>().toList();
+    }
+    return defaultFavoriteReciters;
   }
 
   Future<void> toggleFavoriteReciter(String reciter) async {

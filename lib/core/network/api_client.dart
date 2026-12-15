@@ -32,6 +32,10 @@ class ApiClient {
       } else {
         throw ServerException('Failed with status: ${response.statusCode}');
       }
+    } on ServerException {
+      rethrow;
+    } on NetworkException {
+      rethrow;
     } on DioException catch (e) {
       if (e.type == DioExceptionType.connectionTimeout ||
           e.type == DioExceptionType.receiveTimeout ||

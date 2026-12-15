@@ -7,6 +7,7 @@ import 'app_volume_state.dart';
 class AppVolumeCubit extends Cubit<AppVolumeState> {
   final AudioPreferencesService _audioPrefs;
   final Set<AudioPlayer> _registeredPlayers = {};
+  int _volumeGeneration = 0;
 
   AppVolumeCubit({required AudioPreferencesService audioPrefs})
     : _audioPrefs = audioPrefs,
@@ -17,7 +18,7 @@ class AppVolumeCubit extends Cubit<AppVolumeState> {
   void registerPlayer(AudioPlayer player) {
     if (_registeredPlayers.add(player)) {
       try {
-        player.setVolume(state.volume);
+        player.setVolume(state.volume).catchError((_) {});
       } catch (_) {
         // Player may be disposing or in an invalid state.
       }
@@ -31,9 +32,11 @@ class AppVolumeCubit extends Cubit<AppVolumeState> {
 
   /// Sets the application playback volume in the range [0.0, 1.0].
   Future<void> setVolume(double newVolume) async {
-    final clamped = newVolume.clamp(0.0, 1.0);
+    if (isClosed || !newVolume.isFinite) return;
+    final clamped = newVolume.clamp(0.0, 1.0).toDouble();
     final isMuted = clamped == 0.0;
     final lastNonZero = clamped > 0.0 ? clamped : state.lastNonZeroVolume;
+    final gen = ++_volumeGeneration;
 
     emit(
       state.copyWith(
@@ -45,6 +48,7 @@ class AppVolumeCubit extends Cubit<AppVolumeState> {
 
     final playersSnapshot = List<AudioPlayer>.of(_registeredPlayers);
     for (final player in playersSnapshot) {
+      if (isClosed || _volumeGeneration != gen) return;
       try {
         await player.setVolume(clamped);
       } catch (_) {
@@ -52,6 +56,7 @@ class AppVolumeCubit extends Cubit<AppVolumeState> {
       }
     }
 
+    if (isClosed || _volumeGeneration != gen) return;
     await _audioPrefs.saveVolume(clamped);
   }
 

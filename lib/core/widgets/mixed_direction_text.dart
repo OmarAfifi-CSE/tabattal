@@ -45,7 +45,7 @@ class MixedDirectionText extends StatelessWidget {
             style:
                 style ??
                 AppTextStyles.menuItemText.copyWith(
-                  height: 1.8.h,
+                  height: 1.8,
                   color: AppColors.textPrimary,
                 ),
           ),

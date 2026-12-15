@@ -9,10 +9,13 @@ class AppUpdateService {
 
     try {
       final info = await InAppUpdate.checkForUpdate();
-      if (info.updateAvailability == UpdateAvailability.updateAvailable) {
-        // Start flexible update from Google Play Store
-        await InAppUpdate.startFlexibleUpdate();
-        await InAppUpdate.completeFlexibleUpdate();
+      if (info.updateAvailability == UpdateAvailability.updateAvailable &&
+          info.flexibleUpdateAllowed) {
+        // Start flexible update from Google Play Store and only complete if accepted
+        final result = await InAppUpdate.startFlexibleUpdate();
+        if (result == AppUpdateResult.success) {
+          await InAppUpdate.completeFlexibleUpdate();
+        }
       }
     } catch (e) {
       // Ignore ERROR_APP_NOT_OWNED in dev/debug mode when running from IDE/USB

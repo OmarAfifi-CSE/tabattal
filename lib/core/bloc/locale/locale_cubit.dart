@@ -10,8 +10,12 @@ class LocaleCubit extends Cubit<Locale> {
   LocaleCubit(this._prefs) : super(Locale(_prefs.appLocale));
 
   void setLocale(String languageCode) {
-    _prefs.saveAppLocale(languageCode);
-    emit(Locale(languageCode));
+    final safeCode =
+        AudioPreferencesService.supportedLocales.contains(languageCode)
+        ? languageCode
+        : 'ar';
+    _prefs.saveAppLocale(safeCode);
+    emit(Locale(safeCode));
   }
 
   bool get isArabic => state.languageCode == 'ar';

@@ -50,14 +50,19 @@ void main() async {
   SystemChrome.setSystemUIOverlayStyle(systemUiOverlayStyle);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
-  final view = WidgetsBinding.instance.platformDispatcher.views.first;
-  final logicalShortestSide =
-      view.physicalSize.shortestSide / view.devicePixelRatio;
-  if (logicalShortestSide < 600) {
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
-    ]);
+  final views = WidgetsBinding.instance.platformDispatcher.views;
+  if (views.isNotEmpty) {
+    final view = views.first;
+    final dpr = view.devicePixelRatio;
+    if (dpr > 0 && !view.physicalSize.isEmpty) {
+      final logicalShortestSide = view.physicalSize.shortestSide / dpr;
+      if (logicalShortestSide < 600) {
+        SystemChrome.setPreferredOrientations([
+          DeviceOrientation.portraitUp,
+          DeviceOrientation.portraitDown,
+        ]);
+      }
+    }
   }
 
   // Desktop Window Manager configuration (Windows, macOS, Linux)

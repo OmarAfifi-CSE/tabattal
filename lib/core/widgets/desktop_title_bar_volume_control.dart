@@ -23,6 +23,8 @@ class _DesktopTitleBarVolumeControlState
     BuildContext context,
     double currentVolume,
   ) {
+    // Ignore pure horizontal scroll events (dy == 0).
+    if (event.scrollDelta.dy == 0) return;
     // Scroll up (negative delta) increases volume, scroll down decreases.
     final delta = event.scrollDelta.dy < 0 ? 0.05 : -0.05;
     final newVolume = (currentVolume + delta).clamp(0.0, 1.0);

@@ -11,10 +11,16 @@ class AppVolumeState extends Equatable {
     required this.lastNonZeroVolume,
   });
 
-  const AppVolumeState.initial({double initialVolume = 1.0})
-    : volume = initialVolume,
-      isMuted = initialVolume == 0.0,
-      lastNonZeroVolume = initialVolume > 0.0 ? initialVolume : 1.0;
+  factory AppVolumeState.initial({double initialVolume = 1.0}) {
+    final safe = initialVolume.isFinite
+        ? initialVolume.clamp(0.0, 1.0).toDouble()
+        : 1.0;
+    return AppVolumeState(
+      volume: safe,
+      isMuted: safe == 0.0,
+      lastNonZeroVolume: safe > 0.0 ? safe : 1.0,
+    );
+  }
 
   AppVolumeState copyWith({
     double? volume,

@@ -104,14 +104,16 @@ class QuranFontService {
           final fontLoader = FontLoader(fontFamily);
           fontLoader.addFont(Future.value(byteData));
           await fontLoader.load();
+          _loadedPages.add(pageNumber);
         } catch (e) {
-          if (!e.toString().toLowerCase().contains('already')) {
+          if (e.toString().toLowerCase().contains('already')) {
+            _loadedPages.add(pageNumber);
+          } else {
             debugPrint(
               'QuranFontService: FontLoader error for $fontFamily: $e',
             );
           }
         }
-        _loadedPages.add(pageNumber);
       } else {
         debugPrint(
           'QuranFontService: Could not retrieve font bytes for $fontFamily',

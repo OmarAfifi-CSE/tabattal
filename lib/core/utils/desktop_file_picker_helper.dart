@@ -12,6 +12,18 @@ import '../services/desktop_window_service.dart';
 class DesktopFilePickerHelper {
   const DesktopFilePickerHelper._();
 
+  static const String _windowsDialogScript = r'''
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+Add-Type -AssemblyName System.Windows.Forms
+$dialog = New-Object System.Windows.Forms.OpenFileDialog
+$dialog.Filter = $env:TABATTAL_DIALOG_FILTER
+$dialog.Title = $env:TABATTAL_DIALOG_TITLE
+$dialog.RestoreDirectory = $true
+if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+  [Console]::Out.Write($dialog.FileName)
+}
+''';
+
   static Future<String?> pickFileWindows({
     required String filter,
     required String title,
@@ -19,22 +31,19 @@ class DesktopFilePickerHelper {
     if (kIsWeb || !Platform.isWindows) return null;
 
     try {
-      final script =
-          '''
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-Add-Type -AssemblyName System.Windows.Forms
-\$dialog = New-Object System.Windows.Forms.OpenFileDialog
-\$dialog.Filter = "$filter"
-\$dialog.Title = "$title"
-\$dialog.RestoreDirectory = \$true
-if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
-  [Console]::Out.Write(\$dialog.FileName)
-}
-''';
+      final encodedCommand = base64Encode(
+        Uint8List.fromList(
+          _windowsDialogScript.codeUnits
+              .expand((u) => [u & 0xFF, (u >> 8) & 0xFF])
+              .toList(),
+        ),
+      );
 
       // stdoutEncoding UTF-8 must match the script's OutputEncoding above,
       // otherwise non-Latin filenames (e.g. Arabic) come back garbled and
       // the existsSync check below would wrongly reject them.
+      // Pass filter/title via process environment rather than string
+      // interpolation so ASCII or Unicode quote characters cannot inject code.
       final result = await Process.run(
         'powershell',
         [
@@ -42,9 +51,13 @@ if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
           '-Sta',
           '-ExecutionPolicy',
           'Bypass',
-          '-Command',
-          script,
+          '-EncodedCommand',
+          encodedCommand,
         ],
+        environment: {
+          'TABATTAL_DIALOG_FILTER': filter,
+          'TABATTAL_DIALOG_TITLE': title,
+        },
         stdoutEncoding: utf8,
         stderrEncoding: utf8,
       );

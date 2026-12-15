@@ -1,3 +1,4 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,22 +16,30 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
 
   SettingsBloc({required this.prefs}) : super(SettingsState.initial()) {
     on<LoadSettings>(_onLoadSettings);
-    on<ToggleThemeMode>(_onToggleThemeMode);
-    on<ChangeMushafTheme>(_onChangeMushafTheme);
-    on<ChangeScrollDirection>(_onChangeScrollDirection);
+    on<ToggleThemeMode>(_onToggleThemeMode, transformer: sequential());
+    on<ChangeMushafTheme>(_onChangeMushafTheme, transformer: sequential());
+    on<ChangeScrollDirection>(
+      _onChangeScrollDirection,
+      transformer: sequential(),
+    );
 
     add(LoadSettings());
   }
 
+  String? _safeGetString(String key) {
+    final raw = prefs.get(key);
+    return raw is String ? raw : null;
+  }
+
   void _onLoadSettings(LoadSettings event, Emitter<SettingsState> emit) {
-    final themeModeStr = prefs.getString(_themeModeKey) ?? 'light';
+    final themeModeStr = _safeGetString(_themeModeKey) ?? 'light';
     final themeMode = themeModeStr == 'dark' ? ThemeMode.dark : ThemeMode.light;
 
     final mushafThemeId =
-        prefs.getString(_mushafThemeKey) ?? MushafTheme.cream.id;
+        _safeGetString(_mushafThemeKey) ?? MushafTheme.cream.id;
     final mushafTheme = MushafTheme.fromId(mushafThemeId);
 
-    final scrollStr = prefs.getString(_scrollDirectionKey) ?? 'horizontal';
+    final scrollStr = _safeGetString(_scrollDirectionKey) ?? 'horizontal';
     final scrollDirection = scrollStr == 'vertical'
         ? Axis.vertical
         : Axis.horizontal;
@@ -44,7 +53,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     );
   }
 
-  void _onToggleThemeMode(
+  Future<void> _onToggleThemeMode(
     ToggleThemeMode event,
     Emitter<SettingsState> emit,
   ) async {
@@ -53,7 +62,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     emit(state.copyWith(themeMode: event.themeMode));
   }
 
-  void _onChangeMushafTheme(
+  Future<void> _onChangeMushafTheme(
     ChangeMushafTheme event,
     Emitter<SettingsState> emit,
   ) async {
@@ -62,7 +71,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     emit(state.copyWith(mushafTheme: newTheme));
   }
 
-  void _onChangeScrollDirection(
+  Future<void> _onChangeScrollDirection(
     ChangeScrollDirection event,
     Emitter<SettingsState> emit,
   ) async {
