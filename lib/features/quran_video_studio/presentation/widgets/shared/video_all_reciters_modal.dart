@@ -105,7 +105,11 @@ class VideoAllRecitersModal extends StatefulWidget {
 
 class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
     with SingleTickerProviderStateMixin {
+  static final RegExp _diacriticsRegex = RegExp(r'[\u064B-\u0652\u0670]');
+  static final RegExp _alefRegex = RegExp(r'[إأآا]');
+
   late TabController _tabController;
+  final TextEditingController _searchController = TextEditingController();
   late List<String> _categories;
   late String _currentCategory;
   late String _currentReciter;
@@ -114,8 +118,8 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
 
   static String _normalizeArabic(String text) {
     return text
-        .replaceAll(RegExp(r'[\u064B-\u0652\u0670]'), '')
-        .replaceAll(RegExp(r'[إأآا]'), 'ا')
+        .replaceAll(_diacriticsRegex, '')
+        .replaceAll(_alefRegex, 'ا')
         .replaceAll('ة', 'ه')
         .replaceAll('ى', 'ي')
         .replaceAll('ـ', '')
@@ -170,6 +174,7 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
   void dispose() {
     _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -252,6 +257,7 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                 ),
               ),
               child: TextField(
+                controller: _searchController,
                 onChanged: (val) {
                   setState(() {
                     _searchQuery = val.trim();
@@ -265,11 +271,7 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                 ),
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: isAr
-                      ? 'ابحث عن قارئ...'
-                      : (langCode == 'id'
-                            ? 'Cari nama qari...'
-                            : 'Search reciters...'),
+                  hintText: l10n.audioReciterSearchHint,
                   hintStyle: TextStyle(
                     fontSize: 12.5.sp,
                     color: AppColors.textPrimary.withValues(alpha: 0.45),
@@ -287,6 +289,7 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                             color: AppColors.textPrimary.withValues(alpha: 0.5),
                           ),
                           onPressed: () {
+                            _searchController.clear();
                             setState(() {
                               _searchQuery = '';
                             });
@@ -363,11 +366,7 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                             ),
                             SizedBox(height: 8.h),
                             Text(
-                              isAr
-                                  ? 'لا توجد نتائج مطابقة'
-                                  : (langCode == 'id'
-                                        ? 'Tidak ada hasil yang cocok'
-                                        : 'No reciters found'),
+                              l10n.audioReciterNoResults,
                               style: TextStyle(
                                 fontSize: 13.sp,
                                 color: AppColors.textPrimary.withValues(

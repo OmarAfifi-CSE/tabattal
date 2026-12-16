@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:web/web.dart' as web;
 
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../l10n/app_localizations.dart';
 
 /// High-performance Web video background player that renders a native HTML5 `<video>`
 /// element within a Flutter Web platform view for seamless 60/120 FPS playback.
@@ -279,21 +280,16 @@ class _VideoBackgroundPlayerViewWebState
   }
 
   String _localizedVideoError(BuildContext context) {
-    final lang = Localizations.maybeLocaleOf(context)?.languageCode ?? 'ar';
+    final l10n = AppLocalizations.of(context);
     final isBlob = widget.videoPath.trim().startsWith('blob:');
-    if (lang == 'id') {
+    if (l10n != null) {
       return isBlob
-          ? 'Gagal memutar file video. Pastikan formatnya didukung (MP4 atau WebM).'
-          : 'Gagal memutar video dari tautan ini. Pastikan tautan mengarah langsung ke file MP4.';
-    }
-    if (lang == 'en') {
-      return isBlob
-          ? 'Unable to play the video file. Please select a supported format (MP4 or WebM).'
-          : 'Unable to play video from this URL. Please ensure it is a direct MP4 link.';
+          ? l10n.videoBgPlayFileWebError
+          : l10n.videoBgPlayUrlWebError;
     }
     return isBlob
-        ? 'تعذر تشغيل ملف الفيديو، يرجى التأكد من اختيار صيغة مدعومة (مثل MP4 أو WebM).'
-        : 'تعذر تشغيل الفيديو من هذا الرابط، يرجى التأكد من أنه رابط مباشر (MP4).';
+        ? 'Unable to play the video file. Please select a supported format (MP4 or WebM).'
+        : 'Unable to play video from this URL. Please ensure it is a direct MP4 link.';
   }
 
   @override

@@ -6,9 +6,10 @@ import '../../../../l10n/app_localizations.dart';
 /// into high-quality, localized, user-friendly messages.
 abstract final class VideoStudioErrorHelper {
   static final RegExp _ayahRegExp = RegExp(
-    r'(?:للآية|آية|verse|ayah)\s*(\d+)',
+    r'(?:للآية|آية|verse|ayah|ayat)\s*(\d+)',
     caseSensitive: false,
   );
+  static final RegExp _arabicLettersRegExp = RegExp(r'[\u0600-\u06FF]');
 
   /// Converts any raw error or exception string into a user-facing localized message.
   static String getLocalizedError(BuildContext context, dynamic error) {
@@ -105,7 +106,8 @@ abstract final class VideoStudioErrorHelper {
 
     // 10. Verse text rendering failure
     if (raw.contains('رسم نصوص الآية') ||
-        raw.contains('render text for verse')) {
+        raw.contains('render text for verse') ||
+        raw.contains('merender teks ayat')) {
       final match = _ayahRegExp.firstMatch(raw);
       final ayah = match != null ? int.tryParse(match.group(1) ?? '') : null;
       if (ayah != null) {
@@ -116,7 +118,8 @@ abstract final class VideoStudioErrorHelper {
 
     // 11. Final video file not found
     if (raw.contains('ملف الفيديو النهائي') ||
-        raw.contains('final video file not found')) {
+        raw.contains('final video file not found') ||
+        raw.contains('file video akhir tidak ditemukan')) {
       return l10n.videoStudioVideoNotFound;
     }
 
@@ -137,12 +140,7 @@ abstract final class VideoStudioErrorHelper {
         raw.contains('خادم معالجة الفيديو السحابي') ||
         raw.contains('cloud export service') ||
         raw.contains('cloud video service')) {
-      final langCode = Localizations.localeOf(context).languageCode;
-      return isArabicLocale
-          ? 'تعذر الاتصال بخادم معالجة الفيديو السحابي أو انقطع الاتصال أثناء الرندرة. يُرجى التحقق من اتصال الإنترنت أو تقليل عدد الآيات والمحاولة مجددًا.'
-          : (langCode == 'id'
-                ? 'Tidak dapat terhubung ke server video cloud. Periksa koneksi internet Anda dan coba lagi.'
-                : 'Could not connect to the cloud video export service. Please check your internet connection and try again.');
+      return l10n.videoStudioCloudExportError;
     }
 
     // 13. Server connection / offline export microservice (Port 8080)
@@ -220,7 +218,7 @@ abstract final class VideoStudioErrorHelper {
     // Otherwise, never leak foreign or technical strings to the user.
     final langCode = Localizations.localeOf(context).languageCode;
     final cleanMsg = error.toString().replaceAll('Exception:', '').trim();
-    final hasArabicLetters = RegExp(r'[\u0600-\u06FF]').hasMatch(cleanMsg);
+    final hasArabicLetters = _arabicLettersRegExp.hasMatch(cleanMsg);
     final isTechnical =
         cleanMsg.contains('{') ||
         cleanMsg.contains('stack trace') ||

@@ -151,8 +151,8 @@ class VideoExportService implements IVideoExportService {
           controller,
           const VideoRenderProgress(
             phase: VideoRenderPhase.downloadingAudio,
+            step: VideoProgressStep.downloadingAudio,
             progress: 0.05,
-            statusMessage: 'جاري تجهيز بيانات الآيات والتلاوة...',
           ),
         );
 
@@ -374,9 +374,11 @@ class VideoExportService implements IVideoExportService {
 
             if (overlayCrop == null) {
               throw Exception(
-                isEn
-                    ? 'Failed to render text for verse ${verse.verseNumber}'
-                    : 'فشل في رسم نصوص الآية ${verse.verseNumber}',
+                config.isIndonesian
+                    ? 'Gagal merender teks ayat ${verse.verseNumber}'
+                    : (isEn
+                          ? 'Failed to render text for verse ${verse.verseNumber}'
+                          : 'فشل في رسم نصوص الآية ${verse.verseNumber}'),
               );
             }
 

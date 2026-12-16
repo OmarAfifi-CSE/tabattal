@@ -167,8 +167,8 @@ class VideoExportService implements IVideoExportService {
           controller,
           const VideoRenderProgress(
             phase: VideoRenderPhase.downloadingAudio,
+            step: VideoProgressStep.downloadingAudio,
             progress: 0.05,
-            statusMessage: 'جاري تجهيز المقاطع الصوتية...',
           ),
         );
 
@@ -469,7 +469,6 @@ class VideoExportService implements IVideoExportService {
             step: VideoProgressStep.creatingBaseFrame,
             progress: 0.15,
             totalAyahsCount: verses.length,
-            statusMessage: 'جاري إنشاء الإطار الأساسي للبطاقة...',
           ),
         );
 
@@ -511,9 +510,11 @@ class VideoExportService implements IVideoExportService {
 
             if (overlayCrop == null) {
               throw Exception(
-                isEn
-                    ? 'Failed to render text for verse ${verse.verseNumber}'
-                    : 'فشل في رسم نصوص الآية ${verse.verseNumber}',
+                config.isIndonesian
+                    ? 'Gagal merender teks ayat ${verse.verseNumber}'
+                    : (isEn
+                          ? 'Failed to render text for verse ${verse.verseNumber}'
+                          : 'فشل في رسم نصوص الآية ${verse.verseNumber}'),
               );
             }
 
@@ -1080,9 +1081,11 @@ class VideoExportService implements IVideoExportService {
         if (!renderOutputFile.existsSync() ||
             renderOutputFile.lengthSync() < 1024) {
           throw Exception(
-            isEn
-                ? 'Final video file not found'
-                : 'تعذر العثور على ملف الفيديو النهائي',
+            config.isIndonesian
+                ? 'File video akhir tidak ditemukan'
+                : (isEn
+                      ? 'Final video file not found'
+                      : 'تعذر العثور على ملف الفيديو النهائي'),
           );
         }
 
@@ -1096,10 +1099,13 @@ class VideoExportService implements IVideoExportService {
           controller,
           VideoRenderProgress(
             phase: VideoRenderPhase.completed,
+            step: VideoProgressStep.completed,
             progress: 1.0,
-            statusMessage: isEn
-                ? 'Video created successfully!'
-                : 'تم إنشاء مقطع الفيديو بنجاح!',
+            statusMessage: config.isIndonesian
+                ? 'Video berhasil dibuat!'
+                : (isEn
+                      ? 'Video created successfully!'
+                      : 'تم إنشاء مقطع الفيديو بنجاح!'),
             outputPath: finalOutputMp4File.path,
           ),
         );

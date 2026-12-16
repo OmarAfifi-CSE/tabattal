@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:video_player/video_player.dart';
 
+import '../../../../../l10n/app_localizations.dart';
 import 'video_background_player_platform.dart';
 
 /// Lightweight, auto-looping, muted video player widget for previewing
@@ -334,10 +335,8 @@ class _VideoBackgroundPlayerViewState extends State<VideoBackgroundPlayerView> {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        Localizations.maybeLocaleOf(context)?.languageCode ==
-                                'ar'
-                            ? 'تعذر تشغيل ملف الفيديو المحدد.'
-                            : 'Unable to play the selected video file.',
+                        AppLocalizations.of(context)?.videoBgPlayFileError ??
+                            'Unable to play the selected video file.',
                         style: const TextStyle(
                           color: Color(0xE6FFFFFF),
                           fontSize: 12,
