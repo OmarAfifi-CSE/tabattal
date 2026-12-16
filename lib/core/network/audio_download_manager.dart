@@ -29,6 +29,9 @@ class ActiveSurahDownloadTask {
 }
 
 class AudioDownloadManager {
+  static final RegExp _unsafePathCharsRegex = RegExp(r'[^a-zA-Z0-9_-]');
+  static final RegExp _contentRangeTotalRegex = RegExp(r'/(\d+)');
+
   final Dio _dio;
   final SurahAudioTimingService _timingService;
   final Future<Directory> Function()? _directoryProvider;
@@ -438,7 +441,7 @@ class AudioDownloadManager {
 
       final surahStr = surahNumber.toString().padLeft(3, '0');
       final recPath = getReciterPath(category, reciterKey);
-      final sanitizedRec = recPath.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+      final sanitizedRec = recPath.replaceAll(_unsafePathCharsRegex, '_');
       final cachedFilePath =
           '${streamingDir.path}/${sanitizedRec}_$surahStr.mp3';
       final cachedFile = File(cachedFilePath);
@@ -667,7 +670,7 @@ class AudioDownloadManager {
       final cacheDir = await getTemporaryDirectory();
       if (cacheDir.path.isNotEmpty && cacheDir.path != '.') {
         final recPath = getReciterPath(category, reciterKey);
-        final sanitizedRec = recPath.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+        final sanitizedRec = recPath.replaceAll(_unsafePathCharsRegex, '_');
         final cachedFile = File(
           '${cacheDir.path}/streaming_cache/${sanitizedRec}_$surahStr.mp3',
         );
@@ -917,7 +920,7 @@ class AudioDownloadManager {
       if (isPartial) {
         final contentRange = response.headers.value('content-range');
         if (contentRange != null) {
-          final match = RegExp(r'/(\d+)').firstMatch(contentRange);
+          final match = _contentRangeTotalRegex.firstMatch(contentRange);
           if (match != null) {
             totalBytes = int.tryParse(match.group(1)!) ?? 0;
           }

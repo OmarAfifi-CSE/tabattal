@@ -30,6 +30,10 @@ import 'audio_state.dart';
 /// plays the continuous Surah audio stream with sub-millisecond timestamp seeking
 /// and O(log N) binary search active verse synchronization.
 class AudioBloc extends Bloc<AudioEvent, AudioState> {
+  static final RegExp _explicitMissingOrFormatErrorRegex = RegExp(
+    r'(response code:\s*(403|404|410)|status code[^\d]*(403|404|410)|http error (403|404|410)|\((403|404|410)\)|unrecognizedinputformatexception)',
+  );
+
   final QuranAudioHandler _audioHandler;
   final AudioPlayer _audioPlayer;
   final AudioDownloadManager _downloadManager;
@@ -1203,9 +1207,8 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     final errStr = error.toString().toLowerCase();
     // Distinguish server-side 4xx missing files / invalid formats from client connectivity loss
     // BEFORE checking generic transport keywords like 'httpdatasource' or 'source error'.
-    final isExplicitMissingOrFormatError = RegExp(
-      r'(response code:\s*(403|404|410)|status code[^\d]*(403|404|410)|http error (403|404|410)|\((403|404|410)\)|unrecognizedinputformatexception)',
-    ).hasMatch(errStr);
+    final isExplicitMissingOrFormatError = _explicitMissingOrFormatErrorRegex
+        .hasMatch(errStr);
     if (isExplicitMissingOrFormatError &&
         !errStr.contains('socketexception') &&
         !errStr.contains('failed host lookup')) {

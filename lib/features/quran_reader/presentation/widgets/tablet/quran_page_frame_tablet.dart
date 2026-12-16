@@ -20,13 +20,14 @@ double _calculateHizbMarkerYPosition(int lineNumber, double pageHeight) {
   return rawY.clamp(minY, maxY);
 }
 
+final _hizbDigitRegExp = RegExp(r'[0-9٠-٩]+');
+
 /// Builds inline text spans for a Hizb label, making the digit on a new line with balanced scale.
 List<TextSpan> _buildHizbLabelTextSpans(String text, TextStyle baseStyle) {
-  final digitRegExp = RegExp(r'[0-9٠-٩]+');
   final spans = <TextSpan>[];
 
   text.splitMapJoin(
-    digitRegExp,
+    _hizbDigitRegExp,
     onMatch: (Match match) {
       spans.add(
         TextSpan(

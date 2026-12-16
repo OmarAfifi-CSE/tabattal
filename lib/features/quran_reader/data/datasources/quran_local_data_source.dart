@@ -41,6 +41,12 @@ abstract class QuranLocalDataSource {
 }
 
 class QuranLocalDataSourceImpl implements QuranLocalDataSource {
+  static final RegExp _surahPrefixRegex = RegExp(
+    r'^(سورة|سوره|surah|surat)\s*',
+    caseSensitive: false,
+  );
+  static final RegExp _keywordSplitRegex = RegExp(r'[,،|]+');
+
   final DatabaseHelper databaseHelper;
 
   final Map<String, String> _ghareebCache = {};
@@ -384,13 +390,10 @@ class QuranLocalDataSourceImpl implements QuranLocalDataSource {
       final normalizedVerses = _normalizedVersesCache!;
 
       String cleaned = query.trim();
-      cleaned = cleaned.replaceAll(
-        RegExp(r'^(سورة|سوره|surah)\s*', caseSensitive: false),
-        '',
-      );
+      cleaned = cleaned.replaceAll(_surahPrefixRegex, '');
       if (cleaned.isEmpty) cleaned = query.trim();
 
-      final rawKeywords = cleaned.split(RegExp(r'[,،|]+'));
+      final rawKeywords = cleaned.split(_keywordSplitRegex);
       final keywords = rawKeywords
           .map((k) => ArabicTextUtils.normalizeForQuranSearch(k))
           .where((k) => k.isNotEmpty)

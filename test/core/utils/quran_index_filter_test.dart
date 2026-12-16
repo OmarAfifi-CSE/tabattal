@@ -52,6 +52,9 @@ void main() {
       expect(QuranIndexFilter.filterSurahs('Ya-Sin'), [36]);
       expect(QuranIndexFilter.filterSurahs('yasin'), [36]);
       expect(QuranIndexFilter.filterSurahs('surah ikhlas'), [112]);
+      expect(QuranIndexFilter.filterSurahs('surat al-kahf'), [18]);
+      expect(QuranIndexFilter.filterSurahs('Surat 18'), [18]);
+      expect(QuranIndexFilter.filterSurahs('surat').length, 114);
       expect(QuranIndexFilter.filterSurahs('imran'), [3]);
     });
 

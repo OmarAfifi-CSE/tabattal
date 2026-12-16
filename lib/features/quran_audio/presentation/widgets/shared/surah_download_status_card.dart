@@ -41,15 +41,17 @@ class SurahDownloadStatusCard extends StatefulWidget {
     return error is DioException && CancelToken.isCancel(error);
   }
 
+  static final RegExp _notFoundErrorRegex = RegExp(
+    r'(status code[^\d]*(403|404|410)|response code:\s*(403|404|410)|http error (403|404|410)|404 not found|audio stream url not found)',
+  );
+
   static String resolveDownloadErrorMessage(
     AppLocalizations l10n,
     Object error,
   ) {
     final errStr = error.toString().toLowerCase();
     final isNotFound =
-        RegExp(
-          r'(status code[^\d]*(403|404|410)|response code:\s*(403|404|410)|http error (403|404|410)|404 not found|audio stream url not found)',
-        ).hasMatch(errStr) &&
+        _notFoundErrorRegex.hasMatch(errStr) &&
         !errStr.contains('socketexception') &&
         !errStr.contains('failed host lookup');
     return isNotFound ? l10n.audioErrorFileNotFound : l10n.audioDownloadError;

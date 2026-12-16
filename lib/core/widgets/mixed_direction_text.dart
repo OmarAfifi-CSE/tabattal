@@ -5,21 +5,22 @@ import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
 class MixedDirectionText extends StatelessWidget {
+  static final RegExp _arabicRegex = RegExp(
+    r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]',
+  );
+  static final RegExp _englishRegex = RegExp(r'[a-zA-Z]');
+  static final RegExp _newlineRegex = RegExp(r'\n+');
+
   final String text;
   final TextStyle? style;
 
   const MixedDirectionText({super.key, required this.text, this.style});
 
   bool _isRtl(String text) {
-    final RegExp arabicRegex = RegExp(
-      r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]',
-    );
-    final RegExp englishRegex = RegExp(r'[a-zA-Z]');
-
     for (int i = 0; i < text.length; i++) {
       final char = text[i];
-      if (arabicRegex.hasMatch(char)) return true;
-      if (englishRegex.hasMatch(char)) return false;
+      if (_arabicRegex.hasMatch(char)) return true;
+      if (_englishRegex.hasMatch(char)) return false;
     }
     return true; // Default to RTL
   }
@@ -27,7 +28,7 @@ class MixedDirectionText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Split text by newlines into paragraphs
-    final paragraphs = text.split(RegExp(r'\n+'));
+    final paragraphs = text.split(_newlineRegex);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

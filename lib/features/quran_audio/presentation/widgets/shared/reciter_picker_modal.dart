@@ -255,11 +255,15 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
     super.dispose();
   }
 
+  static final RegExp _tashkeelRegex = RegExp(r'[\u064B-\u0652]');
+  static final RegExp _alefRegex = RegExp(r'[أإآا]');
+  static final RegExp _latinUpperRegex = RegExp(r'[A-Z]');
+
   /// Normalizes Arabic text for flexible search (aleff, hamzas, tashkeel).
   static String _normalizeArabic(String text) {
     return text
-        .replaceAll(RegExp(r'[\u064B-\u0652]'), '') // remove tashkeel
-        .replaceAll(RegExp(r'[أإآا]'), 'ا')
+        .replaceAll(_tashkeelRegex, '') // remove tashkeel
+        .replaceAll(_alefRegex, 'ا')
         .replaceAll('ة', 'ه')
         .replaceAll('ى', 'ي')
         .trim()
@@ -295,7 +299,7 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
     }
     if (clean.isEmpty) return 'A';
     final char = clean[0].toUpperCase();
-    if (RegExp(r'[A-Z]').hasMatch(char)) {
+    if (_latinUpperRegex.hasMatch(char)) {
       return char;
     }
     return 'A';

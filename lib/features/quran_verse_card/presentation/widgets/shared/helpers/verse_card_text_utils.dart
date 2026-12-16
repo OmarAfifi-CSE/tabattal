@@ -7,6 +7,9 @@ import '../models/verse_card_theme.dart';
 class VerseCardTextUtils {
   const VerseCardTextUtils._();
 
+  static final RegExp _quranicStopMarksRegex = RegExp(r'[\u06D6-\u06ED]');
+  static final RegExp _multiWhitespaceRegex = RegExp(r'\s+');
+
   /// Converts standard digits to Arabic-Indic numeral glyphs.
   static String toArabicDigits(int number) {
     const englishDigits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -22,8 +25,8 @@ class VerseCardTextUtils {
   static String cleanTextForSharing(String text) {
     return text
         .replaceAll('ٱ', 'ا')
-        .replaceAll(RegExp(r'[\u06D6-\u06ED]'), '')
-        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAll(_quranicStopMarksRegex, '')
+        .replaceAll(_multiWhitespaceRegex, ' ')
         .trim();
   }
 

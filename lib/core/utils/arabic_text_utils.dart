@@ -214,6 +214,26 @@ class ArabicTextUtils {
     return normalizeArabicDigits(text);
   }
 
+  static final RegExp _htmlSupRegex = RegExp(
+    r'<sup[^>]*>.*?<\/sup>',
+    multiLine: true,
+    caseSensitive: false,
+  );
+  static final RegExp _htmlBlockTagRegex = RegExp(
+    r'</p>|</li>|<br\s*/?>',
+    caseSensitive: false,
+  );
+  static final RegExp _htmlTagRegex = RegExp(
+    r'<[^>]*>',
+    multiLine: true,
+    caseSensitive: false,
+  );
+  static final RegExp _htmlPageAnnotationRegex = RegExp(
+    r'(<|&lt;)\s*\d+-\d+\s*(>|&gt;)',
+    caseSensitive: false,
+  );
+  static final RegExp _horizontalSpacesRegex = RegExp(r'[ \t]{2,}');
+
   /// Thoroughly sanitizes Tafsir, Translation, or rich Quranic explanation text
   /// by stripping HTML tags, superscript footnotes, digitized page numbers, HTML entities,
   /// and invisible formatting characters.
@@ -221,28 +241,16 @@ class ArabicTextUtils {
     if (htmlString.isEmpty) return '';
 
     // 1. Remove superscript footnotes completely: <sup foot_note=123>1</sup>
-    String text = htmlString.replaceAll(
-      RegExp(r'<sup[^>]*>.*?<\/sup>', multiLine: true, caseSensitive: false),
-      '',
-    );
+    String text = htmlString.replaceAll(_htmlSupRegex, '');
 
     // 2. Replace block tags with newlines to prevent words from squishing
-    text = text.replaceAll(
-      RegExp(r'</p>|</li>|<br\s*/?>', caseSensitive: false),
-      '\n\n',
-    );
+    text = text.replaceAll(_htmlBlockTagRegex, '\n\n');
 
     // 3. Remove all other HTML tags
-    text = text.replaceAll(
-      RegExp(r'<[^>]*>', multiLine: true, caseSensitive: false),
-      '',
-    );
+    text = text.replaceAll(_htmlTagRegex, '');
 
     // 4. Remove printed page number annotations from digitized texts e.g. < 1-599 > or &lt; 1-599 &gt;
-    text = text.replaceAll(
-      RegExp(r'(<|&lt;)\s*\d+-\d+\s*(>|&gt;)', caseSensitive: false),
-      '',
-    );
+    text = text.replaceAll(_htmlPageAnnotationRegex, '');
 
     // 5. Replace HTML entities and preserve poetry spaces
     text = text
@@ -263,7 +271,7 @@ class ArabicTextUtils {
         .replaceAll('\xa0', ' ');
 
     // 7. Normalize excessive spaces while preserving clean line breaks
-    return text.replaceAll(RegExp(r'[ \t]{2,}'), ' ').trim();
+    return text.replaceAll(_horizontalSpacesRegex, ' ').trim();
   }
 
   static String stripHtml(String text) {

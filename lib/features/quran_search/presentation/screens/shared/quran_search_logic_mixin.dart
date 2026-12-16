@@ -197,7 +197,7 @@ mixin QuranSearchLogicMixin<T extends StatefulWidget> on State<T> {
   }
 
   static final _surahPrefixRegex = RegExp(
-    r'^(سورة|سوره|surah)\s*',
+    r'^(سورة|سوره|surah|surat)\s*',
     caseSensitive: false,
   );
   static final _delimiterRegex = RegExp(r'[,،|]+');
