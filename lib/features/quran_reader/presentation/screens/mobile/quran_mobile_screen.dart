@@ -10,6 +10,7 @@ import '../../../../../core/services/app_update_service.dart';
 import '../../../../../core/services/audio_preferences_service.dart';
 import '../../../../../core/services/quran_font_service.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/app_error_localizer.dart';
 import '../../../../../core/utils/app_snack_bar.dart';
 import '../../../../../core/utils/verse_ref.dart';
 import '../../../../../core/utils/web_launch_intent.dart';
@@ -170,28 +171,11 @@ class _QuranMobileScreenState extends State<QuranMobileScreen> {
   }
 
   void _showErrorSnackBar(String messageKey) {
-    String message = messageKey;
-    if (context.mounted) {
-      final l10n = AppLocalizations.of(context);
-      if (l10n != null) {
-        switch (messageKey) {
-          case 'audioErrorFileNotFound':
-            message = l10n.audioErrorFileNotFound;
-            break;
-          case 'audioErrorNoInternet':
-            message = l10n.audioErrorNoInternet;
-            break;
-          case 'audioErrorPlayback':
-            message = l10n.audioErrorPlayback;
-            break;
-          case 'audioErrorPlaylist':
-            message = l10n.audioErrorPlaylist;
-            break;
-        }
-      }
-    }
-
-    AppSnackBar.showError(context, message);
+    if (!context.mounted) return;
+    AppSnackBar.showError(
+      context,
+      AppErrorLocalizer.localize(context, messageKey),
+    );
   }
 
   void _navigateToPlayingVerse(BuildContext context, int verseId) {
@@ -287,6 +271,13 @@ class _QuranMobileScreenState extends State<QuranMobileScreen> {
                 ),
                 const HifzToolbarWidgetMobile(),
                 BlocBuilder<AudioBloc, AudioState>(
+                  buildWhen: (previous, current) {
+                    final prevVisible =
+                        previous is! AudioIdle && previous is! AudioError;
+                    final currVisible =
+                        current is! AudioIdle && current is! AudioError;
+                    return prevVisible != currVisible;
+                  },
                   builder: (context, state) {
                     final isVisible =
                         state is! AudioIdle && state is! AudioError;

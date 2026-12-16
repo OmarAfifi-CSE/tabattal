@@ -2354,6 +2354,120 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لم يتم العثور على أجزاء مطابقة'**
   String get indexNoJuzResults;
+
+  /// No description provided for @errorNetworkConnection.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر الاتصال بالإنترنت. يُرجى التحقق من اتصالك والمحاولة مجددًا.'**
+  String get errorNetworkConnection;
+
+  /// No description provided for @errorServerFetch.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر جلب المحتوى من الخادم. يُرجى المحاولة لاحقًا.'**
+  String get errorServerFetch;
+
+  /// No description provided for @errorLocalDataLoad.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تحميل البيانات المحلية. يُرجى المحاولة مجددًا.'**
+  String get errorLocalDataLoad;
+
+  /// No description provided for @errorContentUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحتوى غير متاح مؤقتًا. يُرجى المحاولة لاحقًا.'**
+  String get errorContentUnavailable;
+
+  /// No description provided for @errorUnexpected.
+  ///
+  /// In ar, this message translates to:
+  /// **'حدث خطأ غير متوقع. يُرجى المحاولة مجددًا.'**
+  String get errorUnexpected;
+
+  /// No description provided for @tafsirGroupContinuation.
+  ///
+  /// In ar, this message translates to:
+  /// **'تابع تفسير الآيات ({range})'**
+  String tafsirGroupContinuation(String range);
+
+  /// No description provided for @tafsirGroupRange.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفسير الآيات ({range})'**
+  String tafsirGroupRange(String range);
+
+  /// No description provided for @listeningOnlySurahTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تلاوة استماع (لهذه السورة)'**
+  String get listeningOnlySurahTitle;
+
+  /// No description provided for @listeningOnlySurahDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'التتبع اللحظي غير متاح لهذه السورة مع ({reciter}) لعدم توفر توقيتات في هذا التسجيل، ويمكنك اختيار قارئ آخر لتفعيل التتبع المتزامن.'**
+  String listeningOnlySurahDesc(String reciter);
+
+  /// No description provided for @listeningOnlyReciterTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تلاوة استماع (خاصة بهذا القارئ)'**
+  String get listeningOnlyReciterTitle;
+
+  /// No description provided for @listeningOnlyReciterDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيلات ({reciter}) تعمل بالتلاوة الكاملة دون تتبع متزامن للآيات، ويمكنك اختيار قارئ آخر في أي وقت لتفعيل التتبع والتظليل المتزامن.'**
+  String listeningOnlyReciterDesc(String reciter);
+
+  /// No description provided for @listeningOnlyCategoryTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'قراء بنمط الاستماع (بدون تتبع للآيات)'**
+  String get listeningOnlyCategoryTitle;
+
+  /// No description provided for @listeningOnlyCategoryDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيلات هؤلاء القراء تعمل بالتلاوة الكاملة دون تتبع متزامن للآيات، ويمكنك اختيار قارئ من الفئات الأخرى لتفعيل التتبع والتظليل المتزامن.'**
+  String get listeningOnlyCategoryDesc;
+
+  /// No description provided for @videoStudioCloudExportError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر الاتصال بخادم معالجة الفيديو السحابي أو انقطع الاتصال أثناء الرندرة. يُرجى التحقق من اتصال الإنترنت أو تقليل عدد الآيات والمحاولة مجددًا.'**
+  String get videoStudioCloudExportError;
+
+  /// No description provided for @videoBgPlayFileError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تشغيل ملف الفيديو المحدد.'**
+  String get videoBgPlayFileError;
+
+  /// No description provided for @videoBgPlayFileWebError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تشغيل ملف الفيديو، يُرجى التأكد من اختيار صيغة مدعومة (مثل MP4 أو WebM).'**
+  String get videoBgPlayFileWebError;
+
+  /// No description provided for @videoBgPlayUrlWebError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تشغيل الفيديو من هذا الرابط، يُرجى التأكد من أنه رابط مباشر (MP4).'**
+  String get videoBgPlayUrlWebError;
+
+  /// No description provided for @scrollbarPageShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'ص {page}'**
+  String scrollbarPageShort(String page);
+
+  /// No description provided for @scrollbarJuzShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'ج {juz}'**
+  String scrollbarJuzShort(String juz);
 }
 
 class _AppLocalizationsDelegate

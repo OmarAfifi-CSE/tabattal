@@ -695,5 +695,54 @@
   "verseCardSearchSurahHint": "Search by surah name or number...",
   "verseCardNoSurahResults": "No matching surahs found",
   "indexSearchJuzHint": "Search by juz name or number...",
-  "indexNoJuzResults": "No matching juz found"
+  "indexNoJuzResults": "No matching juz found",
+  "errorNetworkConnection": "Network connection error. Please check your connection and try again.",
+  "errorServerFetch": "Failed to fetch content from the server. Please try again later.",
+  "errorLocalDataLoad": "Failed to load local data. Please try again.",
+  "errorContentUnavailable": "Content is temporarily unavailable. Please try again later.",
+  "errorUnexpected": "An unexpected error occurred. Please try again.",
+  "tafsirGroupContinuation": "Continuation of Tafsir for Verses ({range})",
+  "@tafsirGroupContinuation": {
+    "placeholders": {
+      "range": { "type": "String" }
+    }
+  },
+  "tafsirGroupRange": "Tafsir of Verses ({range})",
+  "@tafsirGroupRange": {
+    "placeholders": {
+      "range": { "type": "String" }
+    }
+  },
+  "listeningOnlySurahTitle": "Listening-Only Mode (This surah)",
+  "listeningOnlySurahDesc": "Synchronized tracking is unavailable for this surah with ({reciter}) due to missing timing data in this recording. You can choose another reciter for synchronized tracking.",
+  "@listeningOnlySurahDesc": {
+    "placeholders": {
+      "reciter": { "type": "String" }
+    }
+  },
+  "listeningOnlyReciterTitle": "Listening-Only Mode (This reciter)",
+  "listeningOnlyReciterDesc": "Recordings for ({reciter}) feature full surah audio without synchronized verse tracking. You can choose another reciter at any time for synchronized tracking.",
+  "@listeningOnlyReciterDesc": {
+    "placeholders": {
+      "reciter": { "type": "String" }
+    }
+  },
+  "listeningOnlyCategoryTitle": "Listening-Only Reciters",
+  "listeningOnlyCategoryDesc": "Recordings for these reciters feature full surah audio without synchronized verse tracking. You can choose a reciter from other categories to enable synchronized tracking.",
+  "videoStudioCloudExportError": "Could not connect to the cloud video export service. Please check your internet connection and try again.",
+  "videoBgPlayFileError": "Unable to play the selected video file.",
+  "videoBgPlayFileWebError": "Unable to play the video file. Please select a supported format (MP4 or WebM).",
+  "videoBgPlayUrlWebError": "Unable to play video from this URL. Please ensure it is a direct MP4 link.",
+  "scrollbarPageShort": "P. {page}",
+  "@scrollbarPageShort": {
+    "placeholders": {
+      "page": { "type": "String" }
+    }
+  },
+  "scrollbarJuzShort": "Juz' {juz}",
+  "@scrollbarJuzShort": {
+    "placeholders": {
+      "juz": { "type": "String" }
+    }
+  }
 }

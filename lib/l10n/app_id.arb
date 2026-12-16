@@ -795,5 +795,54 @@
   "verseCardSearchSurahHint": "Cari nama atau nomor surah...",
   "verseCardNoSurahResults": "Tidak ada surah yang cocok",
   "indexSearchJuzHint": "Cari nama atau nomor juz...",
-  "indexNoJuzResults": "Tidak ada juz yang cocok"
+  "indexNoJuzResults": "Tidak ada juz yang cocok",
+  "errorNetworkConnection": "Kesalahan koneksi jaringan. Periksa koneksi internet Anda dan coba lagi.",
+  "errorServerFetch": "Gagal mengambil konten dari server. Silakan coba lagi nanti.",
+  "errorLocalDataLoad": "Gagal memuat data lokal. Silakan coba lagi.",
+  "errorContentUnavailable": "Konten sementara tidak tersedia. Silakan coba lagi nanti.",
+  "errorUnexpected": "Terjadi kesalahan tak terduga. Silakan coba lagi.",
+  "tafsirGroupContinuation": "Lanjutan Tafsir Ayat ({range})",
+  "@tafsirGroupContinuation": {
+    "placeholders": {
+      "range": { "type": "String" }
+    }
+  },
+  "tafsirGroupRange": "Tafsir Ayat ({range})",
+  "@tafsirGroupRange": {
+    "placeholders": {
+      "range": { "type": "String" }
+    }
+  },
+  "listeningOnlySurahTitle": "Mode Hanya Mendengarkan (Surah ini)",
+  "listeningOnlySurahDesc": "Pelacakan ayat tersinkronisasi tidak tersedia untuk surah ini dengan ({reciter}) karena tidak ada data waktu dalam rekaman ini. Anda dapat memilih qari lain untuk pelacakan tersinkronisasi.",
+  "@listeningOnlySurahDesc": {
+    "placeholders": {
+      "reciter": { "type": "String" }
+    }
+  },
+  "listeningOnlyReciterTitle": "Mode Hanya Mendengarkan (Qari ini)",
+  "listeningOnlyReciterDesc": "Rekaman untuk ({reciter}) memutar audio surah penuh tanpa pelacakan ayat tersinkronisasi. Anda dapat memilih qari lain kapan saja untuk pelacakan tersinkronisasi.",
+  "@listeningOnlyReciterDesc": {
+    "placeholders": {
+      "reciter": { "type": "String" }
+    }
+  },
+  "listeningOnlyCategoryTitle": "Qari Mode Hanya Mendengarkan",
+  "listeningOnlyCategoryDesc": "Rekaman untuk qari ini memutar audio surah penuh tanpa pelacakan ayat tersinkronisasi. Anda dapat memilih qari dari kategori lain untuk mengaktifkan pelacakan tersinkronisasi.",
+  "videoStudioCloudExportError": "Tidak dapat terhubung ke server video cloud. Periksa koneksi internet Anda dan coba lagi.",
+  "videoBgPlayFileError": "Gagal memutar file video yang dipilih.",
+  "videoBgPlayFileWebError": "Gagal memutar file video. Pastikan formatnya didukung (MP4 atau WebM).",
+  "videoBgPlayUrlWebError": "Gagal memutar video dari tautan ini. Pastikan tautan mengarah langsung ke file MP4.",
+  "scrollbarPageShort": "Hal. {page}",
+  "@scrollbarPageShort": {
+    "placeholders": {
+      "page": { "type": "String" }
+    }
+  },
+  "scrollbarJuzShort": "Juz {juz}",
+  "@scrollbarJuzShort": {
+    "placeholders": {
+      "juz": { "type": "String" }
+    }
+  }
 }

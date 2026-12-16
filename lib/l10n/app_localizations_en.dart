@@ -1290,4 +1290,82 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get indexNoJuzResults => 'No matching juz found';
+
+  @override
+  String get errorNetworkConnection =>
+      'Network connection error. Please check your connection and try again.';
+
+  @override
+  String get errorServerFetch =>
+      'Failed to fetch content from the server. Please try again later.';
+
+  @override
+  String get errorLocalDataLoad =>
+      'Failed to load local data. Please try again.';
+
+  @override
+  String get errorContentUnavailable =>
+      'Content is temporarily unavailable. Please try again later.';
+
+  @override
+  String get errorUnexpected =>
+      'An unexpected error occurred. Please try again.';
+
+  @override
+  String tafsirGroupContinuation(String range) {
+    return 'Continuation of Tafsir for Verses ($range)';
+  }
+
+  @override
+  String tafsirGroupRange(String range) {
+    return 'Tafsir of Verses ($range)';
+  }
+
+  @override
+  String get listeningOnlySurahTitle => 'Listening-Only Mode (This surah)';
+
+  @override
+  String listeningOnlySurahDesc(String reciter) {
+    return 'Synchronized tracking is unavailable for this surah with ($reciter) due to missing timing data in this recording. You can choose another reciter for synchronized tracking.';
+  }
+
+  @override
+  String get listeningOnlyReciterTitle => 'Listening-Only Mode (This reciter)';
+
+  @override
+  String listeningOnlyReciterDesc(String reciter) {
+    return 'Recordings for ($reciter) feature full surah audio without synchronized verse tracking. You can choose another reciter at any time for synchronized tracking.';
+  }
+
+  @override
+  String get listeningOnlyCategoryTitle => 'Listening-Only Reciters';
+
+  @override
+  String get listeningOnlyCategoryDesc =>
+      'Recordings for these reciters feature full surah audio without synchronized verse tracking. You can choose a reciter from other categories to enable synchronized tracking.';
+
+  @override
+  String get videoStudioCloudExportError =>
+      'Could not connect to the cloud video export service. Please check your internet connection and try again.';
+
+  @override
+  String get videoBgPlayFileError => 'Unable to play the selected video file.';
+
+  @override
+  String get videoBgPlayFileWebError =>
+      'Unable to play the video file. Please select a supported format (MP4 or WebM).';
+
+  @override
+  String get videoBgPlayUrlWebError =>
+      'Unable to play video from this URL. Please ensure it is a direct MP4 link.';
+
+  @override
+  String scrollbarPageShort(String page) {
+    return 'P. $page';
+  }
+
+  @override
+  String scrollbarJuzShort(String juz) {
+    return 'Juz\' $juz';
+  }
 }

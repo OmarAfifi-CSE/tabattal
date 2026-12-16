@@ -695,5 +695,54 @@
   "verseCardSearchSurahHint": "ابحث باسم السورة أو رقمها...",
   "verseCardNoSurahResults": "لم يتم العثور على سور مطابقة",
   "indexSearchJuzHint": "ابحث باسم الجزء أو رقمه...",
-  "indexNoJuzResults": "لم يتم العثور على أجزاء مطابقة"
+  "indexNoJuzResults": "لم يتم العثور على أجزاء مطابقة",
+  "errorNetworkConnection": "تعذر الاتصال بالإنترنت. يُرجى التحقق من اتصالك والمحاولة مجددًا.",
+  "errorServerFetch": "تعذر جلب المحتوى من الخادم. يُرجى المحاولة لاحقًا.",
+  "errorLocalDataLoad": "تعذر تحميل البيانات المحلية. يُرجى المحاولة مجددًا.",
+  "errorContentUnavailable": "المحتوى غير متاح مؤقتًا. يُرجى المحاولة لاحقًا.",
+  "errorUnexpected": "حدث خطأ غير متوقع. يُرجى المحاولة مجددًا.",
+  "tafsirGroupContinuation": "تابع تفسير الآيات ({range})",
+  "@tafsirGroupContinuation": {
+    "placeholders": {
+      "range": { "type": "String" }
+    }
+  },
+  "tafsirGroupRange": "تفسير الآيات ({range})",
+  "@tafsirGroupRange": {
+    "placeholders": {
+      "range": { "type": "String" }
+    }
+  },
+  "listeningOnlySurahTitle": "تلاوة استماع (لهذه السورة)",
+  "listeningOnlySurahDesc": "التتبع اللحظي غير متاح لهذه السورة مع ({reciter}) لعدم توفر توقيتات في هذا التسجيل، ويمكنك اختيار قارئ آخر لتفعيل التتبع المتزامن.",
+  "@listeningOnlySurahDesc": {
+    "placeholders": {
+      "reciter": { "type": "String" }
+    }
+  },
+  "listeningOnlyReciterTitle": "تلاوة استماع (خاصة بهذا القارئ)",
+  "listeningOnlyReciterDesc": "تسجيلات ({reciter}) تعمل بالتلاوة الكاملة دون تتبع متزامن للآيات، ويمكنك اختيار قارئ آخر في أي وقت لتفعيل التتبع والتظليل المتزامن.",
+  "@listeningOnlyReciterDesc": {
+    "placeholders": {
+      "reciter": { "type": "String" }
+    }
+  },
+  "listeningOnlyCategoryTitle": "قراء بنمط الاستماع (بدون تتبع للآيات)",
+  "listeningOnlyCategoryDesc": "تسجيلات هؤلاء القراء تعمل بالتلاوة الكاملة دون تتبع متزامن للآيات، ويمكنك اختيار قارئ من الفئات الأخرى لتفعيل التتبع والتظليل المتزامن.",
+  "videoStudioCloudExportError": "تعذر الاتصال بخادم معالجة الفيديو السحابي أو انقطع الاتصال أثناء الرندرة. يُرجى التحقق من اتصال الإنترنت أو تقليل عدد الآيات والمحاولة مجددًا.",
+  "videoBgPlayFileError": "تعذر تشغيل ملف الفيديو المحدد.",
+  "videoBgPlayFileWebError": "تعذر تشغيل ملف الفيديو، يُرجى التأكد من اختيار صيغة مدعومة (مثل MP4 أو WebM).",
+  "videoBgPlayUrlWebError": "تعذر تشغيل الفيديو من هذا الرابط، يُرجى التأكد من أنه رابط مباشر (MP4).",
+  "scrollbarPageShort": "ص {page}",
+  "@scrollbarPageShort": {
+    "placeholders": {
+      "page": { "type": "String" }
+    }
+  },
+  "scrollbarJuzShort": "ج {juz}",
+  "@scrollbarJuzShort": {
+    "placeholders": {
+      "juz": { "type": "String" }
+    }
+  }
 }

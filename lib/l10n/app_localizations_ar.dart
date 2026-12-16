@@ -1292,4 +1292,82 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get indexNoJuzResults => 'لم يتم العثور على أجزاء مطابقة';
+
+  @override
+  String get errorNetworkConnection =>
+      'تعذر الاتصال بالإنترنت. يُرجى التحقق من اتصالك والمحاولة مجددًا.';
+
+  @override
+  String get errorServerFetch =>
+      'تعذر جلب المحتوى من الخادم. يُرجى المحاولة لاحقًا.';
+
+  @override
+  String get errorLocalDataLoad =>
+      'تعذر تحميل البيانات المحلية. يُرجى المحاولة مجددًا.';
+
+  @override
+  String get errorContentUnavailable =>
+      'المحتوى غير متاح مؤقتًا. يُرجى المحاولة لاحقًا.';
+
+  @override
+  String get errorUnexpected => 'حدث خطأ غير متوقع. يُرجى المحاولة مجددًا.';
+
+  @override
+  String tafsirGroupContinuation(String range) {
+    return 'تابع تفسير الآيات ($range)';
+  }
+
+  @override
+  String tafsirGroupRange(String range) {
+    return 'تفسير الآيات ($range)';
+  }
+
+  @override
+  String get listeningOnlySurahTitle => 'تلاوة استماع (لهذه السورة)';
+
+  @override
+  String listeningOnlySurahDesc(String reciter) {
+    return 'التتبع اللحظي غير متاح لهذه السورة مع ($reciter) لعدم توفر توقيتات في هذا التسجيل، ويمكنك اختيار قارئ آخر لتفعيل التتبع المتزامن.';
+  }
+
+  @override
+  String get listeningOnlyReciterTitle => 'تلاوة استماع (خاصة بهذا القارئ)';
+
+  @override
+  String listeningOnlyReciterDesc(String reciter) {
+    return 'تسجيلات ($reciter) تعمل بالتلاوة الكاملة دون تتبع متزامن للآيات، ويمكنك اختيار قارئ آخر في أي وقت لتفعيل التتبع والتظليل المتزامن.';
+  }
+
+  @override
+  String get listeningOnlyCategoryTitle =>
+      'قراء بنمط الاستماع (بدون تتبع للآيات)';
+
+  @override
+  String get listeningOnlyCategoryDesc =>
+      'تسجيلات هؤلاء القراء تعمل بالتلاوة الكاملة دون تتبع متزامن للآيات، ويمكنك اختيار قارئ من الفئات الأخرى لتفعيل التتبع والتظليل المتزامن.';
+
+  @override
+  String get videoStudioCloudExportError =>
+      'تعذر الاتصال بخادم معالجة الفيديو السحابي أو انقطع الاتصال أثناء الرندرة. يُرجى التحقق من اتصال الإنترنت أو تقليل عدد الآيات والمحاولة مجددًا.';
+
+  @override
+  String get videoBgPlayFileError => 'تعذر تشغيل ملف الفيديو المحدد.';
+
+  @override
+  String get videoBgPlayFileWebError =>
+      'تعذر تشغيل ملف الفيديو، يُرجى التأكد من اختيار صيغة مدعومة (مثل MP4 أو WebM).';
+
+  @override
+  String get videoBgPlayUrlWebError =>
+      'تعذر تشغيل الفيديو من هذا الرابط، يُرجى التأكد من أنه رابط مباشر (MP4).';
+
+  @override
+  String scrollbarPageShort(String page) {
+    return 'ص $page';
+  }
+
+  @override
+  String scrollbarJuzShort(String juz) {
+    return 'ج $juz';
+  }
 }

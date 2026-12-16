@@ -1297,4 +1297,82 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get indexNoJuzResults => 'Tidak ada juz yang cocok';
+
+  @override
+  String get errorNetworkConnection =>
+      'Kesalahan koneksi jaringan. Periksa koneksi internet Anda dan coba lagi.';
+
+  @override
+  String get errorServerFetch =>
+      'Gagal mengambil konten dari server. Silakan coba lagi nanti.';
+
+  @override
+  String get errorLocalDataLoad =>
+      'Gagal memuat data lokal. Silakan coba lagi.';
+
+  @override
+  String get errorContentUnavailable =>
+      'Konten sementara tidak tersedia. Silakan coba lagi nanti.';
+
+  @override
+  String get errorUnexpected =>
+      'Terjadi kesalahan tak terduga. Silakan coba lagi.';
+
+  @override
+  String tafsirGroupContinuation(String range) {
+    return 'Lanjutan Tafsir Ayat ($range)';
+  }
+
+  @override
+  String tafsirGroupRange(String range) {
+    return 'Tafsir Ayat ($range)';
+  }
+
+  @override
+  String get listeningOnlySurahTitle => 'Mode Hanya Mendengarkan (Surah ini)';
+
+  @override
+  String listeningOnlySurahDesc(String reciter) {
+    return 'Pelacakan ayat tersinkronisasi tidak tersedia untuk surah ini dengan ($reciter) karena tidak ada data waktu dalam rekaman ini. Anda dapat memilih qari lain untuk pelacakan tersinkronisasi.';
+  }
+
+  @override
+  String get listeningOnlyReciterTitle => 'Mode Hanya Mendengarkan (Qari ini)';
+
+  @override
+  String listeningOnlyReciterDesc(String reciter) {
+    return 'Rekaman untuk ($reciter) memutar audio surah penuh tanpa pelacakan ayat tersinkronisasi. Anda dapat memilih qari lain kapan saja untuk pelacakan tersinkronisasi.';
+  }
+
+  @override
+  String get listeningOnlyCategoryTitle => 'Qari Mode Hanya Mendengarkan';
+
+  @override
+  String get listeningOnlyCategoryDesc =>
+      'Rekaman untuk qari ini memutar audio surah penuh tanpa pelacakan ayat tersinkronisasi. Anda dapat memilih qari dari kategori lain untuk mengaktifkan pelacakan tersinkronisasi.';
+
+  @override
+  String get videoStudioCloudExportError =>
+      'Tidak dapat terhubung ke server video cloud. Periksa koneksi internet Anda dan coba lagi.';
+
+  @override
+  String get videoBgPlayFileError => 'Gagal memutar file video yang dipilih.';
+
+  @override
+  String get videoBgPlayFileWebError =>
+      'Gagal memutar file video. Pastikan formatnya didukung (MP4 atau WebM).';
+
+  @override
+  String get videoBgPlayUrlWebError =>
+      'Gagal memutar video dari tautan ini. Pastikan tautan mengarah langsung ke file MP4.';
+
+  @override
+  String scrollbarPageShort(String page) {
+    return 'Hal. $page';
+  }
+
+  @override
+  String scrollbarJuzShort(String juz) {
+    return 'Juz $juz';
+  }
 }

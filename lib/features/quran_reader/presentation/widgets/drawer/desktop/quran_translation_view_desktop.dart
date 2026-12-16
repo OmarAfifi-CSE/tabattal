@@ -295,8 +295,8 @@ class _QuranTranslationViewDesktopState
                                         children: [
                                           Text(
                                             Localizations.localeOf(context)
-                                                        .languageCode ==
-                                                    'en'
+                                                        .languageCode !=
+                                                    'ar'
                                                 ? QuranMetadata.getSurahNameEnglish(
                                                     item.surah,
                                                   )
@@ -312,8 +312,8 @@ class _QuranTranslationViewDesktopState
                                           SizedBox(width: 8.w),
                                           Text(
                                             Localizations.localeOf(context)
-                                                        .languageCode ==
-                                                    'en'
+                                                        .languageCode !=
+                                                    'ar'
                                                 ? '(${item.ayah})'
                                                 : '﴿${item.ayah.toArabicDigits}﴾',
                                             style: TextStyle(

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
+import '../../../../../core/utils/app_error_localizer.dart';
 import '../../../../../core/utils/arabic_text_utils.dart';
 import '../../../../../core/widgets/mixed_direction_text.dart';
 import '../../../../../l10n/app_localizations.dart';
@@ -490,14 +491,10 @@ class _VerseActionMenuMobileState extends State<VerseActionMenuMobile>
                                     ),
                                     SizedBox(height: 12.h),
                                     Text(
-                                      currentState.message.contains(
-                                                'Network',
-                                              ) ||
-                                              currentState.message.contains(
-                                                'connection',
-                                              )
-                                          ? l10n.downloadFailedInternet
-                                          : l10n.downloadFailedServer,
+                                      AppErrorLocalizer.localizeTafsirDownloadError(
+                                        context,
+                                        currentState.message,
+                                      ),
                                       style: const TextStyle(color: Colors.red),
                                       textAlign: TextAlign.center,
                                     ),
@@ -728,28 +725,34 @@ class _VerseActionMenuMobileState extends State<VerseActionMenuMobile>
                                                       currentState
                                                               .tafsir
                                                               .isGroupContinuation
-                                                          ? (Localizations.localeOf(
-                                                                      context,
-                                                                    ).languageCode ==
-                                                                    'ar'
-                                                                ? 'تابع تفسير الآيات (${ArabicTextUtils.convertEnglishToArabicDigits(currentState.tafsir.groupVerseRange!)})'
-                                                                : (Localizations.localeOf(
-                                                                            context,
-                                                                          ).languageCode ==
-                                                                          'id'
-                                                                      ? 'Lanjutan Tafsir Ayat (${currentState.tafsir.groupVerseRange})'
-                                                                      : 'Continuation of Tafsir for Verses (${currentState.tafsir.groupVerseRange})'))
-                                                          : (Localizations.localeOf(
-                                                                      context,
-                                                                    ).languageCode ==
-                                                                    'ar'
-                                                                ? 'تفسير الآيات (${ArabicTextUtils.convertEnglishToArabicDigits(currentState.tafsir.groupVerseRange!)})'
-                                                                : (Localizations.localeOf(
-                                                                            context,
-                                                                          ).languageCode ==
-                                                                          'id'
-                                                                      ? 'Tafsir Ayat (${currentState.tafsir.groupVerseRange})'
-                                                                      : 'Tafsir of Verses (${currentState.tafsir.groupVerseRange})')),
+                                                          ? l10n.tafsirGroupContinuation(
+                                                              Localizations.localeOf(
+                                                                        context,
+                                                                      ).languageCode ==
+                                                                      'ar'
+                                                                  ? ArabicTextUtils.convertEnglishToArabicDigits(
+                                                                      currentState
+                                                                          .tafsir
+                                                                          .groupVerseRange!,
+                                                                    )
+                                                                  : currentState
+                                                                        .tafsir
+                                                                        .groupVerseRange!,
+                                                            )
+                                                          : l10n.tafsirGroupRange(
+                                                              Localizations.localeOf(
+                                                                        context,
+                                                                      ).languageCode ==
+                                                                      'ar'
+                                                                  ? ArabicTextUtils.convertEnglishToArabicDigits(
+                                                                      currentState
+                                                                          .tafsir
+                                                                          .groupVerseRange!,
+                                                                    )
+                                                                  : currentState
+                                                                        .tafsir
+                                                                        .groupVerseRange!,
+                                                            ),
                                                       style: TextStyle(
                                                         fontSize: 12.sp,
                                                         fontWeight:
@@ -816,7 +819,11 @@ class _VerseActionMenuMobileState extends State<VerseActionMenuMobile>
                                   ),
                                   SizedBox(height: 12.h),
                                   Text(
-                                    currentState.message,
+                                    AppErrorLocalizer.localize(
+                                      context,
+                                      currentState.message,
+                                    ),
+                                    textAlign: TextAlign.center,
                                     style: const TextStyle(color: Colors.red),
                                   ),
                                   SizedBox(height: 12.h),

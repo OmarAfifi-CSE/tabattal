@@ -294,8 +294,8 @@ class _QuranTranslationViewTabletState extends State<QuranTranslationViewTablet>
                                         children: [
                                           Text(
                                             Localizations.localeOf(context)
-                                                        .languageCode ==
-                                                    'en'
+                                                        .languageCode !=
+                                                    'ar'
                                                 ? QuranMetadata.getSurahNameEnglish(
                                                     item.surah,
                                                   )
@@ -311,8 +311,8 @@ class _QuranTranslationViewTabletState extends State<QuranTranslationViewTablet>
                                           SizedBox(width: 8.w),
                                           Text(
                                             Localizations.localeOf(context)
-                                                        .languageCode ==
-                                                    'en'
+                                                        .languageCode !=
+                                                    'ar'
                                                 ? '(${item.ayah})'
                                                 : '﴿${item.ayah.toArabicDigits}﴾',
                                             style: TextStyle(

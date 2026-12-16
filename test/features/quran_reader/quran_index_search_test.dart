@@ -286,6 +286,43 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'QuranIndexViewMobile renders and searches Surahs & Juzs accurately in Indonesian locale',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          buildApp(
+            const QuranIndexViewMobile(),
+            locale: const Locale('id', 'ID'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Cari nama atau nomor surah...'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), 'Surat Al-Kahf');
+        await tester.pump();
+        expect(find.text('Surah Al-Kahf'), findsOneWidget);
+
+        await tester.tap(find.text('Juz'));
+        await tester.pumpAndSettle();
+        expect(find.text('Cari nama atau nomor juz...'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), 'amma');
+        await tester.pump();
+        expect(find.text('Juz 30'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), 'tidakada');
+        await tester.pump();
+        expect(find.text('Tidak ada juz yang cocok'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('VideoReciterSelectorLogicMixin across platforms', () {

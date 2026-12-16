@@ -494,12 +494,20 @@ class _QuranFullTafsirViewDesktopState extends State<QuranFullTafsirViewDesktop>
                                                 SizedBox(width: 8.w),
                                                 Text(
                                                   item.isGroupContinuation
-                                                      ? (isAr
-                                                            ? 'تابع تفسير الآيات (${ArabicTextUtils.convertEnglishToArabicDigits(item.groupVerseRange!)})'
-                                                            : 'Continuation of Tafsir for Verses (${item.groupVerseRange})')
-                                                      : (isAr
-                                                            ? 'تفسير الآيات (${ArabicTextUtils.convertEnglishToArabicDigits(item.groupVerseRange!)})'
-                                                            : 'Tafsir of Verses (${item.groupVerseRange})'),
+                                                      ? l10n.tafsirGroupContinuation(
+                                                          isAr
+                                                              ? ArabicTextUtils.convertEnglishToArabicDigits(
+                                                                  item.groupVerseRange!,
+                                                                )
+                                                              : item.groupVerseRange!,
+                                                        )
+                                                      : l10n.tafsirGroupRange(
+                                                          isAr
+                                                              ? ArabicTextUtils.convertEnglishToArabicDigits(
+                                                                  item.groupVerseRange!,
+                                                                )
+                                                              : item.groupVerseRange!,
+                                                        ),
                                                   style: TextStyle(
                                                     fontSize: 15.sp,
                                                     fontWeight: FontWeight.w600,

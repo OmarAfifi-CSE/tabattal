@@ -5,6 +5,7 @@ import '../../../../../core/constants/quran_constants.dart';
 import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/theme/mushaf_theme.dart';
 import '../../../../../core/utils/arabic_text_utils.dart';
+import '../../../../../l10n/app_localizations.dart';
 
 /// Luxury interactive scrollbar and page scrubber tailored for Web.
 class QuranScrollbarWeb extends StatefulWidget {
@@ -84,10 +85,32 @@ class _QuranScrollbarWebState extends State<QuranScrollbarWeb> {
             (_effectivePage - 1) / (QuranConstants.totalPages - 1);
         final thumbY = (thumbFraction * usableHeight).clamp(0.0, usableHeight);
 
+        final l10n = AppLocalizations.of(context);
+        final langCode =
+            Localizations.maybeLocaleOf(context)?.languageCode ?? 'ar';
+        final isAr = langCode == 'ar';
         final displayPage = _effectivePage;
         final surahNumber = _getSurahForPage(displayPage);
-        final surahName = QuranMetadata.getSurahName(surahNumber);
+        final surahName = QuranMetadata.getSurahNameForLocale(
+          langCode,
+          surahNumber,
+        );
         final juzNumber = _getJuzForPage(displayPage);
+        final pageDigits = isAr
+            ? displayPage.toArabicDigits
+            : displayPage.toString();
+        final juzDigits = isAr
+            ? juzNumber.toArabicDigits
+            : juzNumber.toString();
+        final surahLabel =
+            l10n?.surahListItem(surahName) ??
+            (isAr ? 'سورة $surahName' : 'Surah $surahName');
+        final pageLabel =
+            l10n?.scrollbarPageShort(pageDigits) ??
+            (isAr ? 'ص $pageDigits' : 'P. $pageDigits');
+        final juzLabel =
+            l10n?.scrollbarJuzShort(juzDigits) ??
+            (isAr ? 'ج $juzDigits' : 'Juz $juzDigits');
 
         final double trackWidth = (_isDragging || _isHovered) ? 14.0.w : 10.0.w;
         final double hitAreaWidth = trackWidth + 20.0.w;
@@ -240,10 +263,11 @@ class _QuranScrollbarWebState extends State<QuranScrollbarWeb> {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
-                              'سورة $surahName',
+                              surahLabel,
                               style: TextStyle(
-                                fontFamily:
-                                    'KFGQPC HAFS Uthmanic Script Regular',
+                                fontFamily: isAr
+                                    ? 'KFGQPC HAFS Uthmanic Script Regular'
+                                    : null,
                                 fontSize: 13.sp,
                                 fontWeight: FontWeight.normal,
                                 color: textColor,
@@ -254,9 +278,9 @@ class _QuranScrollbarWebState extends State<QuranScrollbarWeb> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  'ص ${displayPage.toArabicDigits}',
+                                  pageLabel,
                                   style: TextStyle(
-                                    fontFamily: 'Amiri',
+                                    fontFamily: isAr ? 'Amiri' : null,
                                     fontSize: 12.sp,
                                     fontWeight: FontWeight.w600,
                                     color: goldColor,
@@ -273,9 +297,9 @@ class _QuranScrollbarWebState extends State<QuranScrollbarWeb> {
                                 ),
                                 SizedBox(width: 6.w),
                                 Text(
-                                  'ج ${juzNumber.toArabicDigits}',
+                                  juzLabel,
                                   style: TextStyle(
-                                    fontFamily: 'Amiri',
+                                    fontFamily: isAr ? 'Amiri' : null,
                                     fontSize: 11.sp,
                                     color: textColor.withValues(alpha: 0.75),
                                   ),

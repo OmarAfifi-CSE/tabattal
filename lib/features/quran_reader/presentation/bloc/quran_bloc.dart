@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/quran_constants.dart';
 import '../../../../core/constants/quran_metadata.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../core/utils/app_error_localizer.dart';
 import '../../domain/entities/download_state.dart';
 import '../../domain/repositories/quran_repository.dart';
 import 'quran_event.dart';
@@ -27,18 +28,7 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
     on<DownloadTafsir>(_onDownloadTafsir, transformer: restartable());
   }
 
-  String _failureMessage(Failure f) {
-    if (f is NetworkFailure) {
-      return 'Network connection error. Please try again.';
-    }
-    if (f is ServerFailure) {
-      return 'Failed to fetch content from the server. Please try again later.';
-    }
-    if (f is CacheFailure) {
-      return 'Failed to load local data. Please try again.';
-    }
-    return 'An unexpected error occurred.';
-  }
+  String _failureMessage(Failure f) => AppErrorKeys.fromFailure(f);
 
   Future<void> _onLoadSurah(LoadSurah event, Emitter<QuranState> emit) async {
     emit(QuranLoading());
@@ -132,7 +122,7 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
         if (progress < 1.0) {
           emit(TafsirPartialDownloadError(currentId, progress));
         } else {
-          emit(const QuranOverlayError('Content temporarily unavailable'));
+          emit(const QuranOverlayError(AppErrorKeys.contentUnavailable));
         }
       },
       (tafsir) {
@@ -296,7 +286,7 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
           if (state is TranslationLoaded) {
             return state;
           }
-          return TafsirDownloadError('Unexpected Error', event.resourceId);
+          return TafsirDownloadError(AppErrorKeys.unexpected, event.resourceId);
         },
       );
     } finally {
@@ -331,7 +321,7 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
       resourceId: effectiveResourceId,
     );
     result.fold(
-      (f) => emit(const QuranOverlayError('Content temporarily unavailable')),
+      (f) => emit(const QuranOverlayError(AppErrorKeys.contentUnavailable)),
       (translation) => emit(TranslationLoaded(translation)),
     );
   }

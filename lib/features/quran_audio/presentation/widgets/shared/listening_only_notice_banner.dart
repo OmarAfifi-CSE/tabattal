@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../../core/constants/reciter_catalog.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/reciter_localization.dart';
+import '../../../../../l10n/app_localizations.dart';
 
 /// A luxury, informative notice banner displayed when an untimed reciter
 /// is selected. Clarifies that the recitation plays the full surah audio
@@ -26,9 +27,7 @@ class ListeningOnlyNoticeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final langCode = Localizations.localeOf(context).languageCode;
-    final isAr = langCode == 'ar';
-    final isId = langCode == 'id';
+    final l10n = AppLocalizations.of(context)!;
 
     final String titleText;
     final String descriptionText;
@@ -45,37 +44,15 @@ class ListeningOnlyNoticeBanner extends StatelessWidget {
       final displayName = ReciterLocalization.localize(context, reciterName!);
 
       if (isSpecificSurah) {
-        titleText = isAr
-            ? 'تلاوة استماع (لهذه السورة)'
-            : (isId
-                  ? 'Mode Hanya Mendengarkan (Surah ini)'
-                  : 'Listening-Only Mode (This surah)');
-        descriptionText = isAr
-            ? 'التتبع اللحظي غير متاح لهذه السورة مع ($displayName) لعدم توفر توقيتات في هذا التسجيل، ويمكنك اختيار قارئ آخر لتفعيل التتبع المتزامن.'
-            : (isId
-                  ? 'Pelacakan ayat tersinkronisasi tidak tersedia untuk surah ini dengan ($displayName) karena tidak ada data waktu dalam rekaman ini. Anda dapat memilih qari lain untuk pelacakan tersinkronisasi.'
-                  : 'Synchronized tracking is unavailable for this surah with ($displayName) due to missing timing data in this recording. You can choose another reciter for synchronized tracking.');
+        titleText = l10n.listeningOnlySurahTitle;
+        descriptionText = l10n.listeningOnlySurahDesc(displayName);
       } else {
-        titleText = isAr
-            ? 'تلاوة استماع (خاصة بهذا القارئ)'
-            : (isId
-                  ? 'Mode Hanya Mendengarkan (Qari ini)'
-                  : 'Listening-Only Mode (This reciter)');
-        descriptionText = isAr
-            ? 'تسجيلات ($displayName) تعمل بالتلاوة الكاملة دون تتبع متزامن للآيات، ويمكنك اختيار قارئ آخر في أي وقت لتفعيل التتبع والتظليل المتزامن.'
-            : (isId
-                  ? 'Rekaman untuk ($displayName) memutar audio surah penuh tanpa pelacakan ayat tersinkronisasi. Anda dapat memilih qari lain kapan saja untuk pelacakan tersinkronisasi.'
-                  : 'Recordings for ($displayName) feature full surah audio without synchronized verse tracking. You can choose another reciter at any time for synchronized tracking.');
+        titleText = l10n.listeningOnlyReciterTitle;
+        descriptionText = l10n.listeningOnlyReciterDesc(displayName);
       }
     } else {
-      titleText = isAr
-          ? 'قراء بنمط الاستماع (بدون تتبع للآيات)'
-          : (isId ? 'Qari Mode Hanya Mendengarkan' : 'Listening-Only Reciters');
-      descriptionText = isAr
-          ? 'تسجيلات هؤلاء القراء تعمل بالتلاوة الكاملة دون تتبع متزامن للآيات، ويمكنك اختيار قارئ من الفئات الأخرى لتفعيل التتبع والتظليل المتزامن.'
-          : (isId
-                ? 'Rekaman untuk qari ini memutar audio surah penuh tanpa pelacakan ayat tersinkronisasi. Anda dapat memilih qari dari kategori lain untuk mengaktifkan pelacakan tersinkronisasi.'
-                : 'Recordings for these reciters feature full surah audio without synchronized verse tracking. You can choose a reciter from other categories to enable synchronized tracking.');
+      titleText = l10n.listeningOnlyCategoryTitle;
+      descriptionText = l10n.listeningOnlyCategoryDesc;
     }
 
     return Container(
