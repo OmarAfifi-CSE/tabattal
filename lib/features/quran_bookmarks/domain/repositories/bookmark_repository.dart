@@ -17,7 +17,11 @@ class BookmarkRepositoryImpl implements BookmarkRepository {
 
   @override
   Future<List<String>> loadBookmarks() async {
-    return _prefs.getStringList(_bookmarksKey) ?? [];
+    final raw = _prefs.get(_bookmarksKey);
+    if (raw is List) {
+      return raw.whereType<String>().toList();
+    }
+    return [];
   }
 
   @override

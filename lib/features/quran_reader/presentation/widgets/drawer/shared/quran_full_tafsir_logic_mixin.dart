@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../../../core/constants/quran_constants.dart';
 import '../../../../../../core/error/failures.dart';
 import '../../../../../../core/utils/arabic_text_utils.dart';
 import '../../../../../../l10n/app_localizations.dart';
@@ -89,9 +90,8 @@ mixin QuranFullTafsirLogicMixin<T extends StatefulWidget> on State<T> {
   }
 
   Future<void> _checkDownloadedTafsirs() async {
-    const toCheck = [14, 91, 15, 90, 93, 94, 169, 168, 817];
     final results = await Future.wait(
-      toCheck.map((id) async {
+      QuranConstants.downloadableTafsirIds.map((id) async {
         final progressResult = await _repository.getTafsirDownloadProgress(id);
         return progressResult.fold(
           (f) => null,
@@ -115,42 +115,22 @@ mixin QuranFullTafsirLogicMixin<T extends StatefulWidget> on State<T> {
     if (!mounted) return;
 
     final langCode = Localizations.localeOf(context).languageCode;
-    final isEn = langCode == 'en';
-    final int? localeSpecificId = prefs.getInt('tafsir_id_$langCode');
-    final savedId = localeSpecificId ?? prefs.getInt('tafsir_id');
-    int effectiveId;
+    final rawLocaleId = prefs.get('tafsir_id_$langCode');
+    final int? localeSpecificId = rawLocaleId is int ? rawLocaleId : null;
+    final rawLegacyId = prefs.get('tafsir_id');
+    final int? legacyGlobalId = rawLegacyId is int ? rawLegacyId : null;
 
-    if (isEn) {
-      if (localeSpecificId == null ||
-          savedId == null ||
-          ![169, 168, 817].contains(savedId)) {
-        effectiveId = 169;
-        await prefs.setInt('tafsir_id', 169);
-        await prefs.setInt('tafsir_id_en', 169);
-      } else {
-        effectiveId = savedId;
-      }
-    } else if (langCode == 'id') {
-      const allowedIdTafsirs = [16, 14, 91, 15, 90, 93, 94, 169, 168, 817];
-      if (localeSpecificId == null ||
-          savedId == null ||
-          !allowedIdTafsirs.contains(savedId)) {
-        effectiveId = 16;
-        await prefs.setInt('tafsir_id', 16);
-        await prefs.setInt('tafsir_id_id', 16);
-      } else {
-        effectiveId = savedId;
-      }
-    } else {
-      if (localeSpecificId == null ||
-          savedId == null ||
-          [169, 168, 817, 33].contains(savedId)) {
-        effectiveId = 16;
-        await prefs.setInt('tafsir_id', 16);
-        await prefs.setInt('tafsir_id_$langCode', 16);
-      } else {
-        effectiveId = savedId;
-      }
+    final effectiveId = QuranConstants.resolveTafsirIdForLocale(
+      localeSpecificId: localeSpecificId,
+      legacyGlobalId: legacyGlobalId,
+      languageCode: langCode,
+    );
+
+    if (effectiveId != legacyGlobalId) {
+      await prefs.setInt('tafsir_id', effectiveId);
+    }
+    if (effectiveId != localeSpecificId) {
+      await prefs.setInt('tafsir_id_$langCode', effectiveId);
     }
 
     if (mounted) {

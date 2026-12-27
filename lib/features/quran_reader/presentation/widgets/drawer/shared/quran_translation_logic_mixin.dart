@@ -78,9 +78,8 @@ mixin QuranTranslationLogicMixin<T extends StatefulWidget> on State<T> {
 
   Future<void> _loadInitialTranslation(String lang) async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getInt(
-      '${QuranConstants.preferredTranslationIdKey}_$lang',
-    );
+    final raw = prefs.get('${QuranConstants.preferredTranslationIdKey}_$lang');
+    final saved = raw is int ? raw : null;
     translationResourceId =
         saved ?? QuranConstants.defaultTranslationIdForLocale(lang);
     if (mounted) {

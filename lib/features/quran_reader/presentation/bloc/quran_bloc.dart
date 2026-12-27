@@ -65,38 +65,33 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
     });
   }
 
+  int? _safeGetInt(SharedPreferences prefs, String key) {
+    final raw = prefs.get(key);
+    return raw is int ? raw : null;
+  }
+
   Future<int> _resolveResourceId(
     int? eventResourceId,
     String? languageCode,
   ) async {
     final prefs = await SharedPreferences.getInstance();
     final lang = languageCode ?? 'ar';
-    final isEn = lang == 'en';
-    final defaultId = isEn ? 169 : 16;
 
-    final int? localeSpecificId = prefs.getInt('tafsir_id_$lang');
-    int savedId = localeSpecificId ?? prefs.getInt('tafsir_id') ?? defaultId;
-
-    if (isEn) {
-      if (localeSpecificId == null || ![169, 168, 817].contains(savedId)) {
-        savedId = 169;
-      }
-    } else if (lang == 'id') {
-      const allowedIdTafsirs = [16, 14, 91, 15, 90, 93, 94, 169, 168, 817];
-      if (localeSpecificId == null || !allowedIdTafsirs.contains(savedId)) {
-        savedId = 16;
-      }
-    } else {
-      if (localeSpecificId == null || [169, 168, 817, 33].contains(savedId)) {
-        savedId = 16;
-      }
-    }
+    final int? localeSpecificId = _safeGetInt(prefs, 'tafsir_id_$lang');
+    final int? legacyGlobalId = _safeGetInt(prefs, 'tafsir_id');
+    final savedId = QuranConstants.resolveTafsirIdForLocale(
+      localeSpecificId: localeSpecificId,
+      legacyGlobalId: legacyGlobalId,
+      languageCode: lang,
+    );
 
     final int currentId = eventResourceId ?? savedId;
-    if (currentId != prefs.getInt('tafsir_id')) {
+    if (currentId != legacyGlobalId) {
       await prefs.setInt('tafsir_id', currentId);
     }
-    await prefs.setInt('tafsir_id_$lang', currentId);
+    if (currentId != localeSpecificId) {
+      await prefs.setInt('tafsir_id_$lang', currentId);
+    }
     return currentId;
   }
 
@@ -306,7 +301,8 @@ class QuranBloc extends Bloc<QuranEvent, QuranState> {
     if (resolvedId == null && event.languageCode != null) {
       try {
         final prefs = await SharedPreferences.getInstance();
-        resolvedId = prefs.getInt(
+        resolvedId = _safeGetInt(
+          prefs,
           '${QuranConstants.preferredTranslationIdKey}_${event.languageCode}',
         );
       } catch (_) {}

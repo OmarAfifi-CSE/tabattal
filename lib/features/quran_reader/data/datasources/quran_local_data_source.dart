@@ -539,7 +539,7 @@ class QuranLocalDataSourceImpl implements QuranLocalDataSource {
       final prefs = await SharedPreferences.getInstance();
 
       // If marked completed in prefs, verify it has data
-      if (prefs.getBool('tafsir_completed_$resourceId') == true) {
+      if (prefs.get('tafsir_completed_$resourceId') == true) {
         final verseCount = await getDownloadedVerseCount(resourceId);
         if (verseCount > 0) {
           return 1.0;
@@ -552,7 +552,7 @@ class QuranLocalDataSourceImpl implements QuranLocalDataSource {
       final chapters = await getDownloadedChapters(resourceId);
       // Coverage is measured by DISTINCT chapters present — never by MAX.
       if (chapters.length >= QuranConstants.totalSurahs) {
-        if (prefs.getBool('tafsir_completed_$resourceId') != true) {
+        if (prefs.get('tafsir_completed_$resourceId') != true) {
           await prefs.setBool('tafsir_completed_$resourceId', true);
         }
         return 1.0;

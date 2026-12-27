@@ -35,6 +35,7 @@ class AudioDownloadManager {
   final Dio _dio;
   final SurahAudioTimingService _timingService;
   final Future<Directory> Function()? _directoryProvider;
+  final Future<Directory> Function()? _legacyWindowsDirectoryProvider;
 
   // Cached total audio sizes per surah (bytes) to compute accurate progress
   final Map<String, int> _surahTotalSizes = {};
@@ -249,6 +250,7 @@ class AudioDownloadManager {
     Dio? dio,
     SurahAudioTimingService? timingService,
     this._directoryProvider,
+    @visibleForTesting this._legacyWindowsDirectoryProvider,
   }) : _dio = dio ?? Dio(),
        _timingService = timingService ?? SurahAudioTimingService(dio: dio);
 
@@ -289,6 +291,44 @@ class AudioDownloadManager {
     return targetDir.path;
   }
 
+  Future<Directory?> _resolveLegacyWindowsAudioRoot() async {
+    if (kIsWeb || !Platform.isWindows) return null;
+    if (_legacyWindowsDirectoryProvider != null) {
+      return _legacyWindowsDirectoryProvider();
+    }
+    if (_directoryProvider != null) return null;
+    try {
+      return await getApplicationDocumentsDirectory();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Atomically migrates a legacy audio file to [targetPath] using a unique
+  /// temp file + rename so concurrent calls or interrupted copies can never
+  /// collide or leave a truncated `.mp3`.
+  Future<String> _migrateLegacyFileAtomically(
+    File legacyFile,
+    String targetPath,
+  ) async {
+    final tempTarget = File(
+      '$targetPath.${DateTime.now().microsecondsSinceEpoch}.mig',
+    );
+    try {
+      await legacyFile.copy(tempTarget.path);
+      await tempTarget.rename(targetPath);
+      await _deleteWithWindowsLockRetry(legacyFile);
+      return targetPath;
+    } catch (_) {
+      await _deleteWithWindowsLockRetry(tempTarget);
+      final migrated = File(targetPath);
+      if (await migrated.exists() && (await migrated.length()) > 0) {
+        return targetPath;
+      }
+      return legacyFile.path;
+    }
+  }
+
   /// Returns the local path for a specific verse if it exists, otherwise null
   Future<String?> getLocalVersePath(
     String category,
@@ -301,22 +341,16 @@ class AudioDownloadManager {
     if (await file.exists() && (await file.length()) > 0) {
       return file.path;
     }
-    // Backward-compatibility fallback for Windows: check previous documents location if not found in AppData
-    if (Platform.isWindows && _directoryProvider == null) {
+    // Backward-compatibility fallback for Windows: check previous Documents location
+    final legacyRoot = await _resolveLegacyWindowsAudioRoot();
+    if (legacyRoot != null) {
       try {
-        final docsDir = await getApplicationDocumentsDirectory();
         final reciterPath = getReciterPath(category, reciterKey);
         final legacyFile = File(
-          '${docsDir.path}/audio/$reciterPath/$verseId.mp3',
+          '${legacyRoot.path}/audio/$reciterPath/$verseId.mp3',
         );
         if (await legacyFile.exists() && (await legacyFile.length()) > 0) {
-          try {
-            await legacyFile.copy(file.path);
-            await legacyFile.delete();
-            return file.path;
-          } catch (_) {
-            return legacyFile.path;
-          }
+          return await _migrateLegacyFileAtomically(legacyFile, file.path);
         }
       } catch (_) {}
     }
@@ -339,6 +373,27 @@ class AudioDownloadManager {
     final fileAlt = File('$dirPath/$surah.mp3');
     if (await fileAlt.exists() && (await fileAlt.length()) > 0) {
       return fileAlt.path;
+    }
+    // Backward-compatibility fallback for Windows: migrate full surahs
+    // downloaded by older versions under Documents/audio into AppData.
+    final legacyRoot = await _resolveLegacyWindowsAudioRoot();
+    if (legacyRoot != null) {
+      try {
+        final reciterPath = getReciterPath(category, reciterKey);
+        final legacyPrimary = File(
+          '${legacyRoot.path}/audio/$reciterPath/$surahStr.mp3',
+        );
+        if (await legacyPrimary.exists() &&
+            (await legacyPrimary.length()) > 0) {
+          return await _migrateLegacyFileAtomically(legacyPrimary, file.path);
+        }
+        final legacyAlt = File(
+          '${legacyRoot.path}/audio/$reciterPath/$surah.mp3',
+        );
+        if (await legacyAlt.exists() && (await legacyAlt.length()) > 0) {
+          return await _migrateLegacyFileAtomically(legacyAlt, file.path);
+        }
+      } catch (_) {}
     }
     return null;
   }
@@ -397,10 +452,10 @@ class AudioDownloadManager {
 
     await scanAudioDir(audioDir, audioDir);
 
-    if (Platform.isWindows && _directoryProvider == null) {
+    final legacyRoot = await _resolveLegacyWindowsAudioRoot();
+    if (legacyRoot != null) {
       try {
-        final docsDir = await getApplicationDocumentsDirectory();
-        final legacyAudioDir = Directory('${docsDir.path}/audio');
+        final legacyAudioDir = Directory('${legacyRoot.path}/audio');
         await scanAudioDir(legacyAudioDir, legacyAudioDir);
       } catch (_) {}
     }
@@ -664,6 +719,18 @@ class AudioDownloadManager {
     await _deleteWithWindowsLockRetry(File('$dirPath/$surah.mp3'));
     await _deleteWithWindowsLockRetry(File('$dirPath/$surah.mp3.temp'));
     _surahTotalSizes.remove(_surahKey(category, reciterKey, surah));
+
+    // Also delete any legacy Windows Documents/audio copy so a deleted surah
+    // cannot resurrect via the legacy fallback path.
+    final legacyRoot = await _resolveLegacyWindowsAudioRoot();
+    if (legacyRoot != null) {
+      final recPath = getReciterPath(category, reciterKey);
+      final legacyDir = '${legacyRoot.path}/audio/$recPath';
+      await _deleteWithWindowsLockRetry(File('$legacyDir/$surahStr.mp3'));
+      await _deleteWithWindowsLockRetry(File('$legacyDir/$surahStr.mp3.temp'));
+      await _deleteWithWindowsLockRetry(File('$legacyDir/$surah.mp3'));
+      await _deleteWithWindowsLockRetry(File('$legacyDir/$surah.mp3.temp'));
+    }
 
     // Clean up any matching streaming cache file
     try {
