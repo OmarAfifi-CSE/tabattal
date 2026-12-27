@@ -159,7 +159,7 @@ def get_exact_media_duration(file_path: str) -> Optional[float]:
             "-of", "default=noprint_wrappers=1:nokey=1",
             file_path,
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        res = subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=45)
         val = float(res.stdout.strip())
         if not math.isnan(val) and val > 0:
             return val
@@ -221,6 +221,7 @@ _MAX_CONCURRENT_RENDERS = int(os.environ.get("VIDEO_EXPORT_MAX_CONCURRENT", "2")
 _rate_limit_store: Dict[str, List[float]] = {}
 _render_semaphore: Optional[asyncio.Semaphore] = None
 _active_renders: Dict[str, "asyncio.subprocess.Process"] = {}
+_background_tasks: set = set()
 
 
 def _render_sem() -> asyncio.Semaphore:
@@ -240,6 +241,15 @@ def _client_ip(request: Request) -> str:
 def _check_rate_limit(ip: str) -> bool:
     """Sliding-window per-IP limiter (best effort, per container)."""
     now = time.time()
+    # Periodically prune expired IP buckets so long-lived containers stay bounded.
+    if len(_rate_limit_store) > 1000:
+        stale_ips = [
+            k
+            for k, ts_list in _rate_limit_store.items()
+            if not any(now - t < _RATE_LIMIT_WINDOW for t in ts_list)
+        ]
+        for k in stale_ips:
+            _rate_limit_store.pop(k, None)
     hits = [t for t in _rate_limit_store.get(ip, []) if now - t < _RATE_LIMIT_WINDOW]
     if len(hits) >= _RATE_LIMIT_MAX:
         _rate_limit_store[ip] = hits
@@ -1173,11 +1183,12 @@ async def handle_export_video(request: Request) -> Response:
             return Response(content=video_bytes, status_code=200, headers=final_headers)
 
         except Exception as e:
+            print(f"[tabattal-export] Unexpected render error: {e}", flush=True)
             return JSONResponse(
                 status_code=500,
                 content={
                     "code": "INTERNAL_SERVER_ERROR",
-                    "message": str(e),
+                    "message": "Internal server processing error.",
                     "messageEn": "Internal server processing error.",
                     "messageAr": "حدث خطأ غير متوقع أثناء معالجة الفيديو في السيرفر.",
                 },
@@ -1196,7 +1207,9 @@ async def handle_export_video(request: Request) -> Response:
                         except Exception:
                             pass
 
-                asyncio.create_task(_delayed_cleanup(job_id))
+                cleanup_task = asyncio.create_task(_delayed_cleanup(job_id))
+                _background_tasks.add(cleanup_task)
+                cleanup_task.add_done_callback(_background_tasks.discard)
 
 
 # ---------------------------------------------------------------------------
