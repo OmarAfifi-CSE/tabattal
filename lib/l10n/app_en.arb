@@ -744,5 +744,28 @@
     "placeholders": {
       "juz": { "type": "String" }
     }
-  }
+  },
+  "audioModeContinuous": "Continuous",
+  "audioModeAyahRange": "Ayah Range",
+  "audioRangeFromAyah": "From Ayah",
+  "audioRangeToAyah": "To Ayah",
+  "audioRangeRepeatLabel": "Repeat Range",
+  "audioRangePerAyahRepeatLabel": "Repeat Each Ayah",
+  "audioRangeRepeatOnce": "Once (stop after range)",
+  "audioRangeRepeatTimes": "Repeat {count} times",
+  "@audioRangeRepeatTimes": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "audioRangeRepeatContinuous": "Continuous range repeat",
+  "audioRangePerAyahOnce": "Once (no repeat)",
+  "audioRangeSummary": "Surah {surah} • {count} verses",
+  "@audioRangeSummary": {
+    "placeholders": {
+      "surah": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "audioRangeClearTooltip": "Exit range repeat and continue Surah"
 }

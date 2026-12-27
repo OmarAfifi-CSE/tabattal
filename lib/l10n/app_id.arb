@@ -844,5 +844,28 @@
     "placeholders": {
       "juz": { "type": "String" }
     }
-  }
+  },
+  "audioModeContinuous": "Lanjut Terus",
+  "audioModeAyahRange": "Ulangi Rentang",
+  "audioRangeFromAyah": "Dari Ayat",
+  "audioRangeToAyah": "Sampai Ayat",
+  "audioRangeRepeatLabel": "Ulangi Rentang",
+  "audioRangePerAyahRepeatLabel": "Ulangi Setiap Ayat",
+  "audioRangeRepeatOnce": "Sekali (berhenti setelah rentang)",
+  "audioRangeRepeatTimes": "Ulangi {count} kali",
+  "@audioRangeRepeatTimes": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "audioRangeRepeatContinuous": "Ulangi rentang terus menerus",
+  "audioRangePerAyahOnce": "Sekali (tanpa ulang)",
+  "audioRangeSummary": "Surah {surah} • {count} ayat",
+  "@audioRangeSummary": {
+    "placeholders": {
+      "surah": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "audioRangeClearTooltip": "Hentikan ulangan rentang & lanjutkan surah"
 }

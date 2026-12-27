@@ -10,11 +10,11 @@ import '../../../../../core/network/audio_download_manager.dart';
 import '../../../../../core/services/audio_preferences_service.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/reciter_localization.dart';
-import '../../../../../core/utils/verse_ref.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/audio_bloc.dart';
-import '../../bloc/audio_event.dart';
+import '../shared/audio_repeat_mode_section.dart';
 import '../shared/audio_selector_button.dart';
+import '../shared/audio_settings_logic_mixin.dart';
 import '../shared/listening_only_notice_banner.dart';
 import '../shared/reciter_picker_modal.dart';
 import '../shared/surah_download_status_card.dart';
@@ -101,104 +101,24 @@ class _AudioSettingsSheetContent extends StatefulWidget {
       _AudioSettingsSheetContentState();
 }
 
-class _AudioSettingsSheetContentState
-    extends State<_AudioSettingsSheetContent> {
-  late String _selectedCategory;
-  late String _selectedReciter;
-  late int _selectedRepeatCount;
-  late bool _playOnce;
-
-  static const List<int> _repeatOptions = [0, 2, 3, -1];
-
-  String _getRepeatLabel(BuildContext context, int count) {
-    final l10n = AppLocalizations.of(context)!;
-    switch (count) {
-      case -1:
-        return l10n.audioRepeatContinuous;
-      case 0:
-        return l10n.audioRepeatNone;
-      case 2:
-        return l10n.audioRepeatTwice;
-      case 3:
-        return l10n.audioRepeatThrice;
-      default:
-        return l10n.audioRepeatNone;
-    }
-  }
+class _AudioSettingsSheetContentState extends State<_AudioSettingsSheetContent>
+    with AudioSettingsLogicMixin<_AudioSettingsSheetContent> {
+  @override
+  int? get initialVerseId => widget.verseId;
 
   @override
   void initState() {
     super.initState();
-    final bloc = context.read<AudioBloc>();
-    _selectedRepeatCount = bloc.currentRepeatCount;
-    _playOnce = bloc.playOnce;
-    if (!_repeatOptions.contains(_selectedRepeatCount)) {
-      _selectedRepeatCount = 0;
-    }
-
-    _selectedCategory = bloc.currentCategory;
-    _selectedReciter = bloc.currentReciter;
-  }
-
-  List<String> get _recitersForCategory =>
-      AudioDownloadManager.reciterCategories[_selectedCategory]!.keys.toList();
-
-  void _onCategoryChanged(String newCat) {
-    setState(() {
-      _selectedCategory = newCat;
-      final reciters = AudioDownloadManager.reciterCategories[newCat]!.keys
-          .toList();
-      _selectedReciter = reciters.first;
-    });
-  }
-
-  void _onReciterChanged(String newReciter) {
-    setState(() => _selectedReciter = newReciter);
-  }
-
-  void _onRepeatChanged(int repeatCount) {
-    setState(() => _selectedRepeatCount = repeatCount);
-    context.read<AudioBloc>().add(ChangeRepeatCount(repeatCount));
-  }
-
-  void _onPlayOnceChanged(bool value) {
-    setState(() => _playOnce = value);
-    context.read<AudioBloc>().add(ChangePlayOnce(value));
-  }
-
-  void _applyAndPlay() {
-    final bloc = context.read<AudioBloc>();
-    if (widget.verseId != null) {
-      bloc.add(
-        ChangeReciter(
-          _selectedCategory,
-          _selectedReciter,
-          restartPlayback: false,
-        ),
-      );
-      bloc.add(PlayVerse('', widget.verseId!));
-    } else {
-      bloc.add(
-        ChangeReciter(
-          _selectedCategory,
-          _selectedReciter,
-          restartPlayback: true,
-        ),
-      );
-    }
-    Navigator.pop(context);
+    initAudioSettingsState();
   }
 
   @override
   Widget build(BuildContext context) {
     final categories = AudioDownloadManager.reciterCategories.keys.toList();
-    final reciters = _recitersForCategory;
+    final reciters = recitersForCategory;
     final isLandscape =
         MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-    final audioBloc = context.read<AudioBloc>();
-    final targetSurah = widget.verseId != null
-        ? VerseRef.fromId(widget.verseId!).surah
-        : (audioBloc.currentPlayingSurah ?? 1);
+    final supportsTimings = selectedReciterSupportsTiming;
 
     return SafeArea(
       top: false,
@@ -277,7 +197,7 @@ class _AudioSettingsSheetContentState
                 AudioSelectorButton<String>(
                   icon: Icons.category_rounded,
                   label: AppLocalizations.of(context)!.audioTypeLabel,
-                  value: _selectedCategory,
+                  value: selectedCategory,
                   items: categories,
                   height: (isLandscape ? 50.0 : 58.0).h,
                   itemHeight: (isLandscape ? 38.0 : 46.0).h,
@@ -286,7 +206,7 @@ class _AudioSettingsSheetContentState
                   valueFontSize: (isLandscape ? 14.5 : 18.0).sp,
                   itemFontSize: (isLandscape ? 15.0 : 18.5).sp,
                   iconSize: (isLandscape ? 20.0 : 26.0).sp,
-                  onChanged: (val) => _onCategoryChanged(val),
+                  onChanged: (val) => onCategoryChanged(val),
                   labelBuilder: (item) =>
                       ReciterLocalization.localize(context, item),
                 ),
@@ -296,7 +216,7 @@ class _AudioSettingsSheetContentState
                 AudioSelectorButton<String>(
                   icon: Icons.mic_rounded,
                   label: AppLocalizations.of(context)!.audioReciterLabel,
-                  value: _selectedReciter,
+                  value: selectedReciter,
                   items: reciters,
                   height: (isLandscape ? 50.0 : 58.0).h,
                   itemHeight: (isLandscape ? 38.0 : 46.0).h,
@@ -305,127 +225,79 @@ class _AudioSettingsSheetContentState
                   valueFontSize: (isLandscape ? 14.5 : 18.0).sp,
                   itemFontSize: (isLandscape ? 15.0 : 18.5).sp,
                   iconSize: (isLandscape ? 20.0 : 26.0).sp,
-                  onTap: (_selectedCategory == 'مرتل')
+                  onTap: (selectedCategory == 'مرتل')
                       ? () async {
                           final chosen = await ReciterPickerModal.showAsDialog(
                             context: context,
-                            selectedCategory: _selectedCategory,
-                            selectedReciter: _selectedReciter,
+                            selectedCategory: selectedCategory,
+                            selectedReciter: selectedReciter,
                             reciters: reciters,
                             audioPrefs: widget.audioPrefs,
                           );
                           if (chosen != null) {
-                            _onReciterChanged(chosen);
+                            onReciterChanged(chosen);
                           }
                         }
                       : null,
-                  onChanged: (val) => _onReciterChanged(val),
+                  onChanged: (val) => onReciterChanged(val),
                   labelBuilder: (item) =>
                       ReciterLocalization.localize(context, item),
                 ),
-                Builder(
-                  builder: (context) {
-                    final reciterPath = ReciterCatalog.getReciterPath(
-                      _selectedCategory,
-                      _selectedReciter,
-                    );
-                    if (!ReciterCatalog.hasTimingForSurah(
-                      reciterPath,
-                      targetSurah,
-                    )) {
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(height: 8.h),
-                          ListeningOnlyNoticeBanner(
-                            margin: EdgeInsets.zero,
-                            compact: true,
-                            reciterName: _selectedReciter,
-                            reciterPath: reciterPath,
-                            surahNumber: targetSurah,
-                          ),
-                        ],
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  },
-                ),
+                if (!supportsTimings) ...[
+                  SizedBox(height: 8.h),
+                  ListeningOnlyNoticeBanner(
+                    margin: EdgeInsets.zero,
+                    compact: true,
+                    reciterName: selectedReciter,
+                    reciterPath: ReciterCatalog.getReciterPath(
+                      selectedCategory,
+                      selectedReciter,
+                    ),
+                    surahNumber: targetSurah,
+                  ),
+                ],
                 SizedBox(height: (isLandscape ? 10.0 : 14.0).h),
 
-                // ── Repeat Selector
-                AudioSelectorButton<int>(
-                  icon: Icons.repeat_rounded,
-                  label: AppLocalizations.of(context)!.audioRepeatLabel,
-                  value: _selectedRepeatCount,
-                  items: _repeatOptions,
-                  height: (isLandscape ? 50.0 : 58.0).h,
+                // ── Repeat Mode Section (Continuous vs Ayah Range)
+                AudioRepeatModeSection(
+                  supportsVerseTimings: supportsTimings,
+                  isRangeMode: isRangeMode,
+                  surahNumber: targetSurah,
+                  totalAyahsInSurah: totalAyahsInSurah,
+                  continuousRepeatCount: selectedRepeatCount,
+                  playOnce: playOnce,
+                  rangeStartAyah: rangeStartAyah,
+                  rangeEndAyah: rangeEndAyah,
+                  rangeRepeatCount: rangeRepeatCount,
+                  rangePerAyahRepeat: rangePerAyahRepeat,
+                  onModeChanged: onRepeatModeChanged,
+                  onContinuousRepeatChanged: onContinuousRepeatChanged,
+                  onPlayOnceChanged: onPlayOnceChanged,
+                  onRangeStartAyahChanged: onRangeStartAyahChanged,
+                  onRangeEndAyahChanged: onRangeEndAyahChanged,
+                  onRangeRepeatCountChanged: onRangeRepeatCountChanged,
+                  onRangePerAyahRepeatChanged: onRangePerAyahRepeatChanged,
+                  selectorHeight: (isLandscape ? 50.0 : 58.0).h,
                   itemHeight: (isLandscape ? 32.0 : 38.0).h,
-                  maxHeight: 140.h,
+                  maxMenuHeight: 140.h,
                   labelFontSize: (isLandscape ? 12.0 : 15.0).sp,
                   valueFontSize: (isLandscape ? 14.5 : 18.0).sp,
                   itemFontSize: (isLandscape ? 14.5 : 17.0).sp,
                   iconSize: (isLandscape ? 20.0 : 26.0).sp,
-                  onChanged: _onRepeatChanged,
-                  labelBuilder: (item) => _getRepeatLabel(context, item),
-                ),
-                SizedBox(height: (isLandscape ? 10.0 : 16.0).h),
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: (isLandscape ? 14.0 : 18.0).w,
-                    vertical: (isLandscape ? 6.0 : 10.0).h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceCream,
-                    borderRadius: BorderRadius.circular(14.r),
-                    border: Border.all(
-                      color: AppColors.accentGold.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.play_circle_outline_rounded,
-                              color: AppColors.accentGold,
-                              size: (isLandscape ? 22.0 : 28.0).sp,
-                            ),
-                            SizedBox(width: (isLandscape ? 10.0 : 12.0).w),
-                            Flexible(
-                              child: Text(
-                                AppLocalizations.of(context)!.menuListenOnce,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: (isLandscape ? 15.0 : 19.0).sp,
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Switch(
-                        value: _playOnce,
-                        activeTrackColor: AppColors.accentGold.withValues(
-                          alpha: 0.5,
-                        ),
-                        activeThumbColor: AppColors.accentGold,
-                        onChanged: _onPlayOnceChanged,
-                      ),
-                    ],
-                  ),
+                  switchTitleFontSize: (isLandscape ? 15.0 : 19.0).sp,
+                  switchIconSize: (isLandscape ? 22.0 : 28.0).sp,
+                  switchPaddingH: (isLandscape ? 14.0 : 18.0).w,
+                  switchPaddingV: (isLandscape ? 6.0 : 10.0).h,
+                  cardRadius: 14.r,
+                  spacing: (isLandscape ? 10.0 : 14.0).h,
                 ),
                 if (!kIsWeb) ...[
                   SizedBox(height: (isLandscape ? 10.0 : 12.0).h),
                   // ── Download Status & 1-Tap Offline Download
                   SurahDownloadStatusCard(
                     surahNumber: targetSurah,
-                    category: _selectedCategory,
-                    reciterKey: _selectedReciter,
+                    category: selectedCategory,
+                    reciterKey: selectedReciter,
                   ),
                 ],
                 SizedBox(height: (isLandscape ? 12.0 : 16.0).h),
@@ -458,7 +330,7 @@ class _AudioSettingsSheetContentState
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  onPressed: _applyAndPlay,
+                  onPressed: applyAndPlay,
                 ),
               ],
             ),

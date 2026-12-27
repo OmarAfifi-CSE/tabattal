@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -10,6 +11,7 @@ import 'package:tabattal/core/bloc/locale/locale_cubit.dart';
 import 'package:tabattal/core/error/either.dart';
 import 'package:tabattal/core/error/failures.dart';
 import 'package:tabattal/core/services/audio_preferences_service.dart';
+import 'package:tabattal/features/quran_audio/domain/entities/ayah_repeat_range.dart';
 import 'package:tabattal/features/quran_audio/presentation/bloc/audio_bloc.dart';
 import 'package:tabattal/features/quran_audio/presentation/bloc/audio_event.dart';
 import 'package:tabattal/features/quran_audio/presentation/bloc/audio_state.dart';
@@ -240,6 +242,16 @@ class FakeAudioBloc extends Bloc<AudioEvent, AudioState> implements AudioBloc {
 
   @override
   Stream<DateTime?> get sleepTimerEndTimeStream => const Stream.empty();
+
+  @override
+  AyahRepeatRange? get activeRepeatRange => null;
+
+  @override
+  int get rangePerAyahRepeatCount => 0;
+
+  @override
+  ValueListenable<AyahRepeatRangeProgress?> get repeatRangeProgressListenable =>
+      ValueNotifier<AyahRepeatRangeProgress?>(null);
 }
 
 void main() {

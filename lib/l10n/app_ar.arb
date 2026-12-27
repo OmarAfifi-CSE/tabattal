@@ -744,5 +744,28 @@
     "placeholders": {
       "juz": { "type": "String" }
     }
-  }
+  },
+  "audioModeContinuous": "تلاوة متواصلة",
+  "audioModeAyahRange": "تكرار نطاق آيات",
+  "audioRangeFromAyah": "من آية",
+  "audioRangeToAyah": "إلى آية",
+  "audioRangeRepeatLabel": "تكرار النطاق",
+  "audioRangePerAyahRepeatLabel": "تكرار كل آية داخل النطاق",
+  "audioRangeRepeatOnce": "مرة واحدة (توقف بعد النطاق)",
+  "audioRangeRepeatTimes": "تكرار {count} مرات",
+  "@audioRangeRepeatTimes": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "audioRangeRepeatContinuous": "تكرار مستمر للنطاق",
+  "audioRangePerAyahOnce": "بدون تكرار (مرة واحدة)",
+  "audioRangeSummary": "سورة {surah} • {count} آيات",
+  "@audioRangeSummary": {
+    "placeholders": {
+      "surah": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "audioRangeClearTooltip": "إيقاف تكرار النطاق ومتابعة السورة"
 }

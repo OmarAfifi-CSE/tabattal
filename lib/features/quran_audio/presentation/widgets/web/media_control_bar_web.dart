@@ -13,6 +13,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/audio_bloc.dart';
 import '../../bloc/audio_event.dart';
 import '../../bloc/audio_state.dart';
+import '../shared/audio_range_active_pill.dart';
 import '../shared/audio_volume_capsule.dart';
 import '../shared/reciter_category_badge.dart';
 import '../shared/sleep_timer_selector_menu.dart';
@@ -306,6 +307,10 @@ class _WebLandscapeHorizonBar extends StatelessWidget {
             ),
 
             SizedBox(width: 6.w),
+            AudioRangeActivePill(
+              compact: true,
+              margin: EdgeInsets.only(right: 4.w),
+            ),
             Container(
               width: 1.w,
               height: 16.h,
@@ -633,6 +638,7 @@ class _WebExpandedPlayer extends StatelessWidget {
               ),
             ],
           ),
+          AudioRangeActivePill(margin: EdgeInsets.only(top: 4.h)),
           SizedBox(height: 4.h),
           const _WebPlaybackRow(),
         ],

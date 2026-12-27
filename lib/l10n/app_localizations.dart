@@ -2468,6 +2468,78 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'ج {juz}'**
   String scrollbarJuzShort(String juz);
+
+  /// No description provided for @audioModeContinuous.
+  ///
+  /// In ar, this message translates to:
+  /// **'تلاوة متواصلة'**
+  String get audioModeContinuous;
+
+  /// No description provided for @audioModeAyahRange.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكرار نطاق آيات'**
+  String get audioModeAyahRange;
+
+  /// No description provided for @audioRangeFromAyah.
+  ///
+  /// In ar, this message translates to:
+  /// **'من آية'**
+  String get audioRangeFromAyah;
+
+  /// No description provided for @audioRangeToAyah.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلى آية'**
+  String get audioRangeToAyah;
+
+  /// No description provided for @audioRangeRepeatLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكرار النطاق'**
+  String get audioRangeRepeatLabel;
+
+  /// No description provided for @audioRangePerAyahRepeatLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكرار كل آية داخل النطاق'**
+  String get audioRangePerAyahRepeatLabel;
+
+  /// No description provided for @audioRangeRepeatOnce.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرة واحدة (توقف بعد النطاق)'**
+  String get audioRangeRepeatOnce;
+
+  /// No description provided for @audioRangeRepeatTimes.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكرار {count} مرات'**
+  String audioRangeRepeatTimes(int count);
+
+  /// No description provided for @audioRangeRepeatContinuous.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكرار مستمر للنطاق'**
+  String get audioRangeRepeatContinuous;
+
+  /// No description provided for @audioRangePerAyahOnce.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدون تكرار (مرة واحدة)'**
+  String get audioRangePerAyahOnce;
+
+  /// No description provided for @audioRangeSummary.
+  ///
+  /// In ar, this message translates to:
+  /// **'سورة {surah} • {count} آيات'**
+  String audioRangeSummary(String surah, int count);
+
+  /// No description provided for @audioRangeClearTooltip.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف تكرار النطاق ومتابعة السورة'**
+  String get audioRangeClearTooltip;
 }
 
 class _AppLocalizationsDelegate

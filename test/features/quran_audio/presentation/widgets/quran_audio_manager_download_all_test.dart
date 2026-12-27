@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tabattal/core/network/audio_download_manager.dart';
+import 'package:tabattal/features/quran_audio/domain/entities/ayah_repeat_range.dart';
 import 'package:tabattal/features/quran_audio/presentation/bloc/audio_bloc.dart';
 import 'package:tabattal/features/quran_audio/presentation/bloc/audio_event.dart';
 import 'package:tabattal/features/quran_audio/presentation/bloc/audio_state.dart';
@@ -49,6 +51,16 @@ class _StubAudioBloc extends Bloc<AudioEvent, AudioState> implements AudioBloc {
 
   @override
   Stream<DateTime?> get sleepTimerEndTimeStream => const Stream.empty();
+
+  @override
+  AyahRepeatRange? get activeRepeatRange => null;
+
+  @override
+  int get rangePerAyahRepeatCount => 0;
+
+  @override
+  ValueListenable<AyahRepeatRangeProgress?> get repeatRangeProgressListenable =>
+      ValueNotifier<AyahRepeatRangeProgress?>(null);
 }
 
 class _FakeAudioDownloadManager extends Fake implements AudioDownloadManager {

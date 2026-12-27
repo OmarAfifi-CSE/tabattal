@@ -20,6 +20,7 @@ import '../../../../core/utils/reciter_localization.dart';
 import '../../../../core/utils/verse_ref.dart';
 import '../../data/models/surah_timing_model.dart';
 import '../../data/services/surah_audio_timing_service.dart';
+import '../../domain/entities/ayah_repeat_range.dart';
 import 'audio_event.dart';
 import 'audio_state.dart';
 
@@ -44,12 +45,30 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
   int? _currentPlayingSurah;
   int? _currentPlayingAyah;
   int _playedCount = 0;
+  AyahRepeatRange? _repeatRange;
+  int _rangePerAyahRepeatCount = 0;
+  int _rangePlayedCycles = 0;
+  final ValueNotifier<AyahRepeatRangeProgress?> _repeatRangeProgressNotifier =
+      ValueNotifier<AyahRepeatRangeProgress?>(null);
   int _playlistGeneration = 0;
   int _activePlaylistGeneration = 0;
   bool _isPlayingOnce = false;
   bool _isSeekingRepeat = false;
   bool _isRepeatSeekPending = false;
   int? _repeatingAyah;
+
+  void _setRepeatRangeState(AyahRepeatRange? range, {int playedCycles = 0}) {
+    _repeatRange = range;
+    _rangePlayedCycles = playedCycles;
+    _repeatRangeProgressNotifier.value = range == null
+        ? null
+        : AyahRepeatRangeProgress(range: range, currentCycle: playedCycles + 1);
+  }
+
+  void _clearRepeatRange() {
+    _rangePerAyahRepeatCount = 0;
+    _setRepeatRangeState(null);
+  }
 
   void _clearRepeatSeekGuard() {
     _isSeekingRepeat = false;
@@ -101,6 +120,10 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
   String get currentCategory => _currentCategory;
   int get currentRepeatCount => _currentRepeatCount;
   bool get playOnce => _playOnce;
+  AyahRepeatRange? get activeRepeatRange => _repeatRange;
+  int get rangePerAyahRepeatCount => _rangePerAyahRepeatCount;
+  ValueListenable<AyahRepeatRangeProgress?> get repeatRangeProgressListenable =>
+      _repeatRangeProgressNotifier;
   int? get currentPlayingSurah => _currentPlayingSurah;
   int? get activeOrLoadingSurah => _currentPlayingSurah ?? _loadingSurah;
   int? get currentPlayingAyah => _currentPlayingAyah;
@@ -137,6 +160,8 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     on<ChangeReciter>(_onChangeReciter);
     on<ChangeRepeatCount>(_onChangeRepeatCount);
     on<ChangePlayOnce>(_onChangePlayOnce);
+    on<SetAyahRepeatRange>(_onSetAyahRepeatRange);
+    on<ClearAyahRepeatRange>(_onClearAyahRepeatRange);
     on<SetSleepTimer>(_onSetSleepTimer);
     on<CancelSleepTimer>(_onCancelSleepTimer);
     on<AudioErrorEvent>((event, emit) => emit(AudioError(event.message)));
@@ -176,6 +201,47 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     _bindPlayerStreams();
   }
 
+  void _triggerRangeEnd(
+    SurahTimings timings,
+    AyahRepeatRange range, {
+    bool resumeAfterSeek = false,
+  }) {
+    final bool hasMoreCycles =
+        range.isInfinite || (_rangePlayedCycles + 1 < range.repeatCount);
+    if (!hasMoreCycles) {
+      add(const StopAudio());
+      return;
+    }
+
+    final nextPlayed = _rangePlayedCycles + 1;
+    _setRepeatRangeState(range, playedCycles: nextPlayed);
+    final startVerse =
+        timings.getVerse(range.startAyah) ?? timings.verseTimings.first;
+    _currentPlayingAyah = startVerse.ayah;
+    _playedCount = 0;
+    _isSeekingRepeat = true;
+    _isRepeatSeekPending = true;
+    _seekIssuedAt = DateTime.now();
+    _repeatingAyah = startVerse.ayah;
+    add(
+      AudioStateChanged(
+        currentVerseId: startVerse.verseId,
+        isPlaying: resumeAfterSeek || _audioPlayer.playing,
+      ),
+    );
+    unawaited(_updateMediaItem(VerseRef(startVerse.surah, startVerse.ayah)));
+    _audioPlayer.seek(_safeSeekTarget(startVerse)).whenComplete(() {
+      if (resumeAfterSeek) {
+        unawaited(_audioPlayer.play());
+      }
+      Future.delayed(const Duration(milliseconds: 600), () {
+        if (_isSeekingRepeat && _repeatingAyah == startVerse.ayah) {
+          _clearRepeatSeekGuard();
+        }
+      });
+    });
+  }
+
   void _bindPlayerStreams() {
     _playerStateSubscription?.cancel();
     _playbackEventSubscription?.cancel();
@@ -191,6 +257,12 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
         final verse = timings.findVerseAt(pos);
         if (verse == null) return;
 
+        final activeRange =
+            _repeatRange != null &&
+                _currentPlayingSurah == _repeatRange!.surahNumber
+            ? _repeatRange
+            : null;
+
         // Active verse transition: notify UI for instant highlight and update media metadata
         if (_currentPlayingAyah != verse.ayah) {
           // Guard: While actively seeking to repeat the current verse, ignore transient
@@ -198,6 +270,34 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
           if (_isSeekingRepeat &&
               _repeatingAyah != null &&
               _repeatingAyah == _currentPlayingAyah) {
+            return;
+          }
+          // Overshoot guard for Ayah Range Repeat: if a coarse position tick
+          // jumped past activeRange.endAyah before the 120ms boundary fired,
+          // handle range completion/loop right here without leaking into endAyah+1.
+          if (activeRange != null &&
+              verse.ayah > activeRange.endAyah &&
+              !_isSeekingRepeat) {
+            if (_rangePerAyahRepeatCount > 1 &&
+                _playedCount + 1 < _rangePerAyahRepeatCount) {
+              final endVerse = timings.getVerse(activeRange.endAyah);
+              if (endVerse != null) {
+                _isSeekingRepeat = true;
+                _isRepeatSeekPending = true;
+                _seekIssuedAt = DateTime.now();
+                _repeatingAyah = endVerse.ayah;
+                _playedCount++;
+                _audioPlayer.seek(_safeSeekTarget(endVerse)).whenComplete(() {
+                  Future.delayed(const Duration(milliseconds: 600), () {
+                    if (_isSeekingRepeat && _repeatingAyah == endVerse.ayah) {
+                      _clearRepeatSeekGuard();
+                    }
+                  });
+                });
+                return;
+              }
+            }
+            _triggerRangeEnd(timings, activeRange);
             return;
           }
           _currentPlayingAyah = verse.ayah;
@@ -229,7 +329,25 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
         // Repeat count & Play Once management at verse boundary
         final msRemaining = (verse.end - pos).inMilliseconds;
         if (msRemaining <= 120 && msRemaining >= -250 && !_isSeekingRepeat) {
-          if (_currentRepeatCount == -1) {
+          if (activeRange != null) {
+            if (_rangePerAyahRepeatCount > 1 &&
+                _playedCount + 1 < _rangePerAyahRepeatCount) {
+              _isSeekingRepeat = true;
+              _isRepeatSeekPending = true;
+              _seekIssuedAt = DateTime.now();
+              _repeatingAyah = verse.ayah;
+              _playedCount++;
+              _audioPlayer.seek(_safeSeekTarget(verse)).whenComplete(() {
+                Future.delayed(const Duration(milliseconds: 600), () {
+                  if (_isSeekingRepeat && _repeatingAyah == verse.ayah) {
+                    _clearRepeatSeekGuard();
+                  }
+                });
+              });
+            } else if (verse.ayah >= activeRange.endAyah) {
+              _triggerRangeEnd(timings, activeRange);
+            }
+          } else if (_currentRepeatCount == -1) {
             _isSeekingRepeat = true;
             _isRepeatSeekPending = true;
             _seekIssuedAt = DateTime.now();
@@ -269,6 +387,89 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     _playerStateSubscription = _audioPlayer.playerStateStream.listen((state) {
       if (_activePlaylistGeneration == 0) return;
       if (state.processingState == ProcessingState.completed) {
+        final activeRange =
+            _repeatRange != null &&
+                _currentPlayingSurah == _repeatRange!.surahNumber
+            ? _repeatRange
+            : null;
+
+        if (activeRange != null) {
+          if (_isRepeatSeekPending &&
+              _currentSurahTimings != null &&
+              _currentSurahTimings!.verseTimings.isNotEmpty &&
+              (_repeatingAyah == activeRange.startAyah ||
+                  _repeatingAyah == activeRange.endAyah)) {
+            unawaited(_audioPlayer.play());
+            return;
+          }
+
+          if (_isSingleVersePlayback) {
+            if (_rangePerAyahRepeatCount > 1 &&
+                _playedCount + 1 < _rangePerAyahRepeatCount) {
+              _playedCount++;
+              _audioPlayer.seek(Duration.zero).then((_) {
+                _audioPlayer.play();
+              });
+              return;
+            }
+            final currentAyah = _currentPlayingAyah ?? activeRange.startAyah;
+            if (currentAyah < activeRange.endAyah) {
+              add(
+                PlayVerse(
+                  '',
+                  VerseRef(activeRange.surahNumber, currentAyah + 1).verseId,
+                ),
+              );
+            } else if (activeRange.isInfinite ||
+                _rangePlayedCycles + 1 < activeRange.repeatCount) {
+              _setRepeatRangeState(
+                activeRange,
+                playedCycles: _rangePlayedCycles + 1,
+              );
+              add(
+                PlayVerse(
+                  '',
+                  VerseRef(
+                    activeRange.surahNumber,
+                    activeRange.startAyah,
+                  ).verseId,
+                ),
+              );
+            } else {
+              add(const StopAudio());
+            }
+            return;
+          }
+
+          if (_currentSurahTimings != null &&
+              _currentSurahTimings!.verseTimings.isNotEmpty) {
+            final timings = _currentSurahTimings!;
+            final lastVerse = timings.verseTimings.last;
+            if (_rangePerAyahRepeatCount > 1 &&
+                _playedCount + 1 < _rangePerAyahRepeatCount) {
+              _playedCount++;
+              _currentPlayingAyah = lastVerse.ayah;
+              _isSeekingRepeat = true;
+              _isRepeatSeekPending = true;
+              _seekIssuedAt = DateTime.now();
+              _repeatingAyah = lastVerse.ayah;
+              _audioPlayer.seek(_safeSeekTarget(lastVerse)).then((_) {
+                _audioPlayer.play();
+              });
+              Future.delayed(const Duration(milliseconds: 600), () {
+                if (_isSeekingRepeat && _repeatingAyah == lastVerse.ayah) {
+                  _clearRepeatSeekGuard();
+                }
+              });
+              return;
+            }
+            _triggerRangeEnd(timings, activeRange, resumeAfterSeek: true);
+            return;
+          }
+          add(const StopAudio());
+          return;
+        }
+
         if (_isPlayingOnce) {
           add(const StopAudio());
           return;
@@ -403,6 +604,7 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
         _currentPlayingAyah = null;
         _currentAudioPath = null;
         _playedCount = 0;
+        _clearRepeatRange();
         _clearRepeatSeekGuard();
         _isSingleVersePlayback = false;
 
@@ -431,6 +633,14 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     final verse = VerseRef.fromId(event.verseId);
     final int myGen = ++_playlistGeneration;
     _isPlayingOnce = _playOnce;
+
+    // If the user explicitly starts playing a verse outside the active repeat
+    // range (or in another surah), clear range mode automatically so they are
+    // never unexpectedly trapped inside an old loop.
+    if (_repeatRange != null &&
+        !_repeatRange!.contains(verse.surah, verse.ayah)) {
+      _clearRepeatRange();
+    }
 
     // Case 1: Same surah already active — sub-millisecond instant seek
     if (_currentPlayingSurah == verse.surah && _activePlaylistGeneration > 0) {
@@ -644,7 +854,13 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
       );
       if (_playlistGeneration != myGen) return;
 
-      if (_currentRepeatCount == -1 && isTimingUnavailable) {
+      if (isTimingUnavailable) {
+        _clearRepeatRange();
+      }
+
+      if (_repeatRange == null &&
+          _currentRepeatCount == -1 &&
+          isTimingUnavailable) {
         await _audioPlayer.setLoopMode(LoopMode.one);
       } else {
         await _audioPlayer.setLoopMode(LoopMode.off);
@@ -745,6 +961,7 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     _currentPlayingAyah = null;
     _currentAudioPath = null;
     _playedCount = 0;
+    _clearRepeatRange();
     _clearRepeatSeekGuard();
     _isSingleVersePlayback = false;
     _sleepTimer?.cancel();
@@ -763,8 +980,20 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
 
     if (_currentSurahTimings != null &&
         _currentSurahTimings!.verseTimings.isNotEmpty) {
-      if (_currentPlayingAyah! < surahLength) {
-        final nextAyah = _currentPlayingAyah! + 1;
+      final activeRange =
+          _repeatRange != null &&
+              _currentPlayingSurah == _repeatRange!.surahNumber
+          ? _repeatRange
+          : null;
+      final int? nextAyah = activeRange != null
+          ? (_currentPlayingAyah! < activeRange.endAyah
+                ? _currentPlayingAyah! + 1
+                : activeRange.startAyah)
+          : (_currentPlayingAyah! < surahLength
+                ? _currentPlayingAyah! + 1
+                : null);
+
+      if (nextAyah != null) {
         final nextVerse = _currentSurahTimings!.getVerse(nextAyah);
         if (nextVerse != null) {
           _currentPlayingAyah = nextAyah;
@@ -831,6 +1060,47 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
 
     if (_currentSurahTimings != null &&
         _currentSurahTimings!.verseTimings.isNotEmpty) {
+      final activeRange =
+          _repeatRange != null &&
+              _currentPlayingSurah == _repeatRange!.surahNumber
+          ? _repeatRange
+          : null;
+      if (activeRange != null) {
+        final targetAyah = _currentPlayingAyah! > activeRange.startAyah
+            ? _currentPlayingAyah! - 1
+            : activeRange.startAyah;
+        final targetVerse = _currentSurahTimings!.getVerse(targetAyah);
+        if (targetVerse != null) {
+          _currentPlayingAyah = targetAyah;
+          _playedCount = 0;
+          _isSeekingRepeat = true;
+          _seekIssuedAt = DateTime.now();
+          _repeatingAyah = targetAyah;
+          emit(
+            AudioPlaying(
+              targetVerse.verseId,
+              isTimingUnavailable: !hasActiveVerseTimings,
+            ),
+          );
+          unawaited(
+            _updateMediaItem(VerseRef(_currentPlayingSurah!, targetAyah)),
+          );
+          try {
+            await _audioPlayer.seek(_safeSeekTarget(targetVerse));
+            if (!_audioPlayer.playing) unawaited(_audioPlayer.play());
+            Future.delayed(const Duration(milliseconds: 600), () {
+              if (_isSeekingRepeat && _repeatingAyah == targetAyah) {
+                _clearRepeatSeekGuard();
+              }
+            });
+            return;
+          } catch (_) {
+            _clearRepeatSeekGuard();
+            add(PlayVerse('', targetVerse.verseId));
+            return;
+          }
+        }
+      }
       if (_currentPlayingAyah! > 1) {
         final prevAyah = _currentPlayingAyah! - 1;
         final prevVerse = _currentSurahTimings!.getVerse(prevAyah);
@@ -972,6 +1242,7 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
         _currentPlayingAyah = null;
         _currentAudioPath = null;
         _currentSurahTimings = null;
+        _clearRepeatRange();
         emit(AudioIdle());
       } else {
         emit(AudioPaused(verseId));
@@ -1021,7 +1292,8 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
   ) async {
     _currentRepeatCount = event.repeatCount;
     await _prefs.saveRepeatCount(event.repeatCount);
-    if (_currentRepeatCount == -1 &&
+    if (_repeatRange == null &&
+        _currentRepeatCount == -1 &&
         (_currentSurahTimings == null ||
             _currentSurahTimings!.verseTimings.isEmpty)) {
       await _audioPlayer.setLoopMode(LoopMode.one);
@@ -1046,6 +1318,47 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     _playOnce = event.playOnce;
     _isPlayingOnce = event.playOnce;
     _prefs.savePlayOnce(event.playOnce);
+  }
+
+  Future<void> _onSetAyahRepeatRange(
+    SetAyahRepeatRange event,
+    Emitter<AudioState> emit,
+  ) async {
+    final normalized = event.range.normalized();
+    final safePerAyah = event.perAyahRepeatCount == -1
+        ? 0
+        : (event.perAyahRepeatCount < 0 ? 0 : event.perAyahRepeatCount);
+    _rangePerAyahRepeatCount = safePerAyah;
+    _setRepeatRangeState(normalized, playedCycles: 0);
+    await _audioPlayer.setLoopMode(LoopMode.off);
+
+    if (event.startPlayback) {
+      add(
+        PlayVerse(
+          '',
+          VerseRef(normalized.surahNumber, normalized.startAyah).verseId,
+        ),
+      );
+    } else if (_currentPlayingSurah != null &&
+        _currentPlayingAyah != null &&
+        !normalized.contains(_currentPlayingSurah!, _currentPlayingAyah!)) {
+      add(
+        PlayVerse(
+          '',
+          VerseRef(normalized.surahNumber, normalized.startAyah).verseId,
+        ),
+      );
+    }
+  }
+
+  Future<void> _onClearAyahRepeatRange(
+    ClearAyahRepeatRange event,
+    Emitter<AudioState> emit,
+  ) async {
+    _clearRepeatRange();
+    if (_currentRepeatCount == -1 && !hasActiveVerseTimings) {
+      await _audioPlayer.setLoopMode(LoopMode.one);
+    }
   }
 
   void _setSleepTimerEndTime(DateTime? value) {
@@ -1504,6 +1817,7 @@ class AudioBloc extends Bloc<AudioEvent, AudioState> {
     _actionSubscription?.cancel();
     _sleepTimer?.cancel();
     _sleepTimerEndController.close();
+    _repeatRangeProgressNotifier.dispose();
     _audioPlayer.dispose();
     return super.close();
   }

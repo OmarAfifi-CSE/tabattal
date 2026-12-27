@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:just_audio/just_audio.dart' show PlayerException;
 
+import '../../domain/entities/ayah_repeat_range.dart';
+
 abstract class AudioEvent extends Equatable {
   const AudioEvent();
 
@@ -111,6 +113,30 @@ class ChangePlayOnce extends AudioEvent {
   const ChangePlayOnce(this.playOnce);
   @override
   List<Object> get props => [playOnce];
+}
+
+class SetAyahRepeatRange extends AudioEvent {
+  final AyahRepeatRange range;
+
+  /// Optional per-ayah repeat count inside this range (`0` = once, `2`, `3`, `5`).
+  /// Kept isolated from the user's continuous-listening repeat preference.
+  final int perAyahRepeatCount;
+
+  /// When `true`, immediately starts (or seeks) playback at `range.startAyah`.
+  final bool startPlayback;
+
+  const SetAyahRepeatRange({
+    required this.range,
+    this.perAyahRepeatCount = 0,
+    this.startPlayback = false,
+  });
+
+  @override
+  List<Object> get props => [range, perAyahRepeatCount, startPlayback];
+}
+
+class ClearAyahRepeatRange extends AudioEvent {
+  const ClearAyahRepeatRange();
 }
 
 class SetSleepTimer extends AudioEvent {

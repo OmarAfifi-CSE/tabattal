@@ -13,6 +13,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/audio_bloc.dart';
 import '../../bloc/audio_event.dart';
 import '../../bloc/audio_state.dart';
+import '../shared/audio_range_active_pill.dart';
 import '../shared/sleep_timer_selector_menu.dart';
 import '../shared/surah_download_status_card.dart';
 import 'audio_settings_sheet_mobile.dart';
@@ -208,6 +209,7 @@ class _MobileExpandedPlayer extends StatelessWidget {
               ),
             ],
           ),
+          AudioRangeActivePill(margin: EdgeInsets.only(top: 4.h)),
           const _MobilePlaybackRow(),
         ],
       ),

@@ -1368,4 +1368,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String scrollbarJuzShort(String juz) {
     return 'Juz\' $juz';
   }
+
+  @override
+  String get audioModeContinuous => 'Continuous';
+
+  @override
+  String get audioModeAyahRange => 'Ayah Range';
+
+  @override
+  String get audioRangeFromAyah => 'From Ayah';
+
+  @override
+  String get audioRangeToAyah => 'To Ayah';
+
+  @override
+  String get audioRangeRepeatLabel => 'Repeat Range';
+
+  @override
+  String get audioRangePerAyahRepeatLabel => 'Repeat Each Ayah';
+
+  @override
+  String get audioRangeRepeatOnce => 'Once (stop after range)';
+
+  @override
+  String audioRangeRepeatTimes(int count) {
+    return 'Repeat $count times';
+  }
+
+  @override
+  String get audioRangeRepeatContinuous => 'Continuous range repeat';
+
+  @override
+  String get audioRangePerAyahOnce => 'Once (no repeat)';
+
+  @override
+  String audioRangeSummary(String surah, int count) {
+    return 'Surah $surah • $count verses';
+  }
+
+  @override
+  String get audioRangeClearTooltip => 'Exit range repeat and continue Surah';
 }
