@@ -40,6 +40,14 @@ class _CachedDynamicLayout {
   double get verseHeight => versePainter.height;
   double get tafsirAndTranslationHeight =>
       (totalContentHeight - versePainter.height).clamp(0.0, totalContentHeight);
+
+  void dispose() {
+    versePainter.dispose();
+    tafsirBadgePainter?.dispose();
+    tafsirTextPainter?.dispose();
+    translationBadgePainter?.dispose();
+    translationTextPainter?.dispose();
+  }
 }
 
 class VerseOverlayCropResult {
@@ -57,11 +65,57 @@ class VerseOverlayCropResult {
 class CanvasOverlayGenerator {
   const CanvasOverlayGenerator();
 
+  static const int _maxDynamicLayoutCacheEntries = 200;
+  static const int _maxScaleCacheEntries = 200;
+
   static final Map<String, _CachedDynamicLayout> _dynamicLayoutCache = {};
   static final Map<String, double> _lineFitScaleCache = {};
   static final Map<String, double> _wholeVerseProjectScaleCache = {};
 
+  static int get dynamicLayoutCacheSize => _dynamicLayoutCache.length;
+
+  static _CachedDynamicLayout? _getCachedDynamicLayout(String key) {
+    final existing = _dynamicLayoutCache.remove(key);
+    if (existing != null) {
+      _dynamicLayoutCache[key] = existing;
+    }
+    return existing;
+  }
+
+  static void _putCachedDynamicLayout(String key, _CachedDynamicLayout layout) {
+    final replaced = _dynamicLayoutCache.remove(key);
+    if (replaced != null && !identical(replaced, layout)) {
+      replaced.dispose();
+    }
+    while (_dynamicLayoutCache.length >= _maxDynamicLayoutCacheEntries) {
+      final oldestKey = _dynamicLayoutCache.keys.first;
+      _dynamicLayoutCache.remove(oldestKey)?.dispose();
+    }
+    _dynamicLayoutCache[key] = layout;
+  }
+
+  static double _getOrPutScaleCache(
+    Map<String, double> cache,
+    String key,
+    double Function() compute,
+  ) {
+    final existing = cache.remove(key);
+    if (existing != null) {
+      cache[key] = existing;
+      return existing;
+    }
+    final computed = compute();
+    while (cache.length >= _maxScaleCacheEntries) {
+      cache.remove(cache.keys.first);
+    }
+    cache[key] = computed;
+    return computed;
+  }
+
   static void clearLayoutCache() {
+    for (final layout in _dynamicLayoutCache.values) {
+      layout.dispose();
+    }
     _dynamicLayoutCache.clear();
     _lineFitScaleCache.clear();
     _wholeVerseProjectScaleCache.clear();
@@ -435,7 +489,7 @@ class CanvasOverlayGenerator {
       height: height,
     );
 
-    var cached = _dynamicLayoutCache[cacheKey];
+    var cached = _getCachedDynamicLayout(cacheKey);
     if (cached == null) {
       final dryRecorder = ui.PictureRecorder();
       paintDynamicContent(
@@ -450,7 +504,7 @@ class CanvasOverlayGenerator {
         projectVerses: projectVerses,
       );
       dryRecorder.endRecording().dispose();
-      cached = _dynamicLayoutCache[cacheKey];
+      cached = _getCachedDynamicLayout(cacheKey);
     }
 
     final double totalContentHeight =
@@ -511,22 +565,28 @@ class CanvasOverlayGenerator {
             height: 1.95,
           ),
         );
-        TextPainter layoutAt(double size) => TextPainter(
-          text: TextSpan(
-            style: TextStyle(fontSize: size, height: 1.95),
-            children: [span],
-          ),
-          textDirection: TextDirection.rtl,
-          textAlign: TextAlign.center,
-        )..layout(maxWidth: maxContentWidth);
+        int lineCountAt(double size) {
+          final tp = TextPainter(
+            text: TextSpan(
+              style: TextStyle(fontSize: size, height: 1.95),
+              children: [span],
+            ),
+            textDirection: TextDirection.rtl,
+            textAlign: TextAlign.center,
+          );
+          try {
+            tp.layout(maxWidth: maxContentWidth);
+            return tp.computeLineMetrics().length;
+          } finally {
+            tp.dispose();
+          }
+        }
 
-        var painter = layoutAt(baseSize);
-        if (painter.computeLineMetrics().length > 1) {
+        if (lineCountAt(baseSize) > 1) {
           double tryScale = 0.94;
           double segScale = 0.45;
           while (tryScale >= 0.45) {
-            painter = layoutAt(baseSize * tryScale);
-            if (painter.computeLineMetrics().length <= 1) {
+            if (lineCountAt(baseSize * tryScale) <= 1) {
               segScale = tryScale;
               break;
             }
@@ -568,23 +628,29 @@ class CanvasOverlayGenerator {
           ),
         );
 
-        TextPainter layoutAt(double size) => TextPainter(
-          text: TextSpan(
-            style: TextStyle(fontSize: size, height: 1.95),
-            children: children,
-          ),
-          textDirection: TextDirection.rtl,
-          textAlign: TextAlign.center,
-        )..layout(maxWidth: maxContentWidth);
+        int lineCountAt(double size) {
+          final tp = TextPainter(
+            text: TextSpan(
+              style: TextStyle(fontSize: size, height: 1.95),
+              children: children,
+            ),
+            textDirection: TextDirection.rtl,
+            textAlign: TextAlign.center,
+          );
+          try {
+            tp.layout(maxWidth: maxContentWidth);
+            return tp.computeLineMetrics().length;
+          } finally {
+            tp.dispose();
+          }
+        }
 
-        var painter = layoutAt(baseSize);
         double segScale = 1.0;
-        if (painter.computeLineMetrics().length > 1) {
+        if (lineCountAt(baseSize) > 1) {
           double tryScale = 0.94;
           segScale = 0.45;
           while (tryScale >= 0.45) {
-            painter = layoutAt(baseSize * tryScale);
-            if (painter.computeLineMetrics().length <= 1) {
+            if (lineCountAt(baseSize * tryScale) <= 1) {
               segScale = tryScale;
               break;
             }
@@ -613,15 +679,12 @@ class CanvasOverlayGenerator {
     required double lineHeight,
     required ({Color primaryTextColor, Color secondaryTextColor}) textColors,
   }) {
-    if (_wholeVerseProjectScaleCache.length > 200) {
-      _wholeVerseProjectScaleCache.clear();
-    }
     final bool hasTafsir = config.showTafsir;
     final bool hasTranslation = config.showEnglishTranslation;
     final projectFitKey =
         '${config.surahNumber}:${config.startAyah}-${config.endAyah}_${config.aspectRatio.name}_${config.textDisplayMode.name}_${config.themePreset.id}_${hasTafsir ? 1 : 0}_${hasTranslation ? 1 : 0}_${width.round()}x${height.round()}';
 
-    return _wholeVerseProjectScaleCache.putIfAbsent(projectFitKey, () {
+    return _getOrPutScaleCache(_wholeVerseProjectScaleCache, projectFitKey, () {
       double minScale = 1.0;
       for (final v in projectVerses) {
         final vHasTafsir =
@@ -637,6 +700,7 @@ class CanvasOverlayGenerator {
           final effectiveTrSize = (baseScale * 0.022) * optionsScale * s;
 
           final displayText = '﴿ ${v.textUthmani} ﴾';
+          double tot;
           final vp = TextPainter(
             text: TextSpan(
               text: displayText,
@@ -649,9 +713,14 @@ class CanvasOverlayGenerator {
             ),
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.center,
-          )..layout(maxWidth: maxContentWidth);
+          );
+          try {
+            vp.layout(maxWidth: maxContentWidth);
+            tot = vp.height;
+          } finally {
+            vp.dispose();
+          }
 
-          double tot = vp.height;
           final gap = config.aspectRatio == VideoAspectRatio.landscape16x9
               ? height * 0.018
               : (config.aspectRatio == VideoAspectRatio.square1x1
@@ -671,8 +740,13 @@ class CanvasOverlayGenerator {
               ),
               textDirection: TextDirection.rtl,
               textAlign: TextAlign.center,
-            )..layout(maxWidth: maxContentWidth);
-            tot += gap + tp.height + (height * 0.020);
+            );
+            try {
+              tp.layout(maxWidth: maxContentWidth);
+              tot += gap + tp.height + (height * 0.020);
+            } finally {
+              tp.dispose();
+            }
           }
 
           if (vHasTranslation) {
@@ -688,8 +762,13 @@ class CanvasOverlayGenerator {
               ),
               textDirection: TextDirection.ltr,
               textAlign: TextAlign.center,
-            )..layout(maxWidth: maxContentWidth);
-            tot += gap + trp.height;
+            );
+            try {
+              trp.layout(maxWidth: maxContentWidth);
+              tot += gap + trp.height;
+            } finally {
+              trp.dispose();
+            }
           }
 
           return tot;
@@ -1043,15 +1122,19 @@ class CanvasOverlayGenerator {
         ),
       ),
       textDirection: TextDirection.ltr,
-    )..layout();
-
-    starPainter.paint(
-      canvas,
-      Offset(
-        (width - starPainter.width) / 2,
-        ornamentCenterY - (starPainter.height / 2),
-      ),
     );
+    try {
+      starPainter.layout();
+      starPainter.paint(
+        canvas,
+        Offset(
+          (width - starPainter.width) / 2,
+          ornamentCenterY - (starPainter.height / 2),
+        ),
+      );
+    } finally {
+      starPainter.dispose();
+    }
   }
 
   static void _drawSurahBadge(
@@ -1111,41 +1194,46 @@ class CanvasOverlayGenerator {
       ),
       textDirection: (isEn || isId) ? TextDirection.ltr : TextDirection.rtl,
       textAlign: TextAlign.center,
-    )..layout();
-
-    // Proportions matching VerseCard generator (generous padding & rounded pill border)
-    final badgeW = textPainter.width + (baseScale * 0.08);
-    final badgeH = textPainter.height + (baseScale * 0.024);
-    final badgeRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(width / 2, surahCenterY),
-        width: badgeW,
-        height: badgeH,
-      ),
-      Radius.circular(badgeH / 2),
     );
+    try {
+      textPainter.layout();
 
-    final badgePaint = Paint()
-      ..color = isFramelessCustom
-          ? badgeAccentColor.withValues(alpha: 0.16)
-          : theme.accentColor.withValues(alpha: 0.15);
-    final borderPaint = Paint()
-      ..color = isFramelessCustom
-          ? badgeAccentColor.withValues(alpha: 0.45)
-          : theme.accentColor.withValues(alpha: 0.40)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = baseScale * 0.002;
+      // Proportions matching VerseCard generator (generous padding & rounded pill border)
+      final badgeW = textPainter.width + (baseScale * 0.08);
+      final badgeH = textPainter.height + (baseScale * 0.024);
+      final badgeRect = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(width / 2, surahCenterY),
+          width: badgeW,
+          height: badgeH,
+        ),
+        Radius.circular(badgeH / 2),
+      );
 
-    canvas.drawRRect(badgeRect, badgePaint);
-    canvas.drawRRect(badgeRect, borderPaint);
+      final badgePaint = Paint()
+        ..color = isFramelessCustom
+            ? badgeAccentColor.withValues(alpha: 0.16)
+            : theme.accentColor.withValues(alpha: 0.15);
+      final borderPaint = Paint()
+        ..color = isFramelessCustom
+            ? badgeAccentColor.withValues(alpha: 0.45)
+            : theme.accentColor.withValues(alpha: 0.40)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = baseScale * 0.002;
 
-    textPainter.paint(
-      canvas,
-      Offset(
-        (width - textPainter.width) / 2,
-        surahCenterY - (textPainter.height / 2),
-      ),
-    );
+      canvas.drawRRect(badgeRect, badgePaint);
+      canvas.drawRRect(badgeRect, borderPaint);
+
+      textPainter.paint(
+        canvas,
+        Offset(
+          (width - textPainter.width) / 2,
+          surahCenterY - (textPainter.height / 2),
+        ),
+      );
+    } finally {
+      textPainter.dispose();
+    }
   }
 
   static void _drawReciterBadge(
@@ -1192,15 +1280,19 @@ class CanvasOverlayGenerator {
       ),
       textDirection: (isEn || isId) ? TextDirection.ltr : TextDirection.rtl,
       textAlign: TextAlign.center,
-    )..layout(maxWidth: width * 0.85);
-
-    textPainter.paint(
-      canvas,
-      Offset(
-        (width - textPainter.width) / 2,
-        reciterCenterY - (textPainter.height / 2),
-      ),
     );
+    try {
+      textPainter.layout(maxWidth: width * 0.85);
+      textPainter.paint(
+        canvas,
+        Offset(
+          (width - textPainter.width) / 2,
+          reciterCenterY - (textPainter.height / 2),
+        ),
+      );
+    } finally {
+      textPainter.dispose();
+    }
   }
 
   static void _drawCenterContent(
@@ -1465,9 +1557,6 @@ class CanvasOverlayGenerator {
     // current verse) from the widest segment so transitions never jump between font sizes.
     double uniformLineScale = 1.0;
     if (isLineByLine && (lineSegments.isNotEmpty || hasProjectScope)) {
-      if (_lineFitScaleCache.length > 200) {
-        _lineFitScaleCache.clear();
-      }
       final contentFingerprint = hasProjectScope
           ? projectVerses.fold<int>(
               0,
@@ -1477,7 +1566,8 @@ class CanvasOverlayGenerator {
       final fitKey = hasProjectScope
           ? '${config.surahNumber}:${config.startAyah}-${config.endAyah}_${contentFingerprint}_${config.aspectRatio.name}_${config.textDisplayMode.name}_${config.themePreset.id}_${hasTafsir ? 1 : 0}_${hasTranslation ? 1 : 0}_${width.round()}x${height.round()}'
           : '${verse.verseKey}_${contentFingerprint}_${config.aspectRatio.name}_${config.textDisplayMode.name}_${config.themePreset.id}_${pageNumber}_${hasTafsir ? 1 : 0}_${hasTranslation ? 1 : 0}_${width.round()}x${height.round()}';
-      uniformLineScale = _lineFitScaleCache.putIfAbsent(
+      uniformLineScale = _getOrPutScaleCache(
+        _lineFitScaleCache,
         fitKey,
         () => _uniformLineFitScale(
           verse: verse,
@@ -1638,6 +1728,7 @@ class CanvasOverlayGenerator {
               uniformLineScale *
               fitScale;
           verseTextSpan = buildVerseSpan(effectiveVerseSize);
+          vPainter.dispose();
           vPainter = TextPainter(
             text: verseTextSpan,
             textDirection: TextDirection.rtl,
@@ -1789,17 +1880,19 @@ class CanvasOverlayGenerator {
       height: height,
     );
 
-    if (_dynamicLayoutCache.length > 200) {
-      _dynamicLayoutCache.clear();
-    }
-
-    final cached = _dynamicLayoutCache.putIfAbsent(cacheKey, () {
+    var cached = _getCachedDynamicLayout(cacheKey);
+    if (cached == null) {
       var layout = computeLayout(currentScaleMultiplier);
       while (layout.$11 > availableHeight && currentScaleMultiplier > 0.40) {
+        layout.$1.dispose();
+        layout.$2?.dispose();
+        layout.$3?.dispose();
+        layout.$6?.dispose();
+        layout.$7?.dispose();
         currentScaleMultiplier -= 0.04;
         layout = computeLayout(currentScaleMultiplier);
       }
-      return _CachedDynamicLayout(
+      cached = _CachedDynamicLayout(
         versePainter: layout.$1,
         tafsirBadgePainter: layout.$2,
         tafsirTextPainter: layout.$3,
@@ -1810,7 +1903,8 @@ class CanvasOverlayGenerator {
         sectionGap: layout.$10,
         totalContentHeight: layout.$11,
       );
-    });
+      _putCachedDynamicLayout(cacheKey, cached);
+    }
 
     final double startY =
         topLimit + ((availableHeight - cached.totalContentHeight) / 2);
@@ -2012,7 +2106,7 @@ class CanvasOverlayGenerator {
         ),
       ),
       textDirection: TextDirection.ltr,
-    )..layout();
+    );
 
     // 2. Text Painter ('تَـبَـتَّـلْ • Tabattal')
     final textPainter = TextPainter(
@@ -2031,40 +2125,48 @@ class CanvasOverlayGenerator {
         ],
       ),
       textDirection: TextDirection.rtl,
-    )..layout();
-
-    // Total width of items + spacing
-    final double totalFooterWidth =
-        iconPainter.width + spacing + textPainter.width;
-
-    // Center Y position inside card — anchored to the card's bottom edge so it
-    // stays inside the post-crop visible area (the platform bottom tray starts
-    // around 0.765H on 1080x1920 in the worst case).
-    final double cardBottomEdge =
-        config.aspectRatio == VideoAspectRatio.portrait9x16
-        ? height * 0.87
-        : height - (height * 0.05);
-    final double bottomCenterY =
-        config.aspectRatio == VideoAspectRatio.landscape16x9
-        ? cardBottomEdge - (height * 0.055)
-        : (config.aspectRatio == VideoAspectRatio.square1x1
-              ? cardBottomEdge - (height * 0.058)
-              : cardBottomEdge - (height * 0.03));
-
-    // Visual RTL order: [Icon] -> [تَـبَـتَّـلْ • Tabattal]
-    // Painted from left to right on canvas: Text (left) -> Icon (right)
-    double startX = (width - totalFooterWidth) / 2;
-
-    textPainter.paint(
-      canvas,
-      Offset(startX, bottomCenterY - (textPainter.height / 2)),
     );
-    startX += textPainter.width + spacing;
 
-    iconPainter.paint(
-      canvas,
-      Offset(startX, bottomCenterY - (iconPainter.height / 2)),
-    );
+    try {
+      iconPainter.layout();
+      textPainter.layout();
+
+      // Total width of items + spacing
+      final double totalFooterWidth =
+          iconPainter.width + spacing + textPainter.width;
+
+      // Center Y position inside card — anchored to the card's bottom edge so it
+      // stays inside the post-crop visible area (the platform bottom tray starts
+      // around 0.765H on 1080x1920 in the worst case).
+      final double cardBottomEdge =
+          config.aspectRatio == VideoAspectRatio.portrait9x16
+          ? height * 0.87
+          : height - (height * 0.05);
+      final double bottomCenterY =
+          config.aspectRatio == VideoAspectRatio.landscape16x9
+          ? cardBottomEdge - (height * 0.055)
+          : (config.aspectRatio == VideoAspectRatio.square1x1
+                ? cardBottomEdge - (height * 0.058)
+                : cardBottomEdge - (height * 0.03));
+
+      // Visual RTL order: [Icon] -> [تَـبَـتَّـلْ • Tabattal]
+      // Painted from left to right on canvas: Text (left) -> Icon (right)
+      double startX = (width - totalFooterWidth) / 2;
+
+      textPainter.paint(
+        canvas,
+        Offset(startX, bottomCenterY - (textPainter.height / 2)),
+      );
+      startX += textPainter.width + spacing;
+
+      iconPainter.paint(
+        canvas,
+        Offset(startX, bottomCenterY - (iconPainter.height / 2)),
+      );
+    } finally {
+      iconPainter.dispose();
+      textPainter.dispose();
+    }
   }
 
   /// Resolves optimal high-contrast text colors.

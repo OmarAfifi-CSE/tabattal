@@ -9,6 +9,7 @@ class _BorderPathDataDesktop {
   _BorderPathDataDesktop(this.framePath, this.diamondsPath);
 }
 
+const int _maxBorderCacheEntriesDesktop = 64;
 final Map<String, _BorderPathDataDesktop> _borderCacheDesktop = {};
 
 class QuranBorderPainterDesktop extends CustomPainter {
@@ -53,9 +54,13 @@ class QuranBorderPainterDesktop extends CustomPainter {
 
     final String cacheKey =
         '${W.toStringAsFixed(1)}_${H.toStringAsFixed(1)}_${isLeftPage}_${isLandscape}_${hizbCutCenters.map((c) => c.toStringAsFixed(1)).join(',')}';
-    _BorderPathDataDesktop? data = kDebugMode
-        ? null
-        : _borderCacheDesktop[cacheKey];
+    _BorderPathDataDesktop? data;
+    if (!kDebugMode) {
+      data = _borderCacheDesktop.remove(cacheKey);
+      if (data != null) {
+        _borderCacheDesktop[cacheKey] = data;
+      }
+    }
 
     if (data == null) {
       // 2. Constants for positioning
@@ -152,7 +157,12 @@ class QuranBorderPainterDesktop extends CustomPainter {
       }
 
       data = _BorderPathDataDesktop(framePath, allDiamondsPath);
-      _borderCacheDesktop[cacheKey] = data;
+      if (!kDebugMode) {
+        while (_borderCacheDesktop.length >= _maxBorderCacheEntriesDesktop) {
+          _borderCacheDesktop.remove(_borderCacheDesktop.keys.first);
+        }
+        _borderCacheDesktop[cacheKey] = data;
+      }
     }
 
     _outerBoundPaint.strokeWidth = 15.0 * scale;

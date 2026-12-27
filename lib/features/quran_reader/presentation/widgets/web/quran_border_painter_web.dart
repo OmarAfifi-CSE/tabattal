@@ -9,6 +9,7 @@ class _BorderPathDataWeb {
   _BorderPathDataWeb(this.framePath, this.diamondsPath);
 }
 
+const int _maxBorderCacheEntriesWeb = 64;
 final Map<String, _BorderPathDataWeb> _borderCacheWeb = {};
 
 class QuranBorderPainterWeb extends CustomPainter {
@@ -53,7 +54,13 @@ class QuranBorderPainterWeb extends CustomPainter {
 
     final String cacheKey =
         '${W.toStringAsFixed(1)}_${H.toStringAsFixed(1)}_${isLeftPage}_${isLandscape}_${hizbCutCenters.map((c) => c.toStringAsFixed(1)).join(',')}';
-    _BorderPathDataWeb? data = kDebugMode ? null : _borderCacheWeb[cacheKey];
+    _BorderPathDataWeb? data;
+    if (!kDebugMode) {
+      data = _borderCacheWeb.remove(cacheKey);
+      if (data != null) {
+        _borderCacheWeb[cacheKey] = data;
+      }
+    }
 
     if (data == null) {
       // 2. Constants for positioning
@@ -150,7 +157,12 @@ class QuranBorderPainterWeb extends CustomPainter {
       }
 
       data = _BorderPathDataWeb(framePath, allDiamondsPath);
-      _borderCacheWeb[cacheKey] = data;
+      if (!kDebugMode) {
+        while (_borderCacheWeb.length >= _maxBorderCacheEntriesWeb) {
+          _borderCacheWeb.remove(_borderCacheWeb.keys.first);
+        }
+        _borderCacheWeb[cacheKey] = data;
+      }
     }
 
     _outerBoundPaint.strokeWidth = 15.0 * scale;

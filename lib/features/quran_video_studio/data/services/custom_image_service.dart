@@ -15,6 +15,8 @@ import '../../../../core/utils/desktop_file_picker_helper.dart';
 class CustomImageService {
   const CustomImageService._();
 
+  static const int _maxUiImageCacheEntries = 16;
+
   static final Map<String, ui.Image> _uiImageCache = {};
   static final Map<String, double> _luminanceCache = {};
   static final Dio _dio = Dio(
@@ -67,10 +69,8 @@ class CustomImageService {
 
       if (kIsWeb) {
         final bytes = await pickedFile.readAsBytes();
-        final codec = await ui.instantiateImageCodec(bytes);
-        final frame = await codec.getNextFrame();
-        _evictOldestIfFull();
-        _uiImageCache[pickedFile.path] = frame.image;
+        final image = await _decodeImageBytes(bytes);
+        _putUiImageCache(pickedFile.path, image);
         return pickedFile.path;
       }
 
@@ -104,14 +104,10 @@ class CustomImageService {
     }
 
     // Verify it is a valid decodable image
-    final codec = await ui.instantiateImageCodec(bytes);
-    final frame = await codec.getNextFrame();
-    final image = frame.image;
-
-    _evictOldestIfFull();
+    final image = await _decodeImageBytes(bytes);
 
     if (kIsWeb) {
-      _uiImageCache[cleanUrl] = image;
+      _putUiImageCache(cleanUrl, image);
       return cleanUrl;
     }
 
@@ -120,19 +116,26 @@ class CustomImageService {
     final filePath = p.join(tempDir.path, fileName);
 
     final file = File(filePath);
-    await file.writeAsBytes(bytes);
+    try {
+      await file.writeAsBytes(bytes);
+    } catch (_) {
+      image.dispose();
+      rethrow;
+    }
 
     // Cache the decoded ui.Image for immediate painting
-    _uiImageCache[filePath] = image;
+    _putUiImageCache(filePath, image);
 
     return filePath;
   }
 
   /// Loads and decodes a local image file into a [ui.Image] for Canvas painting.
   static Future<ui.Image?> loadUiImage(String filePath) async {
-    if (_uiImageCache.containsKey(filePath)) {
-      final cached = _uiImageCache[filePath];
-      if (cached != null) return cached;
+    final cached = _uiImageCache.remove(filePath);
+    if (cached != null) {
+      // Refresh LRU recency order on cache hit
+      _uiImageCache[filePath] = cached;
+      return cached;
     }
 
     try {
@@ -146,11 +149,8 @@ class CustomImageService {
         );
         if (response.data != null) {
           final bytes = Uint8List.fromList(response.data!);
-          final codec = await ui.instantiateImageCodec(bytes);
-          final frame = await codec.getNextFrame();
-          final image = frame.image;
-          _evictOldestIfFull();
-          _uiImageCache[filePath] = image;
+          final image = await _decodeImageBytes(bytes);
+          _putUiImageCache(filePath, image);
           return image;
         }
         return null;
@@ -160,12 +160,9 @@ class CustomImageService {
       if (!await file.exists()) return null;
 
       final bytes = await file.readAsBytes();
-      final codec = await ui.instantiateImageCodec(bytes);
-      final frame = await codec.getNextFrame();
-      final image = frame.image;
+      final image = await _decodeImageBytes(bytes);
 
-      _evictOldestIfFull();
-      _uiImageCache[filePath] = image;
+      _putUiImageCache(filePath, image);
       return image;
     } catch (_) {
       return null;
@@ -207,18 +204,20 @@ class CustomImageService {
       if (bytes == null || bytes.isEmpty) return 0.5;
 
       // Decode a small 40x40 thumbnail specifically for ultra-fast, zero-overhead luminance calculation
-      final codec = await ui.instantiateImageCodec(
+      final thumbImage = await _decodeImageBytes(
         bytes,
         targetWidth: 40,
         targetHeight: 40,
       );
-      final frame = await codec.getNextFrame();
-      final thumbImage = frame.image;
 
-      final byteData = await thumbImage.toByteData(
-        format: ui.ImageByteFormat.rawRgba,
-      );
-      thumbImage.dispose();
+      final ByteData? byteData;
+      try {
+        byteData = await thumbImage.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        );
+      } finally {
+        thumbImage.dispose();
+      }
 
       if (byteData == null) return 0.5;
       final rawBytes = byteData.buffer.asUint8List();
@@ -268,8 +267,37 @@ class CustomImageService {
     _activeImagePath = null;
   }
 
+  static Future<ui.Image> _decodeImageBytes(
+    Uint8List bytes, {
+    int? targetWidth,
+    int? targetHeight,
+  }) async {
+    final codec = await ui.instantiateImageCodec(
+      bytes,
+      targetWidth: targetWidth,
+      targetHeight: targetHeight,
+    );
+    try {
+      final frame = await codec.getNextFrame();
+      return frame.image;
+    } finally {
+      codec.dispose();
+    }
+  }
+
+  static void _putUiImageCache(String key, ui.Image image) {
+    final existing = _uiImageCache.remove(key);
+    if (existing != null && !identical(existing, image)) {
+      try {
+        existing.dispose();
+      } catch (_) {}
+    }
+    _evictOldestIfFull();
+    _uiImageCache[key] = image;
+  }
+
   static void _evictOldestIfFull() {
-    if (_uiImageCache.length >= 16) {
+    while (_uiImageCache.length >= _maxUiImageCacheEntries) {
       String? keyToEvict;
       for (final key in _uiImageCache.keys) {
         if (key != _activeImagePath) {
@@ -277,13 +305,12 @@ class CustomImageService {
           break;
         }
       }
-      if (keyToEvict != null) {
-        final oldImage = _uiImageCache.remove(keyToEvict);
-        try {
-          oldImage?.dispose();
-        } catch (_) {}
-        _luminanceCache.remove(keyToEvict);
-      }
+      if (keyToEvict == null) break;
+      final oldImage = _uiImageCache.remove(keyToEvict);
+      try {
+        oldImage?.dispose();
+      } catch (_) {}
+      _luminanceCache.remove(keyToEvict);
     }
   }
 }

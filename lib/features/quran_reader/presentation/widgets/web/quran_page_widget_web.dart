@@ -924,7 +924,15 @@ class _QuranPageWidgetWebState extends State<QuranPageWidgetWeb>
             }
           },
           child: BlocBuilder<BookmarkBloc, BookmarkState>(
-            buildWhen: (prev, curr) => prev != curr,
+            buildWhen: (prev, curr) {
+              if (prev == curr) return false;
+              for (final key in _parsedVerseKeys.keys) {
+                if (prev.isBookmarked(key) != curr.isBookmarked(key)) {
+                  return true;
+                }
+              }
+              return false;
+            },
             builder: (context, bookmarkState) {
               return BlocBuilder<HifzBloc, HifzState>(
                 buildWhen: (prev, curr) {

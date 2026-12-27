@@ -37,6 +37,19 @@ class VideoFullscreenPreviewModal extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return BlocBuilder<VideoStudioBloc, VideoStudioState>(
+      buildWhen: (prev, curr) =>
+          prev.config != curr.config ||
+          prev.verses != curr.verses ||
+          prev.isPlaying != curr.isPlaying ||
+          prev.currentVerseIndex != curr.currentVerseIndex ||
+          prev.audioFilePaths != curr.audioFilePaths ||
+          prev.verseDurations != curr.verseDurations ||
+          prev.wordTimingsMap != curr.wordTimingsMap ||
+          prev.isPreparingAudio != curr.isPreparingAudio ||
+          prev.errorMessage != curr.errorMessage ||
+          prev.playbackResetTrigger != curr.playbackResetTrigger ||
+          prev.seekTrigger != curr.seekTrigger ||
+          prev.lastSeekPosition != curr.lastSeekPosition,
       builder: (context, state) {
         final config = state.config;
         final verse = state.currentVerse;

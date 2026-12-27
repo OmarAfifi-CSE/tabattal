@@ -55,6 +55,8 @@ class QuranDrawerDesktop extends StatelessWidget {
                   Padding(
                     padding: EdgeInsets.fromLTRB(22.w, 18.h, 22.w, 10.h),
                     child: BlocBuilder<SettingsBloc, SettingsState>(
+                      buildWhen: (prev, curr) =>
+                          prev.scrollDirection != curr.scrollDirection,
                       builder: (context, state) {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,6 +296,8 @@ class _DesktopBookmarkBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<BookmarkBloc, BookmarkState>(
+      buildWhen: (prev, curr) =>
+          prev.bookmarkedVerseKeys.length != curr.bookmarkedVerseKeys.length,
       builder: (context, state) {
         if (state.bookmarkedVerseKeys.isEmpty) return const SizedBox.shrink();
         return Container(

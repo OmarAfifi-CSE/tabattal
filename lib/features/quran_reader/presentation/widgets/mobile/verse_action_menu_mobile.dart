@@ -1004,6 +1004,18 @@ class _VerseActionMenuMobileState extends State<VerseActionMenuMobile>
                           color: AppColors.divider,
                         ),
                         BlocBuilder<AudioBloc, AudioState>(
+                          buildWhen: (prev, curr) {
+                            if (prev is AudioPlaying && curr is AudioPlaying) {
+                              return prev.currentVerseId ~/ 1000 !=
+                                      curr.currentVerseId ~/ 1000 ||
+                                  prev.isTimingUnavailable !=
+                                      curr.isTimingUnavailable;
+                            }
+                            return AudioState.playbackOrSurahChanged(
+                              prev,
+                              curr,
+                            );
+                          },
                           builder: (context, audioState) {
                             final bloc = context.read<AudioBloc>();
                             final isAudioActive =
@@ -1038,6 +1050,8 @@ class _VerseActionMenuMobileState extends State<VerseActionMenuMobile>
                           color: AppColors.divider,
                         ),
                         BlocBuilder<HifzBloc, HifzState>(
+                          buildWhen: (prev, curr) =>
+                              prev.isHifzModeActive != curr.isHifzModeActive,
                           builder: (context, hifzState) {
                             final isHifzActive = hifzState.isHifzModeActive;
                             return _buildMenuItem(
@@ -1086,6 +1100,9 @@ class _VerseActionMenuMobileState extends State<VerseActionMenuMobile>
                           color: AppColors.divider,
                         ),
                         BlocBuilder<BookmarkBloc, BookmarkState>(
+                          buildWhen: (prev, curr) =>
+                              prev.isBookmarked(widget.verse.verseKey) !=
+                              curr.isBookmarked(widget.verse.verseKey),
                           builder: (context, state) {
                             final isBookmarked = state.isBookmarked(
                               widget.verse.verseKey,

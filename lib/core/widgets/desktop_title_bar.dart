@@ -78,8 +78,9 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
       return const SizedBox.shrink();
     }
 
-    final settingsState = context.watch<SettingsBloc>().state;
-    final theme = settingsState.effectiveMushafTheme;
+    final theme = context.select(
+      (SettingsBloc bloc) => bloc.state.effectiveMushafTheme,
+    );
     final isDark = theme.isDarkTheme;
 
     final Color barBackground = theme.backgroundColor;
@@ -115,6 +116,8 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
                         'assets/images/app_icon_rounded.png',
                         width: 18.0,
                         height: 18.0,
+                        cacheWidth: 72,
+                        cacheHeight: 72,
                         filterQuality: FilterQuality.medium,
                         errorBuilder: (context, error, stackTrace) => Icon(
                           Icons.auto_stories_rounded,

@@ -232,6 +232,7 @@ class _MobileMiniPlayer extends StatelessWidget {
           border: Border.all(color: AppColors.bronzeIcon, width: 1.2),
         ),
         child: BlocBuilder<AudioBloc, AudioState>(
+          buildWhen: AudioState.playbackOrSurahChanged,
           builder: (context, state) {
             final isPlaying = state is AudioPlaying;
             final isLoading = state is AudioLoading;
@@ -342,6 +343,7 @@ class _MobileReciterButton extends StatelessWidget {
             SizedBox(width: 4.w),
             Expanded(
               child: BlocBuilder<AudioBloc, AudioState>(
+                buildWhen: AudioState.playbackOrSurahChanged,
                 builder: (context, state) {
                   final isAr =
                       Localizations.localeOf(context).languageCode == 'ar';
@@ -374,6 +376,7 @@ class _MobileReciterButton extends StatelessWidget {
             ),
             SizedBox(width: 6.w),
             BlocBuilder<AudioBloc, AudioState>(
+              buildWhen: AudioState.playbackOrSurahChanged,
               builder: (context, state) {
                 final audioBloc = context.read<AudioBloc>();
                 final surahNumber = audioBloc.activeOrLoadingSurah;
@@ -472,6 +475,7 @@ class _MobilePlaybackRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AudioBloc, AudioState>(
+      buildWhen: AudioState.playbackStatusChanged,
       builder: (context, state) {
         final isPlaying = state is AudioPlaying;
         final isLoading = state is AudioLoading;

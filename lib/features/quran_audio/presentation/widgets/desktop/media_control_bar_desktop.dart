@@ -261,6 +261,7 @@ class _DesktopLandscapeHorizonBar extends StatelessWidget {
                   ),
                 ),
                 child: BlocBuilder<AudioBloc, AudioState>(
+                  buildWhen: AudioState.playbackOrSurahChanged,
                   builder: (context, state) {
                     final audioBloc = context.read<AudioBloc>();
                     final reciterName = ReciterLocalization.localize(
@@ -356,6 +357,7 @@ class _DesktopLandscapeHorizonBar extends StatelessWidget {
                   ),
                   SizedBox(width: 2.w),
                   BlocBuilder<AudioBloc, AudioState>(
+                    buildWhen: AudioState.playbackStatusChanged,
                     builder: (context, state) {
                       final isPlaying = state is AudioPlaying;
                       final isLoading = state is AudioLoading;
@@ -521,6 +523,7 @@ class _DesktopLandscapeWhisperingPill extends StatelessWidget {
           border: Border.all(color: AppColors.bronzeIcon, width: 1.2.r),
         ),
         child: BlocBuilder<AudioBloc, AudioState>(
+          buildWhen: AudioState.playbackOrSurahChanged,
           builder: (context, state) {
             final audioBloc = context.read<AudioBloc>();
             final isPlaying = state is AudioPlaying;
@@ -674,6 +677,7 @@ class _DesktopMiniPlayer extends StatelessWidget {
           border: Border.all(color: AppColors.bronzeIcon, width: 1.2.w),
         ),
         child: BlocBuilder<AudioBloc, AudioState>(
+          buildWhen: AudioState.playbackOrSurahChanged,
           builder: (context, state) {
             final isPlaying = state is AudioPlaying;
             final isLoading = state is AudioLoading;
@@ -782,6 +786,7 @@ class _DesktopReciterButton extends StatelessWidget {
             SizedBox(width: 4.w),
             Expanded(
               child: BlocBuilder<AudioBloc, AudioState>(
+                buildWhen: AudioState.playbackOrSurahChanged,
                 builder: (context, state) {
                   final isAr =
                       Localizations.localeOf(context).languageCode == 'ar';
@@ -814,6 +819,7 @@ class _DesktopReciterButton extends StatelessWidget {
             ),
             SizedBox(width: 6.w),
             BlocBuilder<AudioBloc, AudioState>(
+              buildWhen: AudioState.playbackOrSurahChanged,
               builder: (context, state) {
                 final audioBloc = context.read<AudioBloc>();
                 final surahNumber = audioBloc.activeOrLoadingSurah;
@@ -918,6 +924,7 @@ class _DesktopPlaybackRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AudioBloc, AudioState>(
+      buildWhen: AudioState.playbackStatusChanged,
       builder: (context, state) {
         final isPlaying = state is AudioPlaying;
         final isLoading = state is AudioLoading;

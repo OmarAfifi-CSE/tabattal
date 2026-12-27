@@ -194,6 +194,7 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
         return BlocProvider.value(
           value: bloc,
           child: BlocBuilder<VideoStudioBloc, VideoStudioState>(
+            buildWhen: (prev, curr) => prev.exportProgress != curr.exportProgress,
             builder: (context, state) {
               return VideoExportProgressDialog(
                 progress: state.exportProgress,

@@ -125,7 +125,7 @@ class QuranPageFrameWeb extends StatelessWidget {
                     backgroundColor: mushafTheme.backgroundColor,
                     isLandscape: isLandscape,
                   ),
-                  size: Size.infinite,
+                  size: Size(pageWidth, pageHeight),
                 ),
               ),
 

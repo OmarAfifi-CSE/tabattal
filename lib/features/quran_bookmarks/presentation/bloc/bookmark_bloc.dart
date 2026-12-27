@@ -17,7 +17,7 @@ class BookmarkBloc extends Bloc<BookmarkEvent, BookmarkState> {
     Emitter<BookmarkState> emit,
   ) async {
     final bookmarks = await repository.loadBookmarks();
-    emit(BookmarkState(bookmarkedVerseKeys: bookmarks));
+    emit(BookmarkState.fromList(bookmarks));
   }
 
   Future<void> _onToggleBookmark(
@@ -25,6 +25,6 @@ class BookmarkBloc extends Bloc<BookmarkEvent, BookmarkState> {
     Emitter<BookmarkState> emit,
   ) async {
     final bookmarks = await repository.toggle(event.verseKey);
-    emit(BookmarkState(bookmarkedVerseKeys: bookmarks));
+    emit(BookmarkState.fromList(bookmarks));
   }
 }

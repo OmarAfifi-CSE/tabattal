@@ -62,6 +62,8 @@ class QuranDrawerMobile extends StatelessWidget {
                         Padding(
                           padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 8.h),
                           child: BlocBuilder<SettingsBloc, SettingsState>(
+                            buildWhen: (prev, curr) =>
+                                prev.scrollDirection != curr.scrollDirection,
                             builder: (context, state) {
                               return Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,6 +316,8 @@ class _MobileBookmarkBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<BookmarkBloc, BookmarkState>(
+      buildWhen: (prev, curr) =>
+          prev.bookmarkedVerseKeys.length != curr.bookmarkedVerseKeys.length,
       builder: (context, state) {
         if (state.bookmarkedVerseKeys.isEmpty) return const SizedBox.shrink();
         return Container(

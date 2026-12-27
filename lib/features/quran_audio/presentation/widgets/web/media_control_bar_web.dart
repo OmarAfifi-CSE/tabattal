@@ -272,6 +272,7 @@ class _WebLandscapeHorizonBar extends StatelessWidget {
                     ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: 120.w),
                       child: BlocBuilder<AudioBloc, AudioState>(
+                        buildWhen: AudioState.playbackOrSurahChanged,
                         builder: (context, state) {
                           final audioBloc = context.read<AudioBloc>();
                           final reciterName = ReciterLocalization.localize(
@@ -348,6 +349,7 @@ class _WebLandscapeHorizonBar extends StatelessWidget {
                   ),
                   SizedBox(width: 2.w),
                   BlocBuilder<AudioBloc, AudioState>(
+                    buildWhen: AudioState.playbackStatusChanged,
                     builder: (context, state) {
                       final isPlaying = state is AudioPlaying;
                       final isLoading = state is AudioLoading;
@@ -516,6 +518,7 @@ class _WebLandscapeWhisperingPill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             BlocBuilder<AudioBloc, AudioState>(
+              buildWhen: AudioState.playbackStatusChanged,
               builder: (context, state) {
                 final isPlaying = state is AudioPlaying;
                 final isLoading = state is AudioLoading;
@@ -531,6 +534,7 @@ class _WebLandscapeWhisperingPill extends StatelessWidget {
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: 110.w),
               child: BlocBuilder<AudioBloc, AudioState>(
+                buildWhen: AudioState.playbackOrSurahChanged,
                 builder: (context, state) {
                   final audioBloc = context.read<AudioBloc>();
                   final reciterName = ReciterLocalization.localize(
@@ -658,6 +662,7 @@ class _WebMiniPlayer extends StatelessWidget {
           border: Border.all(color: AppColors.bronzeIcon, width: 1.2.w),
         ),
         child: BlocBuilder<AudioBloc, AudioState>(
+          buildWhen: AudioState.playbackOrSurahChanged,
           builder: (context, state) {
             final isPlaying = state is AudioPlaying;
             final isLoading = state is AudioLoading;
@@ -758,6 +763,7 @@ class _WebReciterButton extends StatelessWidget {
             SizedBox(width: 4.w),
             Expanded(
               child: BlocBuilder<AudioBloc, AudioState>(
+                buildWhen: AudioState.playbackOrSurahChanged,
                 builder: (context, state) {
                   final isAr =
                       Localizations.localeOf(context).languageCode == 'ar';
@@ -881,6 +887,7 @@ class _WebPlaybackRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AudioBloc, AudioState>(
+      buildWhen: AudioState.playbackStatusChanged,
       builder: (context, state) {
         final isPlaying = state is AudioPlaying;
         final isLoading = state is AudioLoading;
