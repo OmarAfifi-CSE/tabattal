@@ -710,5 +710,156 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'Mode bar labels keep identical fontSize and bold weight in both states and match other setting labels',
+      (tester) async {
+        bool isRangeMode = false;
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(390, 844),
+            builder: (_, _) => MaterialApp(
+              locale: const Locale('ar'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: Scaffold(
+                body: StatefulBuilder(
+                  builder: (context, setState) => AudioRepeatModeSection(
+                    supportsVerseTimings: true,
+                    isRangeMode: isRangeMode,
+                    surahNumber: 2,
+                    totalAyahsInSurah: 286,
+                    continuousRepeatCount: 0,
+                    playOnce: false,
+                    rangeStartAyah: 1,
+                    rangeEndAyah: 5,
+                    rangeRepeatCount: 3,
+                    rangePerAyahRepeat: 0,
+                    onModeChanged: (v) => setState(() => isRangeMode = v),
+                    onContinuousRepeatChanged: (_) {},
+                    onPlayOnceChanged: (_) {},
+                    onRangeStartAyahChanged: (_) {},
+                    onRangeEndAyahChanged: (_) {},
+                    onRangeRepeatCountChanged: (_) {},
+                    onRangePerAyahRepeatChanged: (_) {},
+                    selectorHeight: 50,
+                    itemHeight: 38,
+                    maxMenuHeight: 152,
+                    labelFontSize: 10,
+                    valueFontSize: 14,
+                    itemFontSize: 14,
+                    iconSize: 18,
+                    switchTitleFontSize: 14,
+                    switchIconSize: 20,
+                    switchPaddingH: 12,
+                    switchPaddingV: 4,
+                    cardRadius: 12,
+                    spacing: 10,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        void verifyIdenticalTypography() {
+          final continuousText = tester.widget<Text>(find.text('تلاوة متواصلة'));
+          final rangeText = tester.widget<Text>(find.text('تكرار نطاق آيات'));
+          expect(continuousText.style?.fontSize, 14.0);
+          expect(rangeText.style?.fontSize, 14.0);
+          expect(continuousText.style?.fontWeight, FontWeight.w600);
+          expect(rangeText.style?.fontWeight, FontWeight.w600);
+        }
+
+        // Continuous selected: matches 'بدون تكرار (استمرار)' and 'الاستماع لهذه الآية فقط'
+        verifyIdenticalTypography();
+        final repeatValueText = tester.widget<Text>(
+          find.text('بدون تكرار (استمرار)'),
+        );
+        final listenOnceText = tester.widget<Text>(
+          find.text('الاستماع لهذه الآية فقط'),
+        );
+        expect(repeatValueText.style?.fontSize, 14.0);
+        expect(repeatValueText.style?.fontWeight, FontWeight.w600);
+        expect(listenOnceText.style?.fontSize, 14.0);
+        expect(listenOnceText.style?.fontWeight, FontWeight.w600);
+
+        // Switch to Range mode -> neither label shrinks or drops weight
+        await tester.tap(find.text('تكرار نطاق آيات'));
+        await tester.pumpAndSettle();
+        verifyIdenticalTypography();
+
+        // Switch back to Continuous mode -> still identical
+        await tester.tap(find.text('تلاوة متواصلة'));
+        await tester.pumpAndSettle();
+        verifyIdenticalTypography();
+      },
+    );
+
+    testWidgets(
+      'AudioSelectorButton opens a 286-ayah popup menu lazily via ListView.builder without building all rows',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 917);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final builtIndices = <int>{};
+        int selectedAyah = 150;
+        final ayahs = List<int>.generate(286, (i) => i + 1);
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(412, 917),
+            builder: (_, _) => MaterialApp(
+              locale: const Locale('ar'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: StatefulBuilder(
+                    builder: (context, setState) => AudioSelectorButton<int>(
+                      icon: Icons.start_rounded,
+                      label: 'من آية',
+                      value: selectedAyah,
+                      items: ayahs,
+                      height: 50,
+                      itemHeight: 38,
+                      maxHeight: 200,
+                      onChanged: (v) => setState(() => selectedAyah = v),
+                      labelBuilder: (ayah) {
+                        builtIndices.add(ayah);
+                        return 'الآية $ayah';
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Before opening menu, only the button's active value (150) is formatted.
+        expect(builtIndices, {150});
+        builtIndices.clear();
+
+        // Open 286-item popup menu: must inflate lazily (< 30 rows, NOT all 286!)
+        await tester.tap(find.byType(AudioSelectorButton<int>));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ListView), findsOneWidget);
+        expect(builtIndices.length, lessThan(30));
+        expect(find.text('الآية 151'), findsOneWidget);
+
+        // Select Ayah 151 cleanly
+        await tester.tap(find.text('الآية 151'));
+        await tester.pumpAndSettle();
+        expect(selectedAyah, 151);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

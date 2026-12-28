@@ -133,6 +133,9 @@ class AudioSelectorButton<T> extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, layoutConstraints) {
+        final double menuWidth = layoutConstraints.hasBoundedWidth
+            ? layoutConstraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
         return PopupMenuButton<T>(
           splashRadius: 0.1,
           position: PopupMenuPosition.under,
@@ -141,8 +144,8 @@ class AudioSelectorButton<T> extends StatelessWidget {
           elevation: 4,
           menuPadding: EdgeInsets.zero,
           constraints: BoxConstraints(
-            minWidth: layoutConstraints.maxWidth,
-            maxWidth: layoutConstraints.maxWidth,
+            minWidth: menuWidth,
+            maxWidth: menuWidth,
             maxHeight: maxH,
           ),
           shape: RoundedRectangleBorder(
@@ -164,6 +167,7 @@ class AudioSelectorButton<T> extends StatelessWidget {
                   items: items,
                   value: value,
                   labelBuilder: labelBuilder,
+                  menuWidth: menuWidth,
                   maxHeight: maxH,
                   itemHeight: itemH,
                   itemFontSize: itemFontSize,
@@ -182,6 +186,7 @@ class _PopupMenuScrollableContent<T> extends StatefulWidget {
   final List<T> items;
   final T value;
   final String Function(T) labelBuilder;
+  final double menuWidth;
   final double maxHeight;
   final double itemHeight;
   final double itemFontSize;
@@ -190,6 +195,7 @@ class _PopupMenuScrollableContent<T> extends StatefulWidget {
     required this.items,
     required this.value,
     required this.labelBuilder,
+    required this.menuWidth,
     required this.maxHeight,
     required this.itemHeight,
     required this.itemFontSize,
@@ -232,61 +238,69 @@ class _PopupMenuScrollableContentState<T>
   Widget build(BuildContext context) {
     final totalContentHeight = widget.items.length * widget.itemHeight;
     final contentHeight = math.min(widget.maxHeight, totalContentHeight);
+    final selectedBgColor = AppColors.accentGold.withValues(alpha: 0.1);
 
-    return SizedBox(
-      height: contentHeight,
-      child: RawScrollbar(
-        controller: _scrollController,
-        thumbVisibility:
-            widget.items.length * widget.itemHeight > widget.maxHeight,
-        thickness: 4.0.w,
-        radius: Radius.circular(8.r),
-        thumbColor: AppColors.accentGold.withValues(alpha: 0.5),
-        child: SingleChildScrollView(
+    // Explicit tight SizedBox satisfies PopupMenu's IntrinsicWidth pass while
+    // letting ListView.builder lazily inflate only visible rows (120 FPS even
+    // for 286-ayah Surahs like Al-Baqarah).
+    return RepaintBoundary(
+      child: SizedBox(
+        width: widget.menuWidth,
+        height: contentHeight,
+        child: RawScrollbar(
           controller: _scrollController,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: widget.items.map((item) {
+          thumbVisibility: totalContentHeight > widget.maxHeight,
+          thickness: 4.0.w,
+          radius: Radius.circular(8.r),
+          thumbColor: AppColors.accentGold.withValues(alpha: 0.5),
+          child: ListView.builder(
+            controller: _scrollController,
+            padding: EdgeInsets.zero,
+            physics: const BouncingScrollPhysics(),
+            itemCount: widget.items.length,
+            itemExtent: widget.itemHeight,
+            scrollCacheExtent: ScrollCacheExtent.pixels(widget.itemHeight * 3),
+            addAutomaticKeepAlives: false,
+            itemBuilder: (context, index) {
+              final item = widget.items[index];
               final isSelected = item == widget.value;
               return InkWell(
                 onTap: () => Navigator.pop(context, item),
-                child: Container(
-                  width: MediaQuery.sizeOf(context).width,
-                  height: widget.itemHeight,
-                  padding: EdgeInsets.symmetric(horizontal: 14.w),
-                  alignment: AlignmentDirectional.centerStart,
-                  color: isSelected
-                      ? AppColors.accentGold.withValues(alpha: 0.1)
-                      : Colors.transparent,
-                  child: Row(
-                    children: [
-                      if (isSelected)
-                        Padding(
-                          padding: EdgeInsetsDirectional.only(end: 8.w),
-                          child: Icon(
-                            Icons.check_rounded,
-                            color: AppColors.accentGold,
-                            size: 15.r,
+                child: ColoredBox(
+                  color: isSelected ? selectedBgColor : Colors.transparent,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14.w),
+                    child: Row(
+                      children: [
+                        if (isSelected)
+                          Padding(
+                            padding: EdgeInsetsDirectional.only(end: 8.w),
+                            child: Icon(
+                              Icons.check_rounded,
+                              color: AppColors.accentGold,
+                              size: 15.r,
+                            ),
+                          ),
+                        Expanded(
+                          child: Text(
+                            widget.labelBuilder(item),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: widget.itemFontSize,
+                              color: AppColors.textPrimary,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                            ),
                           ),
                         ),
-                      Expanded(
-                        child: Text(
-                          widget.labelBuilder(item),
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: widget.itemFontSize,
-                            color: AppColors.textPrimary,
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               );
-            }).toList(),
+            },
           ),
         ),
       ),

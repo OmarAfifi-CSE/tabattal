@@ -181,7 +181,7 @@ class AudioRepeatModeSection extends StatelessWidget {
               isRangeMode: effectiveRangeMode,
               continuousLabel: l10n.audioModeContinuous,
               rangeLabel: l10n.audioModeAyahRange,
-              fontSize: valueFontSize * 0.92,
+              fontSize: valueFontSize,
               iconSize: iconSize * 0.9,
               radius: cardRadius,
               onChanged: onModeChanged,
@@ -688,7 +688,9 @@ class _ModeSegmentBar extends StatelessWidget {
                   icon: Icons.playlist_play_rounded,
                   selected: !isRangeMode,
                   fontSize: fontSize,
-                  iconSize: iconSize,
+                  // Optical compensation: playlist_play_rounded fills ~58% of
+                  // its 24dp box vs ~83% for repeat_on_rounded.
+                  iconSize: iconSize * 1.38,
                   onTap: () => onChanged(false),
                 ),
               ),
@@ -736,7 +738,7 @@ class _SegmentOption extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 8.w),
+        padding: EdgeInsets.symmetric(horizontal: 6.w),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
@@ -744,20 +746,15 @@ class _SegmentOption extends StatelessWidget {
             Icon(icon, size: iconSize, color: iconColor),
             SizedBox(width: 5.w),
             Flexible(
-              child: AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontFamily: 'Amiri',
                   fontSize: fontSize,
                   fontWeight: FontWeight.w600,
                   height: 1.2,
                   color: textColor,
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ),
