@@ -9,6 +9,7 @@ import '../../../../../core/constants/quran_metadata.dart';
 import '../../../../../core/network/audio_download_manager.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/app_snack_bar.dart';
+import '../../../../../core/utils/quran_index_filter.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../bloc/audio_bloc.dart';
 import '../../bloc/audio_event.dart';
@@ -19,9 +20,14 @@ import 'surah_download_status_card.dart';
 /// and styling untouched.
 mixin QuranAudioManagerLogicMixin<T extends StatefulWidget> on State<T> {
   late final AudioDownloadManager downloadManager;
+  late final List<String> categories = AudioDownloadManager
+      .reciterCategories
+      .keys
+      .toList(growable: false);
 
   String selectedCategory = AudioDownloadManager.reciterCategories.keys.first;
   late String selectedReciter;
+  late List<String> recitersForSelectedCategory;
 
   // Track download status: 1.0=done, 0.0-0.99=partial/downloading, -1.0=not downloaded
   final Map<int, ValueNotifier<double>> surahProgress = {};
@@ -33,6 +39,17 @@ mixin QuranAudioManagerLogicMixin<T extends StatefulWidget> on State<T> {
   bool isLoadingStatus = true;
   bool isDownloadingAll = false;
   final ValueNotifier<bool> isAllDownloaded = ValueNotifier<bool>(false);
+
+  // Surah search & scroll state shared across Mobile, Tablet, and Desktop.
+  // Isolated via ValueNotifiers so typing never rebuilds Scaffold, AppBar,
+  // top selector card, or the pinned search TextField itself.
+  final TextEditingController surahSearchController = TextEditingController();
+  final FocusNode surahSearchFocusNode = FocusNode();
+  final ScrollController scrollController = ScrollController();
+  final ValueNotifier<bool> hasSearchQueryNotifier = ValueNotifier<bool>(false);
+  final ValueNotifier<List<int>> filteredSurahsNotifier =
+      ValueNotifier<List<int>>(QuranIndexFilter.filterSurahs(''));
+  String _surahSearchQuery = '';
 
   /// Override in platform views if the off-screen completion SnackBar uses
   /// platform-specific icon or typography tokens.
@@ -219,8 +236,11 @@ mixin QuranAudioManagerLogicMixin<T extends StatefulWidget> on State<T> {
   void initState() {
     super.initState();
     downloadManager = context.read<AudioDownloadManager>();
-    selectedReciter =
-        AudioDownloadManager.reciterCategories[selectedCategory]!.keys.first;
+    recitersForSelectedCategory = AudioDownloadManager
+        .reciterCategories[selectedCategory]!
+        .keys
+        .toList(growable: false);
+    selectedReciter = recitersForSelectedCategory.first;
     AudioDownloadManager.batchStateVersion.addListener(_syncBatchDownloadState);
     AudioDownloadManager.localFilesVersion.addListener(_onLocalFilesChanged);
     initializeProgressTrackers();
@@ -240,7 +260,31 @@ mixin QuranAudioManagerLogicMixin<T extends StatefulWidget> on State<T> {
       n.dispose();
     }
     isAllDownloaded.dispose();
+    surahSearchController.dispose();
+    surahSearchFocusNode.dispose();
+    scrollController.dispose();
+    hasSearchQueryNotifier.dispose();
+    filteredSurahsNotifier.dispose();
     super.dispose();
+  }
+
+  void onSurahSearchChanged(String value) {
+    if (value == _surahSearchQuery) return;
+    _surahSearchQuery = value;
+    if (scrollController.positions.length == 1 &&
+        scrollController.offset > 300.0) {
+      scrollController.jumpTo(0.0);
+    }
+    final hasQuery = value.isNotEmpty;
+    if (hasSearchQueryNotifier.value != hasQuery) {
+      hasSearchQueryNotifier.value = hasQuery;
+    }
+    filteredSurahsNotifier.value = QuranIndexFilter.filterSurahs(value);
+  }
+
+  void clearSurahSearch() {
+    surahSearchController.clear();
+    onSurahSearchChanged('');
   }
 
   Future<void> initializeProgressTrackers() async {
@@ -339,10 +383,14 @@ mixin QuranAudioManagerLogicMixin<T extends StatefulWidget> on State<T> {
   }
 
   void onCategoryChanged(String newCategory) {
+    final nextReciters = AudioDownloadManager
+        .reciterCategories[newCategory]!
+        .keys
+        .toList(growable: false);
     setState(() {
       selectedCategory = newCategory;
-      selectedReciter =
-          AudioDownloadManager.reciterCategories[newCategory]!.keys.first;
+      recitersForSelectedCategory = nextReciters;
+      selectedReciter = nextReciters.first;
     });
     initializeProgressTrackers();
   }

@@ -65,11 +65,15 @@ class _StubAudioBloc extends Bloc<AudioEvent, AudioState> implements AudioBloc {
 
 class _FakeAudioDownloadManager extends Fake implements AudioDownloadManager {
   final Set<int> downloadedSurahs;
+  final Map<int, double> partialProgress;
   bool batchRunning = false;
   int? activeBatchSurah;
   final Map<int, StreamController<double>> activeStreams = {};
 
-  _FakeAudioDownloadManager(this.downloadedSurahs);
+  _FakeAudioDownloadManager(
+    this.downloadedSurahs, {
+    this.partialProgress = const {},
+  });
 
   @override
   bool get isAnyBatchDownloading => batchRunning;
@@ -105,7 +109,10 @@ class _FakeAudioDownloadManager extends Fake implements AudioDownloadManager {
     String reciterKey,
     int surah,
     int totalAyahs,
-  ) async => downloadedSurahs.contains(surah) ? 1.0 : -1.0;
+  ) async {
+    if (downloadedSurahs.contains(surah)) return 1.0;
+    return partialProgress[surah] ?? -1.0;
+  }
 
   @override
   Future<void> deleteSurah(
@@ -314,6 +321,210 @@ void main() {
       AudioDownloadManager.batchStateVersion.value++;
       await tester.pumpAndSettle();
       expect(find.byType(CircularProgressIndicator), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Audio Manager matches Index search height (44h) and surah row height (66h), filters surahs by name/number, shows empty state, and dismisses keyboard on outside tap and drag',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final stubBloc = _StubAudioBloc();
+      addTearDown(stubBloc.close);
+
+      final manager = _FakeAudioDownloadManager({18});
+
+      await tester.pumpWidget(
+        _buildTestApp(audioBloc: stubBloc, downloadManager: manager),
+      );
+      await tester.pumpAndSettle();
+
+      // Search box height matches QuranIndexViewMobile (44.h) and Surah row
+      // pitch matches QuranIndexViewMobile itemExtent (58.h card + 8.h gap = 66.h).
+      final searchBox = find.byKey(
+        const ValueKey('audio_manager_surah_search_box'),
+      );
+      expect(searchBox, findsOneWidget);
+      expect(tester.getSize(searchBox).height, closeTo(44.0, 0.5));
+
+      final surah1Item = find.byKey(const ValueKey('audio_manager_surah_1'));
+      expect(surah1Item, findsOneWidget);
+      expect(tester.getSize(surah1Item).height, closeTo(66.0, 0.5));
+
+      final searchField = find.byKey(
+        const ValueKey('audio_manager_surah_search_field'),
+      );
+      expect(searchField, findsOneWidget);
+
+      // Focus search field and filter by Arabic name ("الكهف" -> Surah 18)
+      await tester.tap(searchField);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus, isNotNull);
+
+      await tester.enterText(searchField, 'الكهف');
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('audio_manager_surah_18')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('audio_manager_surah_1')),
+        findsNothing,
+      );
+      // Downloaded check icon on Surah 18 stays accurate inside filtered results
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+
+      // Filter by Arabic-Indic digits ("١١٢" -> Surah 112 الإخلاص)
+      await tester.enterText(searchField, '١١٢');
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('audio_manager_surah_112')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('audio_manager_surah_18')),
+        findsNothing,
+      );
+
+      // Non-matching query displays localized empty state
+      await tester.enterText(searchField, 'لا توجد سورة');
+      await tester.pumpAndSettle();
+      expect(find.text('لم يتم العثور على سور مطابقة'), findsOneWidget);
+
+      // Tapping clear icon resets query and restores full 114-surah list
+      await tester.tap(find.byIcon(Icons.cancel_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('audio_manager_surah_1')), findsOneWidget);
+      expect(find.text('لم يتم العثور على سور مطابقة'), findsNothing);
+
+      // Outside tap dismisses keyboard focus
+      await tester.tap(searchField);
+      await tester.pump();
+      final fieldFocus = tester.widget<TextField>(searchField).focusNode!;
+      expect(fieldFocus.hasFocus, isTrue);
+
+      await tester.tap(find.text('مدير الصوتيات'));
+      await tester.pump();
+      expect(fieldFocus.hasFocus, isFalse);
+
+      // Scroll drag dismisses keyboard focus
+      await tester.tap(searchField);
+      await tester.pump();
+      expect(fieldFocus.hasFocus, isTrue);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -180));
+      await tester.pumpAndSettle();
+      expect(fieldFocus.hasFocus, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Audio Manager search supports Indonesian localization hint and empty state',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final stubBloc = _StubAudioBloc();
+      addTearDown(stubBloc.close);
+
+      final manager = _FakeAudioDownloadManager({});
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          audioBloc: stubBloc,
+          downloadManager: manager,
+          locale: const Locale('id'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cari nama atau nomor surah...'), findsOneWidget);
+
+      final searchField = find.byKey(
+        const ValueKey('audio_manager_surah_search_field'),
+      );
+      await tester.enterText(searchField, 'Al-Kahf');
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('audio_manager_surah_18')),
+        findsOneWidget,
+      );
+
+      await tester.enterText(searchField, 'zzzzz');
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada surah yang cocok'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Audio Manager renders all 4 trailing states without RenderFlex overflow on narrow 360dp and 320dp screens with real 412x917 designSize and 1.25x text scale',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      for (final size in const [Size(360, 780), Size(320, 640)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+
+        final stubBloc = _StubAudioBloc();
+        final activeStream = StreamController<double>.broadcast();
+        final manager = _FakeAudioDownloadManager(
+          {1}, // Surah 1: downloaded (check + delete)
+          partialProgress: {3: 0.99}, // Surah 3: 99% partial pill
+        )..activeStreams[2] = activeStream; // Surah 2: actively downloading
+
+        await tester.pumpWidget(
+          MultiRepositoryProvider(
+            providers: [
+              RepositoryProvider<AudioDownloadManager>.value(value: manager),
+            ],
+            child: BlocProvider<AudioBloc>.value(
+              value: stubBloc,
+              child: ScreenUtilInit(
+                designSize: const Size(412, 917),
+                minTextAdapt: true,
+                splitScreenMode: true,
+                child: MaterialApp(
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  locale: const Locale('ar'),
+                  builder: (context, child) => MediaQuery(
+                    data: MediaQuery.of(
+                      context,
+                    ).copyWith(textScaler: const TextScaler.linear(1.25)),
+                    child: child!,
+                  ),
+                  home: QuranAudioManagerViewMobile(key: ValueKey(size)),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        activeStream.add(0.55);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.text('99%'), findsOneWidget);
+        expect(find.byIcon(Icons.download_rounded), findsWidgets);
+        expect(tester.takeException(), isNull);
+
+        await activeStream.close();
+        await stubBloc.close();
+      }
     },
   );
 }
