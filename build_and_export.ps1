@@ -64,21 +64,23 @@ Write-Host "================================================================" -F
 
 # --- Choice: Format ---
 Write-Host "`nSelect Build Target:" -ForegroundColor Yellow
-Write-Host "1) APK     (Android Package - for testing on device)" -ForegroundColor Green
-Write-Host "2) AAB     (Android App Bundle - for Google Play Store)" -ForegroundColor Blue
-Write-Host "3) WEB     (Flutter Web - auto deploy to docs/app for GitHub Pages)" -ForegroundColor Cyan
-Write-Host "4) WINDOWS (Windows Release -> 0- Flutter Release)" -ForegroundColor Yellow
-Write-Host "5) ALL     (APK + AAB + WEB + WINDOWS)" -ForegroundColor Magenta
+Write-Host "1) APK DEV  (Android Dev Flavor - installs side-by-side with Google Play)" -ForegroundColor Green
+Write-Host "2) APK PROD (Android Prod Flavor - Release APK)" -ForegroundColor DarkGreen
+Write-Host "3) AAB PROD (Android App Bundle - for Google Play Store)" -ForegroundColor Blue
+Write-Host "4) WEB      (Flutter Web - auto deploy to docs/app for GitHub Pages)" -ForegroundColor Cyan
+Write-Host "5) WINDOWS  (Windows Release -> 0- Flutter Release)" -ForegroundColor Yellow
+Write-Host "6) ALL PROD (APK PROD + AAB PROD + WEB + WINDOWS)" -ForegroundColor Magenta
 $formatChoice = Read-Host "Enter your choice [Default is 1]"
 
 if ([string]::IsNullOrWhiteSpace($formatChoice)) {
     $formatChoice = '1'
 }
 
-$buildApk = ($formatChoice -eq '1' -or $formatChoice -eq '5')
-$buildAab = ($formatChoice -eq '2' -or $formatChoice -eq '5')
-$buildWeb = ($formatChoice -eq '3' -or $formatChoice -eq '5')
-$buildWin = ($formatChoice -eq '4' -or $formatChoice -eq '5')
+$buildApkDev  = ($formatChoice -eq '1')
+$buildApkProd = ($formatChoice -eq '2' -or $formatChoice -eq '6')
+$buildAab     = ($formatChoice -eq '3' -or $formatChoice -eq '6')
+$buildWeb     = ($formatChoice -eq '4' -or $formatChoice -eq '6')
+$buildWin     = ($formatChoice -eq '5' -or $formatChoice -eq '6')
 
 # --- Choice: Clean Mode ---
 Write-Host "`nSelect Build Mode:" -ForegroundColor Yellow
@@ -115,43 +117,72 @@ if ($cleanChoice -eq '2') {
     Write-Host "`n[SPEED MODE] Reusing build cache..." -ForegroundColor Green
 }
 
-# --- Build APK ---
-if ($buildApk) {
-    Write-Host "`n[BUILD] Building Android APK (Release)..." -ForegroundColor Cyan
-    flutter build apk --release --target-platform android-arm64
-    Check-CommandSuccess "Flutter Build APK"
+# --- Build APK (DEV Flavor) ---
+if ($buildApkDev) {
+    Write-Host "`n[BUILD] Building Android APK (DEV Flavor — Release)..." -ForegroundColor Cyan
+    flutter build apk --flavor dev --release --target-platform android-arm64
+    Check-CommandSuccess "Flutter Build APK (dev)"
 
     $apkFolder = Join-Path $androidOutputFolder "APK"
     if (!(Test-Path $apkFolder)) {
         New-Item -ItemType Directory -Path $apkFolder -Force | Out-Null
     }
 
-    $sourceApk = "build\app\outputs\flutter-apk\app-release.apk"
+    $sourceApk = "build\app\outputs\flutter-apk\app-dev-release.apk"
     if (Test-Path $sourceApk) {
-        $newApkName = "$appName-v$version.apk"
+        $newApkName = "$appName-v$version-dev.apk"
         $destApkPath = Join-Path $apkFolder $newApkName
-        Write-Host "Exporting APK: $newApkName -> $apkFolder" -ForegroundColor White
+        Write-Host "Exporting Dev APK: $newApkName -> $apkFolder" -ForegroundColor White
         Copy-Item $sourceApk -Destination $destApkPath -Force
+    } else {
+        Write-Host "ERROR: Expected Dev APK not found at '$sourceApk'." -ForegroundColor Red
+        exit 1
     }
 }
 
-# --- Build AAB ---
+# --- Build APK (PROD Flavor) ---
+if ($buildApkProd) {
+    Write-Host "`n[BUILD] Building Android APK (PROD Flavor — Release)..." -ForegroundColor Cyan
+    flutter build apk --flavor prod --release --target-platform android-arm64
+    Check-CommandSuccess "Flutter Build APK (prod)"
+
+    $apkFolder = Join-Path $androidOutputFolder "APK"
+    if (!(Test-Path $apkFolder)) {
+        New-Item -ItemType Directory -Path $apkFolder -Force | Out-Null
+    }
+
+    $sourceApk = "build\app\outputs\flutter-apk\app-prod-release.apk"
+    if (Test-Path $sourceApk) {
+        $newApkName = "$appName-v$version.apk"
+        $destApkPath = Join-Path $apkFolder $newApkName
+        Write-Host "Exporting Prod APK: $newApkName -> $apkFolder" -ForegroundColor White
+        Copy-Item $sourceApk -Destination $destApkPath -Force
+    } else {
+        Write-Host "ERROR: Expected Prod APK not found at '$sourceApk'." -ForegroundColor Red
+        exit 1
+    }
+}
+
+# --- Build AAB (PROD Flavor) ---
 if ($buildAab) {
-    Write-Host "`n[BUILD] Building Android AppBundle (Release)..." -ForegroundColor Cyan
-    flutter build appbundle --release
-    Check-CommandSuccess "Flutter Build AppBundle"
+    Write-Host "`n[BUILD] Building Android AppBundle (PROD Flavor — Release)..." -ForegroundColor Cyan
+    flutter build appbundle --flavor prod --release
+    Check-CommandSuccess "Flutter Build AppBundle (prod)"
 
     $aabFolder = Join-Path $androidOutputFolder "AAB"
     if (!(Test-Path $aabFolder)) {
         New-Item -ItemType Directory -Path $aabFolder -Force | Out-Null
     }
 
-    $sourceAab = "build\app\outputs\bundle\release\app-release.aab"
+    $sourceAab = "build\app\outputs\bundle\prodRelease\app-prod-release.aab"
     if (Test-Path $sourceAab) {
         $newAabName = "$appName-v$version.aab"
         $destAabPath = Join-Path $aabFolder $newAabName
-        Write-Host "Exporting AAB: $newAabName -> $aabFolder" -ForegroundColor White
+        Write-Host "Exporting Prod AAB: $newAabName -> $aabFolder" -ForegroundColor White
         Copy-Item $sourceAab -Destination $destAabPath -Force
+    } else {
+        Write-Host "ERROR: Expected Prod AAB not found at '$sourceAab'." -ForegroundColor Red
+        exit 1
     }
 }
 
@@ -286,7 +317,7 @@ $durationText = "{0:mm} min {0:ss} sec" -f $duration
 Write-Host "`n================================================================" -ForegroundColor Green
 Write-Host " [SUCCESS] BUILD PROCESS COMPLETED SUCCESSFULLY!" -ForegroundColor Green
 Write-Host " [TIME] Total Duration: $durationText" -ForegroundColor White
-if ($buildApk -or $buildAab) {
+if ($buildApkDev -or $buildApkProd -or $buildAab) {
     Write-Host " [ANDROID] Output: $androidOutputFolder" -ForegroundColor White
 }
 if ($buildWeb) {
@@ -303,6 +334,6 @@ try {
     $wshell.Popup($msg, 0, "Tabattal Build System", 64) | Out-Null
 } catch {}
 
-if (($buildApk -or $buildAab -or $buildWin) -and (Test-Path $releaseOutputFolder)) {
+if (($buildApkDev -or $buildApkProd -or $buildAab -or $buildWin) -and (Test-Path $releaseOutputFolder)) {
     Invoke-Item $releaseOutputFolder
 }

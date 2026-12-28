@@ -41,10 +41,29 @@ android {
         }
     }
 
-    buildTypes {
-        release {
-            // Signing with the release keys
+    flavorDimensions += "env"
+    productFlavors {
+        create("dev") {
+            dimension = "env"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            // Use debug keystore across devDebug/devProfile/devRelease so
+            // switching build modes on a test phone never triggers signature mismatches.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        create("prod") {
+            dimension = "env"
+            // Release builds for Google Play use the release upload keystore.
             signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        release {
+            // Resolved per flavor: dev -> debug keystore, prod -> release keystore.
         }
     }
 }
