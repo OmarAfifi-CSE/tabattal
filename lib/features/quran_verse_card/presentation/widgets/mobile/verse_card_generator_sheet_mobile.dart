@@ -423,6 +423,7 @@ class _VerseCardGeneratorSheetContentMobileState
                       isExportingVideo:
                           videoState.exportProgress.isRendering ||
                           videoState.isPreparingAudio,
+                      isImageActionDisabled: isFullPageActionDisabled,
                       onShare: shareCard,
                       onSave: saveCardImage,
                       onCopyText: () => copyTextToClipboard(context),
@@ -554,7 +555,7 @@ class _VerseCardGeneratorSheetContentMobileState
               theme: activeTheme,
               isCapturingSnapshot: isCapturingSnapshot,
               pageSnapshot: pageSnapshot,
-              onRetryCapture: loadFullPageData,
+              onRetryCapture: () => loadFullPageData(forceRecapture: true),
             ),
           ),
         );
@@ -633,6 +634,7 @@ class _VerseCardGeneratorSheetContentMobileState
               onSurahChanged: changeSurah,
               onStartAyahChanged: (start) {
                 if (start == startAyah) return;
+                markVerseSelectionChanged();
                 clearStatusBanner();
                 final maxEnd = (start + 9).clamp(1, totalAyahsInSurah);
                 int newEnd = endAyah;
@@ -754,6 +756,7 @@ class _VerseCardGeneratorSheetContentMobileState
               onSurahChanged: changeSurah,
               onStartAyahChanged: (newStart) {
                 if (newStart == startAyah) return;
+                markVerseSelectionChanged();
                 final maxEnd = (newStart + 24).clamp(1, totalAyahsInSurah);
                 int newEnd = endAyah;
                 if (newEnd < newStart) {
@@ -822,6 +825,7 @@ class _VerseCardGeneratorSheetContentMobileState
               onSurahChanged: changeSurah,
               onStartAyahChanged: (newStart) {
                 if (newStart == startAyah) return;
+                markVerseSelectionChanged();
                 final maxEnd = (newStart + 24).clamp(1, totalAyahsInSurah);
                 int newEnd = endAyah;
                 if (newEnd < newStart) {

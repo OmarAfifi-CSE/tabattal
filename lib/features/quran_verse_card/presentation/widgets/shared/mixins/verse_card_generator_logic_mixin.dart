@@ -21,6 +21,7 @@ import '../../../../../quran_video_studio/presentation/widgets/shared/video_expo
 import '../../../../../settings/presentation/bloc/settings_bloc.dart';
 import '../helpers/verse_card_text_utils.dart';
 import '../models/verse_card_theme.dart';
+import '../services/mushaf_page_snapshot_service.dart';
 import '../services/verse_card_image_exporter.dart';
 
 /// Shared state & async data/export/clipboard logic for Verse Card & Video
@@ -69,7 +70,19 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
 
   Uint8List? pageSnapshot;
   bool isCapturingSnapshot = false;
+  int? _capturedSnapshotPage;
+  int? _capturingSnapshotPage;
+  int _snapshotCaptureGen = 0;
+  bool _hasUserChangedVerseSelection = false;
   String? statusMessage;
+
+  bool get isFullPageActionDisabled =>
+      selectedFormat == ShareFormat.fullPage &&
+      (isCapturingSnapshot || pageSnapshot == null);
+
+  void markVerseSelectionChanged() {
+    _hasUserChangedVerseSelection = true;
+  }
   bool isSuccessStatus = true;
   List<TextSpan> qcfSpans = [];
 
@@ -144,6 +157,14 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
     if (initialTrans != null && initialTrans.trim().isNotEmpty) {
       translationText = ArabicTextUtils.cleanTafsirOrHtml(initialTrans.trim());
       includeTranslation = true;
+    }
+
+    if (selectedFormat == ShareFormat.fullPage) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && selectedFormat == ShareFormat.fullPage) {
+          loadFullPageData();
+        }
+      });
     }
   }
 
@@ -222,7 +243,11 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
 
     final nextTotalAyahs = QuranMetadata.getVerseCountForSurah(safeSurah);
     _verseDataLoadGen++;
+    _snapshotCaptureGen++;
+    _hasUserChangedVerseSelection = true;
     _loadedCardDataKey = null;
+    _capturedSnapshotPage = null;
+    _capturingSnapshotPage = null;
 
     setState(() {
       surahNumber = safeSurah;
@@ -233,6 +258,8 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
       verseTextUthmani = '';
       tafsirText = '';
       translationText = '';
+      pageSnapshot = null;
+      isCapturingSnapshot = false;
       statusMessage = null;
     });
 
@@ -247,6 +274,8 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
     } else if (selectedFormat == ShareFormat.image ||
         selectedFormat == ShareFormat.text) {
       loadAllVerseData();
+    } else if (selectedFormat == ShareFormat.fullPage) {
+      loadFullPageData(forceRecapture: true);
     }
   }
 
@@ -590,39 +619,100 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
     }
   }
 
-  Future<void> loadFullPageData() async {
-    if (isCapturingSnapshot) return;
-    setState(() => isCapturingSnapshot = true);
+  /// Resolves the Mushaf page number corresponding to the currently selected
+  /// Surah and starting Ayah. Preserves [initialPageNumber] when the user has
+  /// not changed the initial verse so page-boundary verses capture their exact
+  /// tapped page.
+  int resolveTargetFullPageNumber() {
+    if (surahNumber != _initialSurahNumber ||
+        startAyah != initialVerse.verseNumber) {
+      _hasUserChangedVerseSelection = true;
+    }
+    if (!_hasUserChangedVerseSelection &&
+        initialPageNumber != null &&
+        initialPageNumber! >= 1 &&
+        initialPageNumber! <= QuranConstants.totalPages) {
+      return initialPageNumber!;
+    }
+    return QuranMetadata.getPageNumberForAyah(surahNumber, startAyah);
+  }
+
+  Future<void> loadFullPageData({bool forceRecapture = false}) async {
+    final targetPage = resolveTargetFullPageNumber();
+    if (!forceRecapture &&
+        pageSnapshot != null &&
+        _capturedSnapshotPage == targetPage) {
+      return;
+    }
+    if (!forceRecapture &&
+        isCapturingSnapshot &&
+        _capturingSnapshotPage == targetPage) {
+      return;
+    }
+
+    final int gen = ++_snapshotCaptureGen;
+    _capturingSnapshotPage = targetPage;
+
+    setState(() {
+      if (_capturedSnapshotPage != targetPage) {
+        pageSnapshot = null;
+        _capturedSnapshotPage = null;
+      }
+      isCapturingSnapshot = true;
+    });
 
     try {
-      final key =
-          initialPageRepaintKey ?? QuranPageRepaintRegistry.currentPageKey;
-      if (key == null) {
-        if (mounted) setState(() => isCapturingSnapshot = false);
-        return;
-      }
-
       Uint8List? capturedBytes;
-      for (int attempt = 0; attempt < 3; attempt++) {
-        await Future.delayed(Duration(milliseconds: 60 + (attempt * 60)));
-        final bytes = await VerseCardImageExporter.captureCardPng(
-          repaintKey: key,
-          backgroundColor: activeTheme.backgroundColor,
-        );
-        if (bytes != null) {
-          capturedBytes = bytes;
-          break;
+
+      // Fast path: reuse the live Mushaf page RepaintBoundary ONLY when the
+      // target page matches the page that opened this sheet and is mounted.
+      final canUseLiveKey =
+          initialPageNumber != null && targetPage == initialPageNumber;
+      final liveKey = canUseLiveKey
+          ? (initialPageRepaintKey ?? QuranPageRepaintRegistry.currentPageKey)
+          : null;
+
+      if (liveKey != null && liveKey.currentContext != null) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+          await Future.delayed(Duration(milliseconds: 60 + (attempt * 60)));
+          if (!mounted || gen != _snapshotCaptureGen) return;
+          final bytes = await VerseCardImageExporter.captureCardPng(
+            repaintKey: liveKey,
+            backgroundColor: activeTheme.backgroundColor,
+          );
+          if (bytes != null) {
+            capturedBytes = bytes;
+            break;
+          }
         }
       }
 
-      if (mounted) {
+      // Offscreen fallback & arbitrary-page path: works when opened from the
+      // drawer (no live key) or when the user changed Surah/Ayah to another page.
+      if (capturedBytes == null && mounted && gen == _snapshotCaptureGen) {
+        capturedBytes = await MushafPageSnapshotService.capturePage(
+          context,
+          pageNumber: targetPage,
+          fallbackBackgroundColor: activeTheme.backgroundColor,
+          isCancelled: () => !mounted || gen != _snapshotCaptureGen,
+        );
+      }
+
+      if (mounted && gen == _snapshotCaptureGen) {
         setState(() {
           pageSnapshot = capturedBytes;
+          _capturedSnapshotPage = capturedBytes != null ? targetPage : null;
+          _capturingSnapshotPage = null;
           isCapturingSnapshot = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => isCapturingSnapshot = false);
+      if (mounted && gen == _snapshotCaptureGen) {
+        setState(() {
+          _capturingSnapshotPage = null;
+          isCapturingSnapshot = false;
+        });
+      }
     }
   }
 
@@ -636,7 +726,7 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
       : l10n.verseCardImageSavedGallerySuccess;
 
   Future<void> shareCard() async {
-    if (isSharing || isSaving) return;
+    if (isSharing || isSaving || isFullPageActionDisabled) return;
     setState(() {
       isSharing = true;
       statusMessage = null;
@@ -664,9 +754,9 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
       await VerseCardImageExporter.shareCard(
         context: context,
         imageBytes: imageBytes,
-        surahNumber: isFullPage ? _initialSurahNumber : surahNumber,
-        startAyah: isFullPage ? initialVerse.verseNumber : startAyah,
-        endAyah: isFullPage ? initialVerse.verseNumber : endAyah,
+        surahNumber: surahNumber,
+        startAyah: startAyah,
+        endAyah: isFullPage ? startAyah : endAyah,
         fallbackText: verseTextUthmani,
       );
     } catch (_) {
@@ -683,7 +773,7 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
   }
 
   Future<void> saveCardImage() async {
-    if (isSaving || isSharing) return;
+    if (isSaving || isSharing || isFullPageActionDisabled) return;
     setState(() {
       isSaving = true;
       statusMessage = null;
@@ -710,9 +800,9 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
       final isFullPage = selectedFormat == ShareFormat.fullPage;
       final success = await VerseCardImageExporter.saveCardImage(
         imageBytes: imageBytes,
-        surahNumber: isFullPage ? _initialSurahNumber : surahNumber,
-        startAyah: isFullPage ? initialVerse.verseNumber : startAyah,
-        endAyah: isFullPage ? initialVerse.verseNumber : endAyah,
+        surahNumber: surahNumber,
+        startAyah: startAyah,
+        endAyah: isFullPage ? startAyah : endAyah,
       );
 
       if (mounted && success != null) {
@@ -742,6 +832,10 @@ mixin VerseCardGeneratorLogicMixin<T extends StatefulWidget> on State<T> {
     final previousFormat = selectedFormat;
     if (previousFormat == ShareFormat.video) {
       context.read<VideoStudioBloc>().add(const VideoStudioPlaybackReset());
+    } else if (previousFormat == ShareFormat.fullPage && isCapturingSnapshot) {
+      _snapshotCaptureGen++;
+      _capturingSnapshotPage = null;
+      isCapturingSnapshot = false;
     }
 
     int nextEnd = endAyah;

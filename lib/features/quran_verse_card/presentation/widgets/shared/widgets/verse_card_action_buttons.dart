@@ -13,6 +13,7 @@ class VerseCardActionButtons extends StatelessWidget {
   final bool isSharing;
   final bool isSaving;
   final bool isExportingVideo;
+  final bool isImageActionDisabled;
   final VoidCallback onShare;
   final VoidCallback onSave;
   final VoidCallback onCopyText;
@@ -27,6 +28,7 @@ class VerseCardActionButtons extends StatelessWidget {
     required this.isSharing,
     required this.isSaving,
     this.isExportingVideo = false,
+    this.isImageActionDisabled = false,
     required this.onShare,
     required this.onSave,
     required this.onCopyText,
@@ -158,12 +160,14 @@ class VerseCardActionButtons extends StatelessWidget {
           );
         case ShareFormat.image:
         case ShareFormat.fullPage:
+          final bool disableImageActions =
+              isSharing || isSaving || isImageActionDisabled;
           return Row(
             key: const ValueKey('image_action_buttons'),
             children: [
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: (isSharing || isSaving) ? null : onShare,
+                  onPressed: disableImageActions ? null : onShare,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.accentGold,
                     foregroundColor: Colors.white,
@@ -197,7 +201,7 @@ class VerseCardActionButtons extends StatelessWidget {
               SizedBox(width: 10.w),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: (isSaving || isSharing) ? null : onSave,
+                  onPressed: disableImageActions ? null : onSave,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.accentGold,
                     disabledForegroundColor: AppColors.accentGold.withValues(
@@ -205,7 +209,7 @@ class VerseCardActionButtons extends StatelessWidget {
                     ),
                     side: BorderSide(
                       color: AppColors.accentGold.withValues(
-                        alpha: (isSaving || isSharing) ? 0.85 : 1.0,
+                        alpha: disableImageActions ? 0.85 : 1.0,
                       ),
                       width: 1.5,
                     ),
