@@ -126,64 +126,69 @@ class _IndexSearchBarDesktop extends StatelessWidget {
         16.w,
         isLandscape ? 4.h : 6.h,
       ),
-      child: Container(
-        height: (isLandscape ? 44.0 : 50.0).h,
-        decoration: BoxDecoration(
-          color: AppColors.cardCream,
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(
-            color: hasQuery
-                ? AppColors.accentGold
-                : AppColors.accentGold.withValues(alpha: 0.28),
-            width: 1.2,
-          ),
-        ),
-        padding: EdgeInsets.symmetric(horizontal: 14.w),
-        child: Row(
-          children: [
-            Icon(
-              Icons.search_rounded,
-              color: AppColors.accentGold,
-              size: (isLandscape ? 20.0 : 22.0).sp,
+      child: TapRegion(
+        groupId: EditableText,
+        child: Container(
+          height: (isLandscape ? 44.0 : 50.0).h,
+          decoration: BoxDecoration(
+            color: AppColors.cardCream,
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(
+              color: hasQuery
+                  ? AppColors.accentGold
+                  : AppColors.accentGold.withValues(alpha: 0.28),
+              width: 1.2,
             ),
-            SizedBox(width: 10.w),
-            Expanded(
-              child: TextField(
-                controller: controller,
-                onChanged: onChanged,
-                style: TextStyle(
-                  fontSize: (isLandscape ? 15.0 : 17.0).sp,
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w500,
-                ),
-                decoration: InputDecoration(
-                  hintText: hintText,
-                  hintStyle: TextStyle(
-                    fontSize: (isLandscape ? 14.0 : 16.0).sp,
-                    color: AppColors.textSecondary.withValues(alpha: 0.65),
+          ),
+          padding: EdgeInsets.symmetric(horizontal: 14.w),
+          child: Row(
+            children: [
+              Icon(
+                Icons.search_rounded,
+                color: AppColors.accentGold,
+                size: (isLandscape ? 20.0 : 22.0).sp,
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  onChanged: onChanged,
+                  onTapOutside: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
+                  style: TextStyle(
+                    fontSize: (isLandscape ? 15.0 : 17.0).sp,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w500,
                   ),
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: EdgeInsets.zero,
+                  decoration: InputDecoration(
+                    hintText: hintText,
+                    hintStyle: TextStyle(
+                      fontSize: (isLandscape ? 14.0 : 16.0).sp,
+                      color: AppColors.textSecondary.withValues(alpha: 0.65),
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
               ),
-            ),
-            if (hasQuery)
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: onClear,
-                  child: Padding(
-                    padding: EdgeInsets.all(4.r),
-                    child: Icon(
-                      Icons.cancel_rounded,
-                      color: AppColors.accentGold,
-                      size: (isLandscape ? 19.0 : 21.0).sp,
+              if (hasQuery)
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: onClear,
+                    child: Padding(
+                      padding: EdgeInsets.all(4.r),
+                      child: Icon(
+                        Icons.cancel_rounded,
+                        color: AppColors.accentGold,
+                        size: (isLandscape ? 19.0 : 21.0).sp,
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

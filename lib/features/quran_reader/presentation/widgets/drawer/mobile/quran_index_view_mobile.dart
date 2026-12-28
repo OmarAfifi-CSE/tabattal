@@ -119,61 +119,66 @@ class _IndexSearchBarMobile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 6.h),
-      child: Container(
-        height: 44.h,
-        decoration: BoxDecoration(
-          color: AppColors.cardCream,
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(
-            color: hasQuery
-                ? AppColors.accentGold
-                : AppColors.accentGold.withValues(alpha: 0.28),
-            width: 1.2,
+      child: TapRegion(
+        groupId: EditableText,
+        child: Container(
+          height: 44.h,
+          decoration: BoxDecoration(
+            color: AppColors.cardCream,
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(
+              color: hasQuery
+                  ? AppColors.accentGold
+                  : AppColors.accentGold.withValues(alpha: 0.28),
+              width: 1.2,
+            ),
           ),
-        ),
-        padding: EdgeInsets.symmetric(horizontal: 12.w),
-        child: Row(
-          children: [
-            Icon(
-              Icons.search_rounded,
-              color: AppColors.accentGold,
-              size: 20.sp,
-            ),
-            SizedBox(width: 8.w),
-            Expanded(
-              child: TextField(
-                controller: controller,
-                onChanged: onChanged,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w500,
-                ),
-                decoration: InputDecoration(
-                  hintText: hintText,
-                  hintStyle: TextStyle(
-                    fontSize: 13.sp,
-                    color: AppColors.textSecondary.withValues(alpha: 0.65),
-                  ),
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: EdgeInsets.zero,
-                ),
+          padding: EdgeInsets.symmetric(horizontal: 12.w),
+          child: Row(
+            children: [
+              Icon(
+                Icons.search_rounded,
+                color: AppColors.accentGold,
+                size: 20.sp,
               ),
-            ),
-            if (hasQuery)
-              GestureDetector(
-                onTap: onClear,
-                child: Padding(
-                  padding: EdgeInsets.all(4.r),
-                  child: Icon(
-                    Icons.cancel_rounded,
-                    color: AppColors.accentGold,
-                    size: 18.sp,
+              SizedBox(width: 8.w),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  onChanged: onChanged,
+                  onTapOutside: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: hintText,
+                    hintStyle: TextStyle(
+                      fontSize: 13.sp,
+                      color: AppColors.textSecondary.withValues(alpha: 0.65),
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
                   ),
                 ),
               ),
-          ],
+              if (hasQuery)
+                GestureDetector(
+                  onTap: onClear,
+                  child: Padding(
+                    padding: EdgeInsets.all(4.r),
+                    child: Icon(
+                      Icons.cancel_rounded,
+                      color: AppColors.accentGold,
+                      size: 18.sp,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

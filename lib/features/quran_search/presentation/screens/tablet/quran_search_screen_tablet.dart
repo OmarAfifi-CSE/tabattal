@@ -72,44 +72,52 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet>
     );
 
     final searchField = Expanded(
-      child: Container(
-        height: 56.h,
-        decoration: BoxDecoration(
-          color: AppColors.cardCream,
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: AppColors.borderMedium, width: 1.w),
-        ),
-        child: Row(
-          children: [
-            SizedBox(width: 14.w),
-            Icon(
-              Icons.search_rounded,
-              color: AppColors.textPrimary,
-              size: 26.sp,
-            ),
-            SizedBox(width: 10.w),
-            Expanded(
-              child: TextField(
-                controller: searchController,
-                textAlignVertical: TextAlignVertical.center,
-                style: TextStyle(fontSize: 18.sp, color: AppColors.textPrimary),
-                onChanged: onSearchChanged,
-                textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
-                textAlign: isAr ? TextAlign.right : TextAlign.left,
-                autofocus: false,
-                decoration: InputDecoration(
-                  hintText: l10n.searchHint,
-                  hintStyle: TextStyle(
-                    color: AppColors.textPrimary.withValues(alpha: 0.38),
+      child: TapRegion(
+        groupId: EditableText,
+        child: Container(
+          height: 56.h,
+          decoration: BoxDecoration(
+            color: AppColors.cardCream,
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: AppColors.borderMedium, width: 1.w),
+          ),
+          child: Row(
+            children: [
+              SizedBox(width: 14.w),
+              Icon(
+                Icons.search_rounded,
+                color: AppColors.textPrimary,
+                size: 26.sp,
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: TextField(
+                  controller: searchController,
+                  textAlignVertical: TextAlignVertical.center,
+                  style: TextStyle(
                     fontSize: 18.sp,
+                    color: AppColors.textPrimary,
                   ),
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: EdgeInsets.symmetric(vertical: 12.h),
+                  onChanged: onSearchChanged,
+                  onTapOutside: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
+                  textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
+                  textAlign: isAr ? TextAlign.right : TextAlign.left,
+                  autofocus: false,
+                  decoration: InputDecoration(
+                    hintText: l10n.searchHint,
+                    hintStyle: TextStyle(
+                      color: AppColors.textPrimary.withValues(alpha: 0.38),
+                      fontSize: 18.sp,
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 12.h),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -126,6 +134,7 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet>
 
   Widget _buildTopicsSection(AppLocalizations l10n) {
     return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 20.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -407,6 +416,8 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet>
           else
             Expanded(
               child: ListView.separated(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: EdgeInsets.all(16.r),
                 itemCount: results.length,
                 separatorBuilder: (_, _) =>
@@ -543,6 +554,7 @@ class _QuranSearchScreenTabletState extends State<QuranSearchScreenTablet>
     final totalCount = surahCards.length + results.length;
 
     return ListView.separated(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.all(16.r),
       itemCount: totalCount,
       separatorBuilder: (_, _) =>

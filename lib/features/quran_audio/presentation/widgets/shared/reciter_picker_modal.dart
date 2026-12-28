@@ -636,67 +636,72 @@ class _ReciterPickerModalState extends State<ReciterPickerModal> {
           // ── Search Input Field
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
-            child: Container(
-              height: 44.h,
-              decoration: BoxDecoration(
-                color: AppColors.cardCream,
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(
-                  color: _searchQuery.isNotEmpty
-                      ? AppColors.accentGold
-                      : AppColors.accentGold.withValues(alpha: 0.25),
-                  width: 1.2,
-                ),
-              ),
-              padding: EdgeInsets.symmetric(horizontal: 12.w),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.search_rounded,
-                    color: AppColors.accentGold,
-                    size: 20.sp,
+            child: TapRegion(
+              groupId: EditableText,
+              child: Container(
+                height: 44.h,
+                decoration: BoxDecoration(
+                  color: AppColors.cardCream,
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(
+                    color: _searchQuery.isNotEmpty
+                        ? AppColors.accentGold
+                        : AppColors.accentGold.withValues(alpha: 0.25),
+                    width: 1.2,
                   ),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (val) =>
-                          setState(() => _searchQuery = val.trim()),
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w500,
+                ),
+                padding: EdgeInsets.symmetric(horizontal: 12.w),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.search_rounded,
+                      color: AppColors.accentGold,
+                      size: 20.sp,
+                    ),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (val) =>
+                            setState(() => _searchQuery = val.trim()),
+                        onTapOutside: (_) =>
+                            FocusManager.instance.primaryFocus?.unfocus(),
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: l10n.audioReciterSearchHint,
+                          hintStyle: TextStyle(
+                            fontSize: 13.sp,
+                            color: AppColors.textSecondary.withValues(
+                              alpha: 0.65,
+                            ),
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
                       ),
-                      decoration: InputDecoration(
-                        hintText: l10n.audioReciterSearchHint,
-                        hintStyle: TextStyle(
-                          fontSize: 13.sp,
-                          color: AppColors.textSecondary.withValues(
-                            alpha: 0.65,
+                    ),
+                    if (_searchQuery.isNotEmpty)
+                      GestureDetector(
+                        onTap: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                        child: Padding(
+                          padding: EdgeInsets.all(4.r),
+                          child: Icon(
+                            Icons.cancel_rounded,
+                            color: AppColors.accentGold,
+                            size: 18.sp,
                           ),
                         ),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
                       ),
-                    ),
-                  ),
-                  if (_searchQuery.isNotEmpty)
-                    GestureDetector(
-                      onTap: () {
-                        _searchController.clear();
-                        setState(() => _searchQuery = '');
-                      },
-                      child: Padding(
-                        padding: EdgeInsets.all(4.r),
-                        child: Icon(
-                          Icons.cancel_rounded,
-                          color: AppColors.accentGold,
-                          size: 18.sp,
-                        ),
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

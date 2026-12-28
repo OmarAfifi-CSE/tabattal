@@ -296,71 +296,78 @@ class _SurahPickerModalState extends State<SurahPickerModal> {
                   horizontal: isDialog ? 16.0 : 16.w,
                   vertical: isCompact ? 2.0 : (isDialog ? 4.0 : 4.h),
                 ),
-                child: Container(
-                  height: isCompact ? 36.0 : (isDialog ? 44.0 : 44.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceCream,
-                    borderRadius: BorderRadius.circular(isDialog ? 12.0 : 12.r),
-                    border: Border.all(
-                      color: _searchQuery.isNotEmpty
-                          ? AppColors.accentGold
-                          : AppColors.accentGold.withValues(alpha: 0.28),
-                      width: 1.2,
+                child: TapRegion(
+                  groupId: EditableText,
+                  child: Container(
+                    height: isCompact ? 36.0 : (isDialog ? 44.0 : 44.h),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceCream,
+                      borderRadius: BorderRadius.circular(
+                        isDialog ? 12.0 : 12.r,
+                      ),
+                      border: Border.all(
+                        color: _searchQuery.isNotEmpty
+                            ? AppColors.accentGold
+                            : AppColors.accentGold.withValues(alpha: 0.28),
+                        width: 1.2,
+                      ),
                     ),
-                  ),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isDialog ? 12.0 : 12.w,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.search_rounded,
-                        color: AppColors.accentGold,
-                        size: isCompact ? 18.0 : (isDialog ? 20.0 : 20.sp),
-                      ),
-                      SizedBox(width: isDialog ? 8.0 : 8.w),
-                      Expanded(
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: _onQueryChanged,
-                          style: TextStyle(
-                            fontSize: isDialog ? 14.0 : 14.sp,
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: l10n.verseCardSearchSurahHint,
-                            hintStyle: TextStyle(
-                              fontSize: isDialog ? 13.0 : 13.sp,
-                              color: AppColors.textSecondary.withValues(
-                                alpha: 0.65,
-                              ),
-                            ),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isDialog ? 12.0 : 12.w,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.search_rounded,
+                          color: AppColors.accentGold,
+                          size: isCompact ? 18.0 : (isDialog ? 20.0 : 20.sp),
                         ),
-                      ),
-                      if (_searchQuery.isNotEmpty)
-                        MouseRegion(
-                          cursor: SystemMouseCursors.click,
-                          child: GestureDetector(
-                            onTap: () {
-                              _searchController.clear();
-                              _onQueryChanged('');
-                            },
-                            child: Padding(
-                              padding: EdgeInsets.all(isDialog ? 4.0 : 4.r),
-                              child: Icon(
-                                Icons.cancel_rounded,
-                                color: AppColors.accentGold,
-                                size: isDialog ? 18.0 : 18.sp,
+                        SizedBox(width: isDialog ? 8.0 : 8.w),
+                        Expanded(
+                          child: TextField(
+                            controller: _searchController,
+                            onChanged: _onQueryChanged,
+                            onTapOutside: (_) =>
+                                FocusManager.instance.primaryFocus?.unfocus(),
+                            style: TextStyle(
+                              fontSize: isDialog ? 14.0 : 14.sp,
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: l10n.verseCardSearchSurahHint,
+                              hintStyle: TextStyle(
+                                fontSize: isDialog ? 13.0 : 13.sp,
+                                color: AppColors.textSecondary.withValues(
+                                  alpha: 0.65,
+                                ),
                               ),
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
                             ),
                           ),
                         ),
-                    ],
+                        if (_searchQuery.isNotEmpty)
+                          MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            child: GestureDetector(
+                              onTap: () {
+                                _searchController.clear();
+                                _onQueryChanged('');
+                              },
+                              child: Padding(
+                                padding: EdgeInsets.all(isDialog ? 4.0 : 4.r),
+                                child: Icon(
+                                  Icons.cancel_rounded,
+                                  color: AppColors.accentGold,
+                                  size: isDialog ? 18.0 : 18.sp,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

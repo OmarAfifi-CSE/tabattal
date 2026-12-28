@@ -363,6 +363,8 @@ class _CustomVideoModalState extends State<CustomVideoModal> {
                       children: [
                         TextField(
                           controller: _urlController,
+                          onTapOutside: (_) =>
+                              FocusManager.instance.primaryFocus?.unfocus(),
                           textAlignVertical: TextAlignVertical.center,
                           keyboardType: TextInputType.url,
                           textDirection: TextDirection.ltr,

@@ -263,6 +263,8 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                     _searchQuery = val.trim();
                   });
                 },
+                onTapOutside: (_) =>
+                    FocusManager.instance.primaryFocus?.unfocus(),
                 textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
                 style: TextStyle(
                   fontSize: 13.sp,
@@ -382,6 +384,8 @@ class _VideoAllRecitersModalState extends State<VideoAllRecitersModal>
                   }
 
                   return ListView.separated(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: EdgeInsets.symmetric(vertical: 12.h),
                     physics: const BouncingScrollPhysics(),
                     itemCount: filteredReciters.length,
