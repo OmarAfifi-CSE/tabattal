@@ -27,6 +27,7 @@ class SurahDownloadStatusCard extends StatefulWidget {
   final String reciterKey;
   final AudioDownloadManager? downloadManager;
   final VoidCallback? onDownloadCompleted;
+  final EdgeInsetsGeometry? margin;
 
   const SurahDownloadStatusCard({
     super.key,
@@ -35,6 +36,7 @@ class SurahDownloadStatusCard extends StatefulWidget {
     required this.reciterKey,
     this.downloadManager,
     this.onDownloadCompleted,
+    this.margin,
   });
 
   static bool isCancellationError(Object error) {
@@ -441,7 +443,7 @@ class _SurahDownloadStatusCardState extends State<SurahDownloadStatusCard> {
     final l10n = AppLocalizations.of(context)!;
 
     return Container(
-      margin: EdgeInsets.symmetric(vertical: 4.h),
+      margin: widget.margin ?? EdgeInsets.symmetric(vertical: 4.h),
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
       decoration: BoxDecoration(
         color: AppColors.surfaceCream,

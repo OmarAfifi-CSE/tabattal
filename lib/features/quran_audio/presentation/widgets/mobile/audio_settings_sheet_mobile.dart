@@ -80,160 +80,187 @@ class _AudioSettingsSheetContentState extends State<_AudioSettingsSheetContent>
     final categories = AudioDownloadManager.reciterCategories.keys.toList();
     final reciters = recitersForCategory;
     final supportsTimings = selectedReciterSupportsTiming;
+    final dividerColor = AppColors.accentGold.withValues(alpha: 0.16);
 
     return SafeArea(
       top: false,
       maintainBottomViewPadding: true,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.88,
         ),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ── Drag handle
-              Center(
-                child: Container(
-                  width: 48.w,
-                  height: 4.h,
-                  margin: EdgeInsets.only(bottom: 12.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentGold,
-                    borderRadius: BorderRadius.circular(2.r),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ── Pinned Sheet Header
+            Padding(
+              padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 48.w,
+                    height: 4.h,
+                    margin: EdgeInsets.only(bottom: 10.h),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentGold,
+                      borderRadius: BorderRadius.circular(2.r),
+                    ),
                   ),
-                ),
-              ),
-              // ── Title
-              Center(
-                child: Text(
-                  AppLocalizations.of(context)!.audioSettingsTitle,
-                  style: TextStyle(
-                    fontSize: 19.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                  Text(
+                    AppLocalizations.of(context)!.audioSettingsTitle,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 19.sp,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
+                ],
+              ),
+            ),
+            Divider(height: 1, thickness: 1, color: dividerColor),
+
+            // ── Scrollable Structured Settings Body
+            Flexible(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 14.h),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ── Group 1: Recitation Style & Reciter
+                    AudioSelectorButton<String>(
+                      icon: Icons.category_rounded,
+                      label: AppLocalizations.of(context)!.audioTypeLabel,
+                      value: selectedCategory,
+                      items: categories,
+                      height: 50.h,
+                      itemHeight: 42.h,
+                      maxHeight: 210.h,
+                      labelFontSize: 10.sp,
+                      valueFontSize: 14.sp,
+                      itemFontSize: 14.5.sp,
+                      iconSize: 18.sp,
+                      borderRadius: 12.r,
+                      onChanged: (val) => onCategoryChanged(val),
+                      labelBuilder: (item) =>
+                          ReciterLocalization.localize(context, item),
+                    ),
+                    SizedBox(height: 8.h),
+                    AudioSelectorButton<String>(
+                      icon: Icons.mic_rounded,
+                      label: AppLocalizations.of(context)!.audioReciterLabel,
+                      value: selectedReciter,
+                      items: reciters,
+                      height: 50.h,
+                      itemHeight: 42.h,
+                      maxHeight: 190.h,
+                      labelFontSize: 10.sp,
+                      valueFontSize: 14.sp,
+                      itemFontSize: 14.5.sp,
+                      iconSize: 18.sp,
+                      borderRadius: 12.r,
+                      onTap: (selectedCategory == 'مرتل')
+                          ? () async {
+                              final chosen = await ReciterPickerModal.show(
+                                context: context,
+                                selectedCategory: selectedCategory,
+                                selectedReciter: selectedReciter,
+                                reciters: reciters,
+                                audioPrefs: widget.audioPrefs,
+                              );
+                              if (chosen != null) {
+                                onReciterChanged(chosen);
+                              }
+                            }
+                          : null,
+                      onChanged: (val) => onReciterChanged(val),
+                      labelBuilder: (item) =>
+                          ReciterLocalization.localize(context, item),
+                    ),
+                    if (!supportsTimings) ...[
+                      SizedBox(height: 8.h),
+                      ListeningOnlyNoticeBanner(
+                        margin: EdgeInsets.zero,
+                        compact: true,
+                        reciterName: selectedReciter,
+                        reciterPath: ReciterCatalog.getReciterPath(
+                          selectedCategory,
+                          selectedReciter,
+                        ),
+                        surahNumber: targetSurah,
+                      ),
+                    ],
+
+                    Divider(height: 24.h, thickness: 1, color: dividerColor),
+
+                    // ── Group 2: Playback & Repeat Mode (Continuous vs Ayah Range)
+                    AudioRepeatModeSection(
+                      supportsVerseTimings: supportsTimings,
+                      isRangeMode: isRangeMode,
+                      surahNumber: targetSurah,
+                      totalAyahsInSurah: totalAyahsInSurah,
+                      continuousRepeatCount: selectedRepeatCount,
+                      playOnce: playOnce,
+                      rangeStartAyah: rangeStartAyah,
+                      rangeEndAyah: rangeEndAyah,
+                      rangeRepeatCount: rangeRepeatCount,
+                      rangePerAyahRepeat: rangePerAyahRepeat,
+                      onModeChanged: onRepeatModeChanged,
+                      onContinuousRepeatChanged: onContinuousRepeatChanged,
+                      onPlayOnceChanged: onPlayOnceChanged,
+                      onRangeStartAyahChanged: onRangeStartAyahChanged,
+                      onRangeEndAyahChanged: onRangeEndAyahChanged,
+                      onRangeRepeatCountChanged: onRangeRepeatCountChanged,
+                      onRangePerAyahRepeatChanged: onRangePerAyahRepeatChanged,
+                      selectorHeight: 50.h,
+                      itemHeight: 34.h,
+                      maxMenuHeight: 132.h,
+                      labelFontSize: 10.sp,
+                      valueFontSize: 14.sp,
+                      itemFontSize: 14.5.sp,
+                      iconSize: 18.sp,
+                      switchTitleFontSize: 14.sp,
+                      switchIconSize: 20.sp,
+                      switchPaddingH: 12.w,
+                      switchPaddingV: 2.h,
+                      cardRadius: 12.r,
+                      spacing: 10.h,
+                    ),
+
+                    // ── Group 3: Offline Download Status
+                    if (!kIsWeb) ...[
+                      Divider(height: 24.h, thickness: 1, color: dividerColor),
+                      RepaintBoundary(
+                        child: SurahDownloadStatusCard(
+                          surahNumber: targetSurah,
+                          category: selectedCategory,
+                          reciterKey: selectedReciter,
+                          margin: EdgeInsets.zero,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              SizedBox(height: 14.h),
+            ),
 
-              // ── Category Selector
-              AudioSelectorButton<String>(
-                icon: Icons.category_rounded,
-                label: AppLocalizations.of(context)!.audioTypeLabel,
-                value: selectedCategory,
-                items: categories,
-                height: 48.h,
-                itemHeight: 42.h,
-                maxHeight: 210.h,
-                labelFontSize: 10.sp,
-                valueFontSize: 14.sp,
-                itemFontSize: 14.5.sp,
-                iconSize: 18.sp,
-                onChanged: (val) => onCategoryChanged(val),
-                labelBuilder: (item) =>
-                    ReciterLocalization.localize(context, item),
+            // ── Pinned Primary Action Footer
+            Container(
+              padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 14.h),
+              decoration: BoxDecoration(
+                color: AppColors.cardCream,
+                border: Border(top: BorderSide(color: dividerColor)),
               ),
-              SizedBox(height: 10.h),
-
-              // ── Reciter Selector
-              AudioSelectorButton<String>(
-                icon: Icons.mic_rounded,
-                label: AppLocalizations.of(context)!.audioReciterLabel,
-                value: selectedReciter,
-                items: reciters,
-                height: 48.h,
-                itemHeight: 42.h,
-                maxHeight: 190.h,
-                labelFontSize: 10.sp,
-                valueFontSize: 14.sp,
-                itemFontSize: 14.5.sp,
-                iconSize: 18.sp,
-                onTap: (selectedCategory == 'مرتل')
-                    ? () async {
-                        final chosen = await ReciterPickerModal.show(
-                          context: context,
-                          selectedCategory: selectedCategory,
-                          selectedReciter: selectedReciter,
-                          reciters: reciters,
-                          audioPrefs: widget.audioPrefs,
-                        );
-                        if (chosen != null) {
-                          onReciterChanged(chosen);
-                        }
-                      }
-                    : null,
-                onChanged: (val) => onReciterChanged(val),
-                labelBuilder: (item) =>
-                    ReciterLocalization.localize(context, item),
-              ),
-              if (!supportsTimings) ...[
-                SizedBox(height: 8.h),
-                ListeningOnlyNoticeBanner(
-                  margin: EdgeInsets.zero,
-                  compact: true,
-                  reciterName: selectedReciter,
-                  reciterPath: ReciterCatalog.getReciterPath(
-                    selectedCategory,
-                    selectedReciter,
-                  ),
-                  surahNumber: targetSurah,
-                ),
-              ],
-              SizedBox(height: 10.h),
-
-              // ── Repeat Mode Section (Continuous vs Ayah Range)
-              AudioRepeatModeSection(
-                supportsVerseTimings: supportsTimings,
-                isRangeMode: isRangeMode,
-                surahNumber: targetSurah,
-                totalAyahsInSurah: totalAyahsInSurah,
-                continuousRepeatCount: selectedRepeatCount,
-                playOnce: playOnce,
-                rangeStartAyah: rangeStartAyah,
-                rangeEndAyah: rangeEndAyah,
-                rangeRepeatCount: rangeRepeatCount,
-                rangePerAyahRepeat: rangePerAyahRepeat,
-                onModeChanged: onRepeatModeChanged,
-                onContinuousRepeatChanged: onContinuousRepeatChanged,
-                onPlayOnceChanged: onPlayOnceChanged,
-                onRangeStartAyahChanged: onRangeStartAyahChanged,
-                onRangeEndAyahChanged: onRangeEndAyahChanged,
-                onRangeRepeatCountChanged: onRangeRepeatCountChanged,
-                onRangePerAyahRepeatChanged: onRangePerAyahRepeatChanged,
-                selectorHeight: 48.h,
-                itemHeight: 34.h,
-                maxMenuHeight: 132.h,
-                labelFontSize: 10.sp,
-                valueFontSize: 14.sp,
-                itemFontSize: 14.5.sp,
-                iconSize: 18.sp,
-                switchTitleFontSize: 14.sp,
-                switchIconSize: 20.sp,
-                switchPaddingH: 12.w,
-                switchPaddingV: 2.h,
-                cardRadius: 10.r,
-                spacing: 10.h,
-              ),
-              if (!kIsWeb) ...[
-                SizedBox(height: 10.h),
-                // ── Download Status & 1-Tap Offline Download
-                SurahDownloadStatusCard(
-                  surahNumber: targetSurah,
-                  category: selectedCategory,
-                  reciterKey: selectedReciter,
-                ),
-              ],
-              SizedBox(height: 12.h),
-
-              // ── Play / Apply button
-              ElevatedButton.icon(
+              child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.accentGold,
                   foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 13.h),
+                  minimumSize: Size(0, 50.h),
+                  padding: EdgeInsets.symmetric(vertical: 12.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.r),
                   ),
@@ -256,8 +283,8 @@ class _AudioSettingsSheetContentState extends State<_AudioSettingsSheetContent>
                 ),
                 onPressed: applyAndPlay,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

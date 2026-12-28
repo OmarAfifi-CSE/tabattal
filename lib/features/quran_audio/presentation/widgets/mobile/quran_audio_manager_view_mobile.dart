@@ -116,39 +116,33 @@ class _QuranAudioManagerViewMobileState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        l10n.audioTypeLabel,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      SizedBox(height: 6.h),
                       AudioSelectorButton<String>(
                         icon: Icons.category_rounded,
                         label: l10n.audioTypeLabel,
                         value: selectedCategory,
                         items: categories,
+                        height: 50.h,
+                        labelFontSize: 10.sp,
+                        valueFontSize: 14.sp,
+                        itemFontSize: 14.5.sp,
+                        iconSize: 18.sp,
+                        borderRadius: 12.r,
                         labelBuilder: (c) =>
                             ReciterLocalization.localize(context, c),
                         onChanged: onCategoryChanged,
                       ),
-                      SizedBox(height: 12.h),
-                      Text(
-                        l10n.audioReciterLabel,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      SizedBox(height: 6.h),
+                      SizedBox(height: 10.h),
                       AudioSelectorButton<String>(
                         icon: Icons.person_rounded,
                         label: l10n.audioReciterLabel,
                         value: selectedReciter,
                         items: reciters.keys.toList(),
+                        height: 50.h,
+                        labelFontSize: 10.sp,
+                        valueFontSize: 14.sp,
+                        itemFontSize: 14.5.sp,
+                        iconSize: 18.sp,
+                        borderRadius: 12.r,
                         labelBuilder: (r) =>
                             ReciterLocalization.localize(context, r),
                         onTap: (selectedCategory == 'مرتل')
@@ -170,7 +164,7 @@ class _QuranAudioManagerViewMobileState
                             : null,
                         onChanged: onReciterChanged,
                       ),
-                      SizedBox(height: 16.h),
+                      SizedBox(height: 14.h),
                       SizedBox(
                         height: 46.h,
                         child: ValueListenableBuilder<bool>(

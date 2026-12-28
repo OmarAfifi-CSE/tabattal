@@ -119,6 +119,8 @@ class _AudioSettingsSheetContentState extends State<_AudioSettingsSheetContent>
     final isLandscape =
         MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
     final supportsTimings = selectedReciterSupportsTiming;
+    final dividerColor = AppColors.accentGold.withValues(alpha: 0.16);
+    final hPad = (isLandscape ? 16.0 : 20.0).w;
 
     return SafeArea(
       top: false,
@@ -129,212 +131,259 @@ class _AudioSettingsSheetContentState extends State<_AudioSettingsSheetContent>
               ? math.min(740.h, MediaQuery.sizeOf(context).height * 0.90)
               : MediaQuery.sizeOf(context).height * 0.88,
         ),
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Container(
-            padding: EdgeInsets.fromLTRB(
-              (isLandscape ? 16.0 : 20.0).w,
-              (isLandscape ? 12.0 : 8.0).h,
-              (isLandscape ? 16.0 : 20.0).w,
-              (isLandscape ? 14.0 : 16.0).h,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // ── Drag handle or Dialog Header ──
-                if (!isLandscape)
-                  Center(
-                    child: Container(
-                      width: 48.w,
-                      height: 4.h,
-                      margin: EdgeInsets.only(bottom: 12.h),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentGold,
-                        borderRadius: BorderRadius.circular(2.r),
-                      ),
-                    ),
-                  ),
-                // ── Title
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    if (isLandscape) SizedBox(width: 24.w),
-                    Expanded(
-                      child: Text(
-                        AppLocalizations.of(context)!.audioSettingsTitle,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: (isLandscape ? 17.0 : 24.0).sp,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ── Pinned Header
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                hPad,
+                (isLandscape ? 12.0 : 8.0).h,
+                hPad,
+                (isLandscape ? 10.0 : 12.0).h,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!isLandscape)
+                    Center(
+                      child: Container(
+                        width: 48.w,
+                        height: 4.h,
+                        margin: EdgeInsets.only(bottom: 10.h),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentGold,
+                          borderRadius: BorderRadius.circular(2.r),
                         ),
                       ),
                     ),
-                    if (isLandscape)
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Container(
-                          padding: EdgeInsets.all(4.r),
-                          decoration: BoxDecoration(
-                            color: AppColors.textPrimary.withValues(
-                              alpha: 0.06,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      if (isLandscape) SizedBox(width: 24.w),
+                      Expanded(
+                        child: Text(
+                          AppLocalizations.of(context)!.audioSettingsTitle,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: (isLandscape ? 17.0 : 24.0).sp,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (isLandscape)
+                        GestureDetector(
+                          onTap: () => Navigator.pop(context),
+                          child: Container(
+                            padding: EdgeInsets.all(4.r),
+                            decoration: BoxDecoration(
+                              color: AppColors.textPrimary.withValues(
+                                alpha: 0.06,
+                              ),
+                              shape: BoxShape.circle,
                             ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.close,
-                            color: AppColors.inkBrown,
-                            size: 16.sp,
+                            child: Icon(
+                              Icons.close,
+                              color: AppColors.inkBrown,
+                              size: 16.sp,
+                            ),
                           ),
                         ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, thickness: 1, color: dividerColor),
+
+            // ── Scrollable Structured Settings Body
+            Flexible(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  hPad,
+                  (isLandscape ? 12.0 : 14.0).h,
+                  hPad,
+                  (isLandscape ? 12.0 : 14.0).h,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ── Group 1: Recitation Style & Reciter
+                    AudioSelectorButton<String>(
+                      icon: Icons.category_rounded,
+                      label: AppLocalizations.of(context)!.audioTypeLabel,
+                      value: selectedCategory,
+                      items: categories,
+                      height: (isLandscape ? 52.0 : 60.0).h,
+                      itemHeight: (isLandscape ? 38.0 : 46.0).h,
+                      maxHeight: 180.h,
+                      labelFontSize: (isLandscape ? 12.0 : 15.0).sp,
+                      valueFontSize: (isLandscape ? 14.5 : 18.0).sp,
+                      itemFontSize: (isLandscape ? 15.0 : 18.5).sp,
+                      iconSize: (isLandscape ? 20.0 : 26.0).sp,
+                      borderRadius: 14.r,
+                      onChanged: (val) => onCategoryChanged(val),
+                      labelBuilder: (item) =>
+                          ReciterLocalization.localize(context, item),
+                    ),
+                    SizedBox(height: (isLandscape ? 8.0 : 10.0).h),
+                    AudioSelectorButton<String>(
+                      icon: Icons.mic_rounded,
+                      label: AppLocalizations.of(context)!.audioReciterLabel,
+                      value: selectedReciter,
+                      items: reciters,
+                      height: (isLandscape ? 52.0 : 60.0).h,
+                      itemHeight: (isLandscape ? 38.0 : 46.0).h,
+                      maxHeight: 180.h,
+                      labelFontSize: (isLandscape ? 12.0 : 15.0).sp,
+                      valueFontSize: (isLandscape ? 14.5 : 18.0).sp,
+                      itemFontSize: (isLandscape ? 15.0 : 18.5).sp,
+                      iconSize: (isLandscape ? 20.0 : 26.0).sp,
+                      borderRadius: 14.r,
+                      onTap: (selectedCategory == 'مرتل')
+                          ? () async {
+                              final chosen =
+                                  await ReciterPickerModal.showAsDialog(
+                                    context: context,
+                                    selectedCategory: selectedCategory,
+                                    selectedReciter: selectedReciter,
+                                    reciters: reciters,
+                                    audioPrefs: widget.audioPrefs,
+                                  );
+                              if (chosen != null) {
+                                onReciterChanged(chosen);
+                              }
+                            }
+                          : null,
+                      onChanged: (val) => onReciterChanged(val),
+                      labelBuilder: (item) =>
+                          ReciterLocalization.localize(context, item),
+                    ),
+                    if (!supportsTimings) ...[
+                      SizedBox(height: 8.h),
+                      ListeningOnlyNoticeBanner(
+                        margin: EdgeInsets.zero,
+                        compact: true,
+                        reciterName: selectedReciter,
+                        reciterPath: ReciterCatalog.getReciterPath(
+                          selectedCategory,
+                          selectedReciter,
+                        ),
+                        surahNumber: targetSurah,
                       ),
+                    ],
+
+                    Divider(
+                      height: (isLandscape ? 22.0 : 26.0).h,
+                      thickness: 1,
+                      color: dividerColor,
+                    ),
+
+                    // ── Group 2: Playback & Repeat Mode (Continuous vs Ayah Range)
+                    AudioRepeatModeSection(
+                      supportsVerseTimings: supportsTimings,
+                      isRangeMode: isRangeMode,
+                      surahNumber: targetSurah,
+                      totalAyahsInSurah: totalAyahsInSurah,
+                      continuousRepeatCount: selectedRepeatCount,
+                      playOnce: playOnce,
+                      rangeStartAyah: rangeStartAyah,
+                      rangeEndAyah: rangeEndAyah,
+                      rangeRepeatCount: rangeRepeatCount,
+                      rangePerAyahRepeat: rangePerAyahRepeat,
+                      onModeChanged: onRepeatModeChanged,
+                      onContinuousRepeatChanged: onContinuousRepeatChanged,
+                      onPlayOnceChanged: onPlayOnceChanged,
+                      onRangeStartAyahChanged: onRangeStartAyahChanged,
+                      onRangeEndAyahChanged: onRangeEndAyahChanged,
+                      onRangeRepeatCountChanged: onRangeRepeatCountChanged,
+                      onRangePerAyahRepeatChanged: onRangePerAyahRepeatChanged,
+                      selectorHeight: (isLandscape ? 52.0 : 60.0).h,
+                      itemHeight: (isLandscape ? 32.0 : 38.0).h,
+                      maxMenuHeight: 140.h,
+                      labelFontSize: (isLandscape ? 12.0 : 15.0).sp,
+                      valueFontSize: (isLandscape ? 14.5 : 18.0).sp,
+                      itemFontSize: (isLandscape ? 14.5 : 17.0).sp,
+                      iconSize: (isLandscape ? 20.0 : 26.0).sp,
+                      switchTitleFontSize: (isLandscape ? 15.0 : 19.0).sp,
+                      switchIconSize: (isLandscape ? 22.0 : 28.0).sp,
+                      switchPaddingH: (isLandscape ? 14.0 : 18.0).w,
+                      switchPaddingV: (isLandscape ? 6.0 : 10.0).h,
+                      cardRadius: 14.r,
+                      spacing: (isLandscape ? 10.0 : 14.0).h,
+                    ),
+
+                    // ── Group 3: Offline Download Status
+                    if (!kIsWeb) ...[
+                      Divider(
+                        height: (isLandscape ? 22.0 : 26.0).h,
+                        thickness: 1,
+                        color: dividerColor,
+                      ),
+                      RepaintBoundary(
+                        child: SurahDownloadStatusCard(
+                          surahNumber: targetSurah,
+                          category: selectedCategory,
+                          reciterKey: selectedReciter,
+                          margin: EdgeInsets.zero,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
-                SizedBox(height: (isLandscape ? 10.0 : 16.0).h),
-
-                // ── Category Selector
-                AudioSelectorButton<String>(
-                  icon: Icons.category_rounded,
-                  label: AppLocalizations.of(context)!.audioTypeLabel,
-                  value: selectedCategory,
-                  items: categories,
-                  height: (isLandscape ? 50.0 : 58.0).h,
-                  itemHeight: (isLandscape ? 38.0 : 46.0).h,
-                  maxHeight: 180.h,
-                  labelFontSize: (isLandscape ? 12.0 : 15.0).sp,
-                  valueFontSize: (isLandscape ? 14.5 : 18.0).sp,
-                  itemFontSize: (isLandscape ? 15.0 : 18.5).sp,
-                  iconSize: (isLandscape ? 20.0 : 26.0).sp,
-                  onChanged: (val) => onCategoryChanged(val),
-                  labelBuilder: (item) =>
-                      ReciterLocalization.localize(context, item),
-                ),
-                SizedBox(height: (isLandscape ? 10.0 : 14.0).h),
-
-                // ── Reciter Selector
-                AudioSelectorButton<String>(
-                  icon: Icons.mic_rounded,
-                  label: AppLocalizations.of(context)!.audioReciterLabel,
-                  value: selectedReciter,
-                  items: reciters,
-                  height: (isLandscape ? 50.0 : 58.0).h,
-                  itemHeight: (isLandscape ? 38.0 : 46.0).h,
-                  maxHeight: 180.h,
-                  labelFontSize: (isLandscape ? 12.0 : 15.0).sp,
-                  valueFontSize: (isLandscape ? 14.5 : 18.0).sp,
-                  itemFontSize: (isLandscape ? 15.0 : 18.5).sp,
-                  iconSize: (isLandscape ? 20.0 : 26.0).sp,
-                  onTap: (selectedCategory == 'مرتل')
-                      ? () async {
-                          final chosen = await ReciterPickerModal.showAsDialog(
-                            context: context,
-                            selectedCategory: selectedCategory,
-                            selectedReciter: selectedReciter,
-                            reciters: reciters,
-                            audioPrefs: widget.audioPrefs,
-                          );
-                          if (chosen != null) {
-                            onReciterChanged(chosen);
-                          }
-                        }
-                      : null,
-                  onChanged: (val) => onReciterChanged(val),
-                  labelBuilder: (item) =>
-                      ReciterLocalization.localize(context, item),
-                ),
-                if (!supportsTimings) ...[
-                  SizedBox(height: 8.h),
-                  ListeningOnlyNoticeBanner(
-                    margin: EdgeInsets.zero,
-                    compact: true,
-                    reciterName: selectedReciter,
-                    reciterPath: ReciterCatalog.getReciterPath(
-                      selectedCategory,
-                      selectedReciter,
-                    ),
-                    surahNumber: targetSurah,
-                  ),
-                ],
-                SizedBox(height: (isLandscape ? 10.0 : 14.0).h),
-
-                // ── Repeat Mode Section (Continuous vs Ayah Range)
-                AudioRepeatModeSection(
-                  supportsVerseTimings: supportsTimings,
-                  isRangeMode: isRangeMode,
-                  surahNumber: targetSurah,
-                  totalAyahsInSurah: totalAyahsInSurah,
-                  continuousRepeatCount: selectedRepeatCount,
-                  playOnce: playOnce,
-                  rangeStartAyah: rangeStartAyah,
-                  rangeEndAyah: rangeEndAyah,
-                  rangeRepeatCount: rangeRepeatCount,
-                  rangePerAyahRepeat: rangePerAyahRepeat,
-                  onModeChanged: onRepeatModeChanged,
-                  onContinuousRepeatChanged: onContinuousRepeatChanged,
-                  onPlayOnceChanged: onPlayOnceChanged,
-                  onRangeStartAyahChanged: onRangeStartAyahChanged,
-                  onRangeEndAyahChanged: onRangeEndAyahChanged,
-                  onRangeRepeatCountChanged: onRangeRepeatCountChanged,
-                  onRangePerAyahRepeatChanged: onRangePerAyahRepeatChanged,
-                  selectorHeight: (isLandscape ? 50.0 : 58.0).h,
-                  itemHeight: (isLandscape ? 32.0 : 38.0).h,
-                  maxMenuHeight: 140.h,
-                  labelFontSize: (isLandscape ? 12.0 : 15.0).sp,
-                  valueFontSize: (isLandscape ? 14.5 : 18.0).sp,
-                  itemFontSize: (isLandscape ? 14.5 : 17.0).sp,
-                  iconSize: (isLandscape ? 20.0 : 26.0).sp,
-                  switchTitleFontSize: (isLandscape ? 15.0 : 19.0).sp,
-                  switchIconSize: (isLandscape ? 22.0 : 28.0).sp,
-                  switchPaddingH: (isLandscape ? 14.0 : 18.0).w,
-                  switchPaddingV: (isLandscape ? 6.0 : 10.0).h,
-                  cardRadius: 14.r,
-                  spacing: (isLandscape ? 10.0 : 14.0).h,
-                ),
-                if (!kIsWeb) ...[
-                  SizedBox(height: (isLandscape ? 10.0 : 12.0).h),
-                  // ── Download Status & 1-Tap Offline Download
-                  SurahDownloadStatusCard(
-                    surahNumber: targetSurah,
-                    category: selectedCategory,
-                    reciterKey: selectedReciter,
-                  ),
-                ],
-                SizedBox(height: (isLandscape ? 12.0 : 16.0).h),
-
-                // ── Play / Apply button
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accentGold,
-                    foregroundColor: Colors.white,
-                    padding: EdgeInsets.symmetric(
-                      vertical: (isLandscape ? 12.0 : 16.0).h,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14.r),
-                    ),
-                    elevation: 0,
-                  ),
-                  icon: Icon(
-                    widget.verseId != null
-                        ? Icons.play_arrow_rounded
-                        : Icons.check_rounded,
-                    size: (isLandscape ? 22.0 : 28.0).sp,
-                  ),
-                  label: Text(
-                    widget.verseId != null
-                        ? AppLocalizations.of(context)!.audioStartListening
-                        : AppLocalizations.of(context)!.audioSaveSettings,
-                    style: TextStyle(
-                      fontSize: (isLandscape ? 16.0 : 20.0).sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  onPressed: applyAndPlay,
-                ),
-              ],
+              ),
             ),
-          ),
+
+            // ── Pinned Primary Action Footer
+            Container(
+              padding: EdgeInsets.fromLTRB(
+                hPad,
+                (isLandscape ? 10.0 : 12.0).h,
+                hPad,
+                (isLandscape ? 14.0 : 16.0).h,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.cardCream,
+                borderRadius: isLandscape
+                    ? BorderRadius.vertical(bottom: Radius.circular(20.r))
+                    : null,
+                border: Border(top: BorderSide(color: dividerColor)),
+              ),
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.accentGold,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(
+                    vertical: (isLandscape ? 12.0 : 16.0).h,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14.r),
+                  ),
+                  elevation: 0,
+                ),
+                icon: Icon(
+                  widget.verseId != null
+                      ? Icons.play_arrow_rounded
+                      : Icons.check_rounded,
+                  size: (isLandscape ? 22.0 : 28.0).sp,
+                ),
+                label: Text(
+                  widget.verseId != null
+                      ? AppLocalizations.of(context)!.audioStartListening
+                      : AppLocalizations.of(context)!.audioSaveSettings,
+                  style: TextStyle(
+                    fontSize: (isLandscape ? 16.0 : 20.0).sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onPressed: applyAndPlay,
+              ),
+            ),
+          ],
         ),
       ),
     );

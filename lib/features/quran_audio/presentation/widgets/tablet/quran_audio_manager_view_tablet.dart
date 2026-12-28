@@ -87,141 +87,89 @@ class _QuranAudioManagerViewTabletState
                         Row(
                           children: [
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    l10n.audioTypeLabel,
-                                    style: TextStyle(
-                                      fontSize: 15.sp,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 6.h),
-                                  AudioSelectorButton<String>(
-                                    icon: Icons.category_rounded,
-                                    label: l10n.audioTypeLabel,
-                                    value: selectedCategory,
-                                    items: categories,
-                                    height: 56.h,
-                                    labelFontSize: 14.sp,
-                                    valueFontSize: 17.sp,
-                                    itemFontSize: 17.sp,
-                                    iconSize: 24.sp,
-                                    labelBuilder: (c) =>
-                                        ReciterLocalization.localize(
-                                          context,
-                                          c,
-                                        ),
-                                    onChanged: onCategoryChanged,
-                                  ),
-                                ],
+                              child: AudioSelectorButton<String>(
+                                icon: Icons.category_rounded,
+                                label: l10n.audioTypeLabel,
+                                value: selectedCategory,
+                                items: categories,
+                                height: 58.h,
+                                labelFontSize: 14.sp,
+                                valueFontSize: 17.sp,
+                                itemFontSize: 17.sp,
+                                iconSize: 24.sp,
+                                borderRadius: 14.r,
+                                labelBuilder: (c) =>
+                                    ReciterLocalization.localize(context, c),
+                                onChanged: onCategoryChanged,
                               ),
                             ),
                             SizedBox(width: 16.w),
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    l10n.audioReciterLabel,
-                                    style: TextStyle(
-                                      fontSize: 15.sp,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 6.h),
-                                  AudioSelectorButton<String>(
-                                    icon: Icons.person_rounded,
-                                    label: l10n.audioReciterLabel,
-                                    value: selectedReciter,
-                                    items: reciters.keys.toList(),
-                                    height: 56.h,
-                                    labelFontSize: 14.sp,
-                                    valueFontSize: 17.sp,
-                                    itemFontSize: 17.sp,
-                                    iconSize: 24.sp,
-                                    labelBuilder: (r) =>
-                                        ReciterLocalization.localize(
-                                          context,
-                                          r,
-                                        ),
-                                    onTap: (selectedCategory == 'مرتل')
-                                        ? () async {
-                                            final audioPrefs = context
-                                                .read<
-                                                  AudioPreferencesService
-                                                >();
-                                            final chosen =
-                                                await ReciterPickerModal.showAsDialog(
-                                                  context: context,
-                                                  selectedCategory:
-                                                      selectedCategory,
-                                                  selectedReciter:
-                                                      selectedReciter,
-                                                  reciters: reciters.keys
-                                                      .toList(),
-                                                  audioPrefs: audioPrefs,
-                                                );
-                                            if (!mounted) return;
-                                            if (chosen != null) {
-                                              onReciterChanged(chosen);
-                                            }
-                                          }
-                                        : null,
-                                    onChanged: onReciterChanged,
-                                  ),
-                                ],
+                              child: AudioSelectorButton<String>(
+                                icon: Icons.person_rounded,
+                                label: l10n.audioReciterLabel,
+                                value: selectedReciter,
+                                items: reciters.keys.toList(),
+                                height: 58.h,
+                                labelFontSize: 14.sp,
+                                valueFontSize: 17.sp,
+                                itemFontSize: 17.sp,
+                                iconSize: 24.sp,
+                                borderRadius: 14.r,
+                                labelBuilder: (r) =>
+                                    ReciterLocalization.localize(context, r),
+                                onTap: (selectedCategory == 'مرتل')
+                                    ? () async {
+                                        final audioPrefs = context
+                                            .read<AudioPreferencesService>();
+                                        final chosen =
+                                            await ReciterPickerModal.showAsDialog(
+                                              context: context,
+                                              selectedCategory:
+                                                  selectedCategory,
+                                              selectedReciter: selectedReciter,
+                                              reciters: reciters.keys.toList(),
+                                              audioPrefs: audioPrefs,
+                                            );
+                                        if (!mounted) return;
+                                        if (chosen != null) {
+                                          onReciterChanged(chosen);
+                                        }
+                                      }
+                                    : null,
+                                onChanged: onReciterChanged,
                               ),
                             ),
                           ],
                         )
                       else ...[
-                        Text(
-                          l10n.audioTypeLabel,
-                          style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        SizedBox(height: 6.h),
                         AudioSelectorButton<String>(
                           icon: Icons.category_rounded,
                           label: l10n.audioTypeLabel,
                           value: selectedCategory,
                           items: categories,
-                          height: 56.h,
+                          height: 58.h,
                           labelFontSize: 14.sp,
                           valueFontSize: 17.sp,
                           itemFontSize: 17.sp,
                           iconSize: 24.sp,
+                          borderRadius: 14.r,
                           labelBuilder: (c) =>
                               ReciterLocalization.localize(context, c),
                           onChanged: onCategoryChanged,
                         ),
                         SizedBox(height: 12.h),
-                        Text(
-                          l10n.audioReciterLabel,
-                          style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        SizedBox(height: 6.h),
                         AudioSelectorButton<String>(
                           icon: Icons.person_rounded,
                           label: l10n.audioReciterLabel,
                           value: selectedReciter,
                           items: reciters.keys.toList(),
-                          height: 56.h,
+                          height: 58.h,
                           labelFontSize: 14.sp,
                           valueFontSize: 17.sp,
                           itemFontSize: 17.sp,
                           iconSize: 24.sp,
+                          borderRadius: 14.r,
                           labelBuilder: (r) =>
                               ReciterLocalization.localize(context, r),
                           onTap: (selectedCategory == 'مرتل')

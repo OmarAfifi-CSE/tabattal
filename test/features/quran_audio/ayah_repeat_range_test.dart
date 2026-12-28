@@ -3,12 +3,14 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tabattal/core/network/audio_download_manager.dart';
 import 'package:tabattal/core/services/audio_preferences_service.dart';
 import 'package:tabattal/core/services/quran_audio_handler.dart';
@@ -18,8 +20,10 @@ import 'package:tabattal/features/quran_audio/domain/entities/ayah_repeat_range.
 import 'package:tabattal/features/quran_audio/presentation/bloc/audio_bloc.dart';
 import 'package:tabattal/features/quran_audio/presentation/bloc/audio_event.dart';
 import 'package:tabattal/features/quran_audio/presentation/bloc/audio_state.dart';
+import 'package:tabattal/features/quran_audio/presentation/widgets/mobile/audio_settings_sheet_mobile.dart';
 import 'package:tabattal/features/quran_audio/presentation/widgets/shared/audio_range_active_pill.dart';
 import 'package:tabattal/features/quran_audio/presentation/widgets/shared/audio_repeat_mode_section.dart';
+import 'package:tabattal/features/quran_audio/presentation/widgets/shared/audio_selector_button.dart';
 import 'package:tabattal/l10n/app_localizations.dart';
 
 class _MockPlatform extends JustAudioPlatform {
@@ -539,7 +543,7 @@ void main() {
                     onRangeEndAyahChanged: (_) {},
                     onRangeRepeatCountChanged: (_) {},
                     onRangePerAyahRepeatChanged: (_) {},
-                    selectorHeight: 48,
+                    selectorHeight: 50,
                     itemHeight: 36,
                     maxMenuHeight: 140,
                     labelFontSize: 10,
@@ -550,7 +554,7 @@ void main() {
                     switchIconSize: 20,
                     switchPaddingH: 12,
                     switchPaddingV: 4,
-                    cardRadius: 10,
+                    cardRadius: 12,
                     spacing: 10,
                   ),
                 ),
@@ -559,11 +563,15 @@ void main() {
           ),
         );
 
-        // Continuous mode: shows listen-once Switch, hides range selectors
+        // Mode switcher matches selectorHeight (50) and Continuous mode shows Switch
+        final modeBarSize = tester.getSize(
+          find.byKey(const ValueKey('audio_mode_segment_bar')),
+        );
+        expect(modeBarSize.height, 50.0);
         expect(find.byType(Switch), findsOneWidget);
         expect(find.text('من آية'), findsNothing);
 
-        // Tap Ayah Range segment -> hides Switch, shows From/To/Range repeat
+        // Tap Ayah Range segment -> hides Switch, shows unified Range panel with span badge
         await tester.tap(find.text('تكرار نطاق آيات'));
         await tester.pumpAndSettle();
 
@@ -571,6 +579,8 @@ void main() {
         expect(find.text('من آية'), findsOneWidget);
         expect(find.text('إلى آية'), findsOneWidget);
         expect(find.text('تكرار النطاق'), findsOneWidget);
+        expect(find.text('١ – ٥'), findsOneWidget);
+        expect(tester.takeException(), isNull);
       },
     );
 
@@ -617,6 +627,87 @@ void main() {
         await tester.pumpAndSettle();
         expect(bloc.activeRepeatRange, isNull);
         expect(find.byIcon(Icons.close_rounded), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'AudioSettingsSheetMobile keeps mode switcher aligned with selectors and CTA pinned in Range Mode without overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 917);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              const MethodChannel('plugins.flutter.io/path_provider'),
+              (methodCall) async => '.',
+            );
+
+        SharedPreferences.setMockInitialValues({});
+        final audioPrefs = await AudioPreferencesService.create();
+        final bloc = _StubRangeAudioBloc();
+        addTearDown(bloc.close);
+
+        await tester.pumpWidget(
+          RepositoryProvider<AudioPreferencesService>.value(
+            value: audioPrefs,
+            child: BlocProvider<AudioBloc>.value(
+              value: bloc,
+              child: ScreenUtilInit(
+                designSize: const Size(412, 917),
+                minTextAdapt: true,
+                splitScreenMode: true,
+                child: MaterialApp(
+                  locale: const Locale('ar'),
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  home: Builder(
+                    builder: (context) => Scaffold(
+                      body: ElevatedButton(
+                        onPressed: () =>
+                            showAudioSettingsSheetMobile(context, verseId: 2017),
+                        child: const Text('open-audio-sheet'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('open-audio-sheet'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+
+        // Switch to Ayah Range mode
+        await tester.tap(find.text('تكرار نطاق آيات'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        // Reciter selector and mode bar share identical height (50.0)
+        final selectorHeight = tester
+            .getSize(find.byType(AudioSelectorButton<String>).first)
+            .height;
+        final modeBarHeight = tester
+            .getSize(find.byKey(const ValueKey('audio_mode_segment_bar')))
+            .height;
+        expect(selectorHeight, closeTo(50.0, 0.5));
+        expect(modeBarHeight, closeTo(selectorHeight, 0.5));
+
+        // Rapid round-trip toggle (Range -> Continuous -> Range) stays clean
+        await tester.tap(find.text('تلاوة متواصلة'));
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tap(find.text('تكرار نطاق آيات'));
+        await tester.pump(const Duration(milliseconds: 250));
+
+        // Primary CTA button remains pinned and visible inside the viewport
+        final ctaRect = tester.getRect(find.text('ابدأ الاستماع'));
+        expect(ctaRect.bottom, lessThanOrEqualTo(917.0));
+        expect(tester.takeException(), isNull);
       },
     );
   });

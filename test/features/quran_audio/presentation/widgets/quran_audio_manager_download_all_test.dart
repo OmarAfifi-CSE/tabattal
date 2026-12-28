@@ -165,6 +165,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Type and Reciter labels appear cleanly once inside their selector containers (no duplicates).
+      expect(find.text('النوع'), findsOneWidget);
+      expect(find.text('القارئ'), findsOneWidget);
+
       // All 114 downloaded -> button displays Arabic completed state & verified icon.
       expect(find.text('تم تحميل المصحف كامل'), findsOneWidget);
       expect(find.text('تحميل المصحف كامل'), findsNothing);

@@ -21,6 +21,10 @@ class AudioSelectorButton<T> extends StatelessWidget {
   final double valueFontSize;
   final double itemFontSize;
   final double iconSize;
+  final double? borderRadius;
+  final double? horizontalPadding;
+  final double? labelValueGap;
+  final bool flipIconInRtl;
   final VoidCallback? onTap;
 
   const AudioSelectorButton({
@@ -31,13 +35,17 @@ class AudioSelectorButton<T> extends StatelessWidget {
     required this.items,
     required this.onChanged,
     required this.labelBuilder,
-    this.height = 48.0,
+    this.height = 50.0,
     this.maxHeight,
     this.itemHeight,
     this.labelFontSize = 10.0,
     this.valueFontSize = 14.0,
     this.itemFontSize = 14.5,
     this.iconSize = 18.0,
+    this.borderRadius,
+    this.horizontalPadding,
+    this.labelValueGap,
+    this.flipIconInRtl = false,
     this.onTap,
   });
 
@@ -45,19 +53,32 @@ class AudioSelectorButton<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final itemH = itemHeight ?? 42.0;
     final maxH = math.min(maxHeight ?? 210.0, items.length * itemH);
+    final effectiveRadius = borderRadius ?? 10.r;
+    final effectiveHorizontalPadding = horizontalPadding ?? 12.w;
+
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final Widget leadingIcon = flipIconInRtl && isRtl
+        ? Transform.flip(
+            flipX: true,
+            child: Icon(icon, color: AppColors.accentGold, size: iconSize),
+          )
+        : Icon(icon, color: AppColors.accentGold, size: iconSize);
 
     final buttonContent = Container(
       constraints: BoxConstraints(minHeight: height),
       width: MediaQuery.sizeOf(context).width,
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+      padding: EdgeInsets.symmetric(
+        horizontal: effectiveHorizontalPadding,
+        vertical: 6.h,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surfaceCream,
-        borderRadius: BorderRadius.circular(10.r),
+        borderRadius: BorderRadius.circular(effectiveRadius),
         border: Border.all(color: AppColors.accentGold.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.accentGold, size: iconSize),
+          leadingIcon,
           SizedBox(width: 8.w),
           Expanded(
             child: Column(
@@ -67,21 +88,27 @@ class AudioSelectorButton<T> extends StatelessWidget {
               children: [
                 Text(
                   label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: labelFontSize,
                     color: AppColors.accentGold,
                     fontWeight: FontWeight.w600,
-                    height: 1.15,
+                    height: 1.25,
+                    leadingDistribution: TextLeadingDistribution.even,
                   ),
                 ),
+                SizedBox(height: labelValueGap ?? 3.h),
                 Text(
                   labelBuilder(value),
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: valueFontSize,
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.w600,
-                    height: 1.15,
+                    height: 1.28,
+                    leadingDistribution: TextLeadingDistribution.even,
                   ),
                 ),
               ],
@@ -99,7 +126,7 @@ class AudioSelectorButton<T> extends StatelessWidget {
     if (onTap != null) {
       return InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10.r),
+        borderRadius: BorderRadius.circular(effectiveRadius),
         child: buttonContent,
       );
     }
