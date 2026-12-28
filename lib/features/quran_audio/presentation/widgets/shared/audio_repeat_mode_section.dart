@@ -219,7 +219,6 @@ class AudioRepeatModeSection extends StatelessWidget {
                       switchTitleFontSize: switchTitleFontSize,
                       switchIconSize: switchIconSize,
                       switchPaddingH: switchPaddingH,
-                      switchPaddingV: switchPaddingV,
                       cardRadius: cardRadius,
                       spacing: spacing,
                       onContinuousRepeatChanged: onContinuousRepeatChanged,
@@ -273,7 +272,6 @@ class _ContinuousModePanel extends StatelessWidget {
   final double switchTitleFontSize;
   final double switchIconSize;
   final double switchPaddingH;
-  final double switchPaddingV;
   final double cardRadius;
   final double spacing;
   final ValueChanged<int> onContinuousRepeatChanged;
@@ -293,7 +291,6 @@ class _ContinuousModePanel extends StatelessWidget {
     required this.switchTitleFontSize,
     required this.switchIconSize,
     required this.switchPaddingH,
-    required this.switchPaddingV,
     required this.cardRadius,
     required this.spacing,
     required this.onContinuousRepeatChanged,
@@ -324,53 +321,63 @@ class _ContinuousModePanel extends StatelessWidget {
               AudioRepeatModeSection._continuousRepeatLabel(l10n, item),
         ),
         SizedBox(height: spacing),
-        Container(
-          constraints: BoxConstraints(minHeight: selectorHeight),
-          padding: EdgeInsets.symmetric(
-            horizontal: switchPaddingH,
-            vertical: switchPaddingV,
-          ),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceCream,
-            borderRadius: BorderRadius.circular(cardRadius),
-            border: Border.all(
-              color: AppColors.accentGold.withValues(alpha: 0.4),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onPlayOnceChanged(!playOnce),
+          child: Container(
+            key: const ValueKey('audio_listen_once_card'),
+            height: selectorHeight,
+            padding: EdgeInsets.symmetric(horizontal: switchPaddingH),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceCream,
+              borderRadius: BorderRadius.circular(cardRadius),
+              border: Border.all(
+                color: AppColors.accentGold.withValues(alpha: 0.4),
+              ),
             ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.play_circle_outline_rounded,
-                      color: AppColors.accentGold,
-                      size: switchIconSize,
-                    ),
-                    SizedBox(width: 8.w),
-                    Flexible(
-                      child: Text(
-                        l10n.menuListenOnce,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: switchTitleFontSize,
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.play_circle_outline_rounded,
+                        color: AppColors.accentGold,
+                        size: switchIconSize,
+                      ),
+                      SizedBox(width: 8.w),
+                      Flexible(
+                        child: Text(
+                          l10n.menuListenOnce,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: switchTitleFontSize,
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Switch(
-                value: playOnce,
-                activeTrackColor: AppColors.accentGold.withValues(alpha: 0.5),
-                activeThumbColor: AppColors.accentGold,
-                onChanged: onPlayOnceChanged,
-              ),
-            ],
+                Transform.scale(
+                  key: const ValueKey('audio_listen_once_switch_scale'),
+                  scale: 0.80,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Switch(
+                    value: playOnce,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    activeTrackColor: AppColors.accentGold.withValues(
+                      alpha: 0.5,
+                    ),
+                    activeThumbColor: AppColors.accentGold,
+                    onChanged: onPlayOnceChanged,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -528,7 +535,7 @@ class _RangeModePanel extends StatelessWidget {
                   iconSize: iconSize * 0.88,
                   borderRadius: cardRadius,
                   horizontalPadding: 10.w,
-                  labelValueGap: 3.5.h,
+                  labelValueGap: 3.h,
                   onChanged: onRangeStartAyahChanged,
                   labelBuilder: (ayah) =>
                       '${l10n.ayahPrefix} ${AudioRepeatModeSection._formatNumber(ayah, isAr)}',
@@ -557,7 +564,7 @@ class _RangeModePanel extends StatelessWidget {
                   iconSize: iconSize * 0.88,
                   borderRadius: cardRadius,
                   horizontalPadding: 10.w,
-                  labelValueGap: 3.5.h,
+                  labelValueGap: 3.h,
                   onChanged: onRangeEndAyahChanged,
                   labelBuilder: (ayah) =>
                       '${l10n.ayahPrefix} ${AudioRepeatModeSection._formatNumber(ayah, isAr)}',
@@ -636,12 +643,12 @@ class _ModeSegmentBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final innerRadius = (radius - 3).clamp(4.0, 20.0);
+    final innerRadius = (radius - 2.5).clamp(4.0, 20.0);
 
     return Container(
       key: const ValueKey('audio_mode_segment_bar'),
       height: height,
-      padding: EdgeInsets.all(4.r),
+      padding: EdgeInsets.all(3.r),
       decoration: BoxDecoration(
         color: AppColors.surfaceCream,
         borderRadius: BorderRadius.circular(radius),

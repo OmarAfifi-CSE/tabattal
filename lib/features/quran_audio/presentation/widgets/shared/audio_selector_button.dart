@@ -69,7 +69,7 @@ class AudioSelectorButton<T> extends StatelessWidget {
       width: MediaQuery.sizeOf(context).width,
       padding: EdgeInsets.symmetric(
         horizontal: effectiveHorizontalPadding,
-        vertical: 6.h,
+        vertical: 4.5.h,
       ),
       decoration: BoxDecoration(
         color: AppColors.surfaceCream,

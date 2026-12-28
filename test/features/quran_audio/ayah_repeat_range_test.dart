@@ -231,9 +231,13 @@ class _StubRangeAudioBloc extends Bloc<AudioEvent, AudioState>
       _activeRange = null;
       _notifier.value = null;
     });
+    on<ChangePlayOnce>((event, emit) {
+      _playOnce = event.playOnce;
+    });
   }
 
   AyahRepeatRange? _activeRange;
+  bool _playOnce = false;
   final ValueNotifier<AyahRepeatRangeProgress?> _notifier =
       ValueNotifier<AyahRepeatRangeProgress?>(null);
 
@@ -257,7 +261,7 @@ class _StubRangeAudioBloc extends Bloc<AudioEvent, AudioState>
   int get currentRepeatCount => 0;
 
   @override
-  bool get playOnce => false;
+  bool get playOnce => _playOnce;
 
   @override
   int? get currentPlayingSurah => 1;
@@ -683,20 +687,50 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
 
-        // Switch to Ayah Range mode
-        await tester.tap(find.text('تكرار نطاق آيات'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 350));
-
-        // Reciter selector and mode bar share identical height (50.0)
-        final selectorHeight = tester
+        // In Continuous mode: Type, Reciter, Mode Bar, Repeat, and Listen-Once
+        // Switch card ALL share the exact same height (52.0)!
+        final typeHeight = tester
             .getSize(find.byType(AudioSelectorButton<String>).first)
+            .height;
+        final reciterHeight = tester
+            .getSize(find.byType(AudioSelectorButton<String>).last)
             .height;
         final modeBarHeight = tester
             .getSize(find.byKey(const ValueKey('audio_mode_segment_bar')))
             .height;
-        expect(selectorHeight, closeTo(50.0, 0.5));
-        expect(modeBarHeight, closeTo(selectorHeight, 0.5));
+        final repeatHeight = tester
+            .getSize(find.byType(AudioSelectorButton<int>).first)
+            .height;
+        final listenOnceHeight = tester
+            .getSize(find.byKey(const ValueKey('audio_listen_once_card')))
+            .height;
+        expect(typeHeight, closeTo(52.0, 0.5));
+        expect(reciterHeight, closeTo(typeHeight, 0.5));
+        expect(modeBarHeight, closeTo(typeHeight, 0.5));
+        expect(repeatHeight, closeTo(typeHeight, 0.5));
+        expect(listenOnceHeight, closeTo(typeHeight, 0.5));
+
+        // Listen-Once switch is scaled compactly (0.80x) and toggles cleanly
+        // both when tapping the switch directly and when tapping the row label.
+        final scaledTransform = tester.widget<Transform>(
+          find.byKey(const ValueKey('audio_listen_once_switch_scale')),
+        );
+        expect(scaledTransform.transform.entry(0, 0), closeTo(0.80, 0.01));
+        expect(scaledTransform.transform.entry(1, 1), closeTo(0.80, 0.01));
+        expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+
+        await tester.tap(find.byType(Switch));
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+
+        await tester.tap(find.text('الاستماع لهذه الآية فقط'));
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+
+        // Switch to Ayah Range mode
+        await tester.tap(find.text('تكرار نطاق آيات'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
 
         // Rapid round-trip toggle (Range -> Continuous -> Range) stays clean
         await tester.tap(find.text('تلاوة متواصلة'));
